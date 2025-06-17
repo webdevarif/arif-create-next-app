@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 import { IconTrash } from "@tabler/icons-react"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useTransition } from "react"
 import { useParams } from "next/navigation"
 import { useStore, useCustomerSearch, useProductSearch, StoreServiceFactory, DistrictService } from "@/hooks/store-search"
 import { CustomerSelect } from '@/components/customer-select'
@@ -26,6 +26,9 @@ import { StateSelect } from '@/components/state-select'
 import type { District } from '@/hooks/store-search'
 import { generateOrderId } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
+import { Alert } from '@/components/ui/alert'
+import { useSession } from "next-auth/react"
+import { cn } from "@/lib/utils"
 
 const orderItemSchema = z.object({
   name: z.string().min(1, "Product name is required"),
@@ -37,12 +40,10 @@ const orderItemSchema = z.object({
 
 const formSchema = z.object({
   customer_name: z.string().min(1, "Customer name is required"),
-
-  
-  total_price: z.string().min(1, "Total price is required"),
   subtotal: z.string().optional(),
   tax_total: z.string().optional(),
   discount_total: z.string().optional(),
+  total_price: z.string().optional(),
   order_items: z.array(orderItemSchema),
   billing_address: z.string().min(1, "Billing address is required"),
   billing_district: z.string().min(1, "Billing district is required"),
@@ -63,7 +64,7 @@ const formSchema = z.object({
 //   url: string
 // }
 
-export function CreateOrderForm() {
+export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
   const params = useParams()
   // const [loading, setLoading] = useState(false)
   // const [searchQuery, setSearchQuery] = useState("")
@@ -71,6 +72,7 @@ export function CreateOrderForm() {
   const [shippingType, setShippingType] = useState<'inside' | 'outside'>('inside');
   const [shippingEnabled, setShippingEnabled] = useState(false);
   const shippingAmount = shippingEnabled ? (shippingType === 'inside' ? 70 : 130) : 0;
+  const [isPending, startTransition] = useTransition();
 
   // useEffect(() => {
   //   console.log("Form params:", {
@@ -96,14 +98,16 @@ export function CreateOrderForm() {
   //   })
   // }, [store, isStoreLoading, storeId])
 
+  const { data: session } = useSession();
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       customer_name: "",
-      total_price: "",
       subtotal: "",
       tax_total: "",
       discount_total: "",
+      total_price: "",
       order_items: [{ name: "", quantity: "", price: "", sku: "", image_url: "" }],
       billing_address: "",
       billing_district: "",
@@ -116,51 +120,99 @@ export function CreateOrderForm() {
     name: "order_items",
   })
 
+  const { errors } = form.formState;
+
   useEffect(() => {
     // Reset discount when shipping area or order items change
     form.setValue('discount_total', '')
   }, [shippingType, shippingEnabled, form.watch('order_items')])
 
+  // Keep total_price updated in form state
+  useEffect(() => {
+    const items = form.watch('order_items') || [];
+    const subtotal = items.reduce((sum, item) => {
+      const price = parseFloat(item.price || '0');
+      const qty = parseFloat(item.quantity || '0');
+      return sum + (isNaN(price) || isNaN(qty) ? 0 : price * qty);
+    }, 0);
+    const discount = parseFloat(form.watch('discount_total') || '0') || 0;
+    const shipping = shippingAmount;
+    const total = subtotal - discount + shipping;
+    form.setValue('total_price', total.toString());
+  }, [form, shippingAmount, form.watch('order_items'), form.watch('discount_total')]);
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
-      // Generate order ID with co__ prefix and timestamp
-      const order_id = generateOrderId()
+      startTransition(async () => {
+        console.log("Submitting", values);
+        const order_id = generateOrderId();
+        const items = values.order_items || [];
+        const subtotal = items.reduce((sum, item) => {
+          const price = parseFloat(item.price || '0');
+          const qty = parseFloat(item.quantity || '0');
+          return sum + (isNaN(price) || isNaN(qty) ? 0 : price * qty);
+        }, 0);
+        const discount = parseFloat(values.discount_total || '0') || 0;
+        const shipping = shippingEnabled ? (shippingType === 'inside' ? 70 : 130) : 0;
+        const total_price = subtotal - discount + shipping;
 
-      // Convert order items to JSON string
-      const orderItemsJson = JSON.stringify(values.order_items)
-
-      const response = await fetch("/api/orders/create", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...values,
+        const payload = {
           order_id,
-          order_status: "processing", // Set default status
-          total_price: parseFloat(values.total_price),
-          subtotal: values.subtotal ? parseFloat(values.subtotal) : undefined,
-          tax_total: values.tax_total ? parseFloat(values.tax_total) : undefined,
-          discount_total: values.discount_total ? parseFloat(values.discount_total) : undefined,
-          order_items: orderItemsJson,
-        }),
-      })
+          order_status: "processing",
+          order_date: new Date().toISOString(),
+          customer_name: values.customer_name,
+          billing_address: values.billing_address,
+          billing_city: values.billing_district,
+          billing_phone: values.phone,
+          order_items: JSON.stringify(values.order_items),
+          subtotal,
+          total_price,
+          discount_total: discount,
+          shipping_total: shipping,
+          store_id: store?.id,
+        };
 
-      if (!response.ok) {
-        throw new Error("Failed to create order")
-      }
+        const response = await fetch("/api/orders/create", {
+          method: "POST",
+          headers: { 
+            "Content-Type": "application/json",
+            "X-API-Key": store?.api_key || "",
+          },
+          credentials: "include",
+          body: JSON.stringify(payload),
+        });
 
-      toast.success("Order created successfully")
-      form.reset()
+        console.log("API response", response);
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || "Failed to create order");
+        }
+
+        toast.success("Order created successfully", {
+          description: "Your order has been created and is now being processed.",
+        });
+        
+        form.reset();
+        onSuccess?.(); // Call the onSuccess callback to close the sheet
+      });
     } catch (error) {
-      toast.error("Failed to create order")
-      console.error(error)
+      console.error(error);
+      toast.error("Failed to create order", {
+        description: error instanceof Error ? error.message : "Please try again later.",
+      });
     }
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="h-full flex flex-col">
+      <form 
+        onSubmit={form.handleSubmit(onSubmit)} 
+        className={cn(
+          "h-full flex flex-col",
+          isPending && "opacity-50 pointer-events-none"
+        )}
+      >
         <ScrollArea className="flex-1 pr-4">
           <div className="space-y-4">
             <FormField
@@ -424,8 +476,34 @@ export function CreateOrderForm() {
             })()}
           </div>
         </ScrollArea>
+        {/* Show form errors above the Create Order button */}
+        {Object.keys(errors).length > 0 && (
+          <div className="pe-4">
+            <Alert variant="destructive" className="mt-4">
+              <div className="font-semibold mb-1">Please fix the following errors:</div>
+              <ul className="list-disc pl-5 text-sm">
+                {Object.entries(errors).map(([key, error]) => (
+                  <li key={key}>{error?.message || key + ' is required'}</li>
+                ))}
+              </ul>
+            </Alert>
+          </div>
+        )}
         <div className="pt-4 mt-4 border-t">
-          <Button type="submit" className="w-full">Create Order</Button>
+          <Button 
+            type="submit" 
+            className="w-full"
+            disabled={isPending}
+          >
+            {isPending ? (
+              <div className="flex items-center gap-2">
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                Creating Order...
+              </div>
+            ) : (
+              "Create Order"
+            )}
+          </Button>
         </div>
       </form>
     </Form>

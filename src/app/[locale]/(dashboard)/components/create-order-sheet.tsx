@@ -30,7 +30,7 @@ export function CreateOrderSheet({ isOpen, onClose, trigger }: CreateOrderSheetP
           </SheetDescription>
         </SheetHeader>
         <div className="mt-6 overflow-y-auto max-h-[calc(100vh-130px)]">
-          <CreateOrderForm />
+          <CreateOrderForm onSuccess={onClose} />
         </div>
       </SheetContent>
     </Sheet>

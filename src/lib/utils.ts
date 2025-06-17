@@ -87,3 +87,13 @@ export function generateOrderId() {
   const randomNum = Math.floor(Math.random() * 1000).toString().padStart(3, '0')
   return `co__${timestamp}${randomNum}`
 }
+
+export function formatDate(date: string | Date) {
+  return new Date(date).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
