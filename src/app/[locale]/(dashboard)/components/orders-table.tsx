@@ -61,11 +61,11 @@ export function OrdersTable({ orders, isLoading }: OrdersTableProps) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="align-top text-left">Customer & Billing</TableHead>
-            <TableHead className="align-top text-left">Order Items & Total</TableHead>
-            <TableHead className="align-top text-left">Date</TableHead>
-            <TableHead className="align-top text-left">Courier Status</TableHead>
-            <TableHead className="align-top text-left">Origin</TableHead>
+            <TableHead className="text-left">Customer & Billing</TableHead>
+            <TableHead className="text-left">Order Items & Total</TableHead>
+            <TableHead className="text-left">Date</TableHead>
+            <TableHead className="text-left">Courier Status</TableHead>
+            <TableHead className="text-left">Origin</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -85,14 +85,14 @@ export function OrdersTable({ orders, isLoading }: OrdersTableProps) {
                 <div className="space-y-2">
                   <div className="flex flex-col gap-2">
                     {JSON.parse(order.order_items || '[]').map((item: any, index: number) => (
-                      <div key={index} className="flex items-center gap-2 bg-gray-50 rounded px-2 py-1">
-                        <span className="inline-block bg-gray-200 text-xs font-semibold rounded px-2 py-0.5 mr-1 min-w-[28px] text-center">{item.quantity}x</span>
+                      <div key={index} className="flex items-center gap-2">
+                        <span className="inline-block text-xs font-semibold rounded px-1 min-w-[24px] text-center border">{item.quantity}x</span>
                         <span className="font-medium flex-1">{item.name}</span>
                         <span className="text-sm text-gray-700 font-semibold">৳{parseFloat(item.price).toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
-                  <div className="mt-2 border-t pt-2 bg-gray-50 rounded px-2 py-2">
+                  <div className="mt-2 pt-2 border-t">
                     <div className="flex justify-between text-xs text-gray-500 mb-1">
                       <span>Subtotal</span>
                       <span>৳{order.subtotal?.toFixed(2)}</span>

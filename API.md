@@ -1,191 +1,440 @@
 # Fast Courier API Documentation
 
 ## Overview
-Fast Courier provides a RESTful API for managing stores and orders. The API uses JSON for request and response bodies.
-
-## Base URL
-```
-https://api.fastcourier.com/v1
-```
+The Fast Courier API provides endpoints for managing orders, customers, and stores. The API supports both session-based authentication and API key authentication.
 
 ## Authentication
-Two types of authentication are supported:
 
-1. **Store API Key**
-   - Required for store-specific operations
-   - Pass in header: `X-API-Key: your_api_key`
+### API Key Authentication
+Include your store's API key in the request headers:
+```
+X-API-Key: your_api_key_here
+```
 
-2. **User Authentication**
-   - Required for user-specific operations
-   - Uses JWT tokens
-   - Pass in header: `Authorization: Bearer your_token`
+### Session-based Authentication
+For web applications, you can use session-based authentication by including credentials in the request.
 
-## API Endpoints
+## Order Attribution (WooCommerce-style)
 
-### Store Management
+The API automatically processes order attribution data similar to WooCommerce's OrderAttributionMeta trait:
 
-#### 1. Register New Site
-```http
-POST /stores/register
-Content-Type: application/json
+### Automatic Detection
+- **Origin**: Automatically determined based on UTM parameters, referrer, and source type
+- **Device Type**: Detected from User-Agent (Mobile, Tablet, Desktop)
+- **Browser & OS**: Extracted from User-Agent string
+- **IP Address**: Automatically captured from request headers
+- **Source Type**: Determined from UTM parameters and referrer analysis
 
+### Origin Types
+- `utm`: UTM campaign traffic
+- `organic`: Search engine traffic (Google, Bing, Yahoo, etc.)
+- `referral`: Social media and external site traffic
+- `typein`: Direct traffic
+- `mobile_app`: Mobile application traffic
+- `admin`: Web admin interface
+
+### Attribution Fields
+The API automatically processes these fields if provided:
+- `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`
+- `referrer` (or automatically captured from Referer header)
+- `user_agent` (or automatically captured from User-Agent header)
+- `ip_address` (or automatically captured from request headers)
+
+## Endpoints
+
+### Create Order
+**POST** `/api/orders/create`
+
+Creates a new order with automatic attribution processing.
+
+#### Request Body
+```json
 {
-  "url": "https://example.com",
-  "name": "Example Store",
-  "username": "store_admin"
+  "order_id": "string (required)",
+  "invoice_id": "string (optional)",
+  "order_date": "ISO date string (optional, defaults to current date)",
+  "order_status": "string (optional, defaults to 'processing')",
+  "customer_name": "string (required)",
+  "billing_address": "string (required)",
+  "billing_city": "string (required)",
+  "billing_phone": "string (required)",
+  "total_price": "number (required)",
+  "subtotal": "number (optional)",
+  "shipping_total": "number (optional)",
+  "discount_total": "number (optional)",
+  "order_items": "string (JSON string of order items)",
+  
+  // Attribution fields (optional - will be auto-detected if not provided)
+  "utm_source": "string",
+  "utm_medium": "string", 
+  "utm_campaign": "string",
+  "utm_term": "string",
+  "utm_content": "string",
+  "referrer": "string",
+  "user_agent": "string",
+  "ip_address": "string",
+  
+  // Additional fields...
+  "customer_email": "string",
+  "customer_phone": "string",
+  "billing_first_name": "string",
+  "billing_last_name": "string",
+  "billing_company": "string",
+  "billing_state": "string",
+  "billing_postcode": "string",
+  "billing_country": "string",
+  "billing_email": "string",
+  "shipping_first_name": "string",
+  "shipping_last_name": "string",
+  "shipping_company": "string",
+  "shipping_address_1": "string",
+  "shipping_address_2": "string",
+  "shipping_city": "string",
+  "shipping_state": "string",
+  "shipping_postcode": "string",
+  "shipping_country": "string",
+  "payment_method": "string",
+  "payment_method_title": "string",
+  "transaction_id": "string",
+  "payment_status": "string",
+  "shipping_method": "string",
+  "tax_total": "number",
+  "coupon_codes": "string",
+  "order_notes": "string",
+  "customer_note": "string",
+  "meta_data": "string",
+  "store_id": "number (required for session auth)"
 }
 ```
 
-Success Response:
+#### Response
 ```json
 {
-  "id": 123,
-  "url": "https://example.com",
-  "name": "Example Store",
-  "username": "store_admin",
-  "is_verified": false,
-  "created_at": "2024-03-20T10:00:00Z"
-}
-```
-
-Error Response:
-```json
-{
-  "error": {
-    "code": "STORE_EXISTS",
-    "message": "You have already registered a store. Please contact support to add more stores."
+  "success": true,
+  "data": {
+    "id": 123,
+    "order_id": "ORD-2024-001",
+    "order_status": "processing",
+    "created_at": "2024-01-01T00:00:00.000Z",
+    "origin": "Direct",
+    "device_type": "Desktop"
   }
 }
 ```
 
-Common Error Codes:
-- `STORE_EXISTS`: User has already registered a store
-- `INVALID_URL`: The provided URL is invalid
-- `STORE_NOT_FOUND`: Store doesn't exist
-- `STORE_NOT_VERIFIED`: Store is not verified
-- `INVALID_REQUEST`: Request validation failed
-- `RATE_LIMITED`: Too many requests
+#### Attribution Response
+The API automatically processes attribution data and returns:
+- `origin`: Human-readable origin (e.g., "Direct", "Source: Google", "Organic: Bing")
+- `device_type`: Detected device type (Mobile, Tablet, Desktop)
 
-#### 2. Connect Site
-```http
-POST /stores/connect
-Content-Type: application/json
+### Bulk Create Orders
+**POST** `/api/orders/bulk-create`
 
-{
-  "url": "https://example.com",
-  "username": "store_admin",
-  "password": "your_password"
-}
-```
+Creates multiple orders in a single request with automatic attribution processing.
 
-Response:
+#### Request Body
 ```json
 {
-  "api_key": "fc_xxxxxxxxxxxx",
-  "store_id": 123,
-  "is_verified": true
-}
-```
-
-### Order Management
-
-#### 1. Create Order
-```http
-POST /orders
-X-API-Key: your_api_key
-Content-Type: application/json
-
-{
-  "order_id": "ORD-123",
-  "customer_name": "John Doe",
-  "customer_email": "john@example.com",
-  "shipping_address": "123 Main St",
-  "items": [
+  "orders": [
     {
-      "product_id": "PROD-1",
-      "quantity": 2,
-      "price": 29.99
+      "order_id": "string (required)",
+      "customer_name": "string (required)",
+      "billing_address": "string (required)",
+      "billing_city": "string (required)",
+      "billing_phone": "string (required)",
+      "total_price": "number (required)",
+      // ... other fields same as single order
     }
   ]
 }
 ```
 
-Response:
+#### Response
 ```json
 {
-  "id": 456,
-  "order_id": "ORD-123",
-  "status": "pending",
-  "created_at": "2024-03-20T10:00:00Z"
+  "success": true,
+  "summary": {
+    "total": 5,
+    "successful": 4,
+    "failed": 1
+  },
+  "results": [
+    {
+      "success": true,
+      "data": {
+        "id": 123,
+        "order_id": "ORD-2024-001",
+        "origin": "Direct",
+        "device_type": "Desktop"
+      }
+    },
+    {
+      "success": false,
+      "message": "Order ID already exists",
+      "order_id": "ORD-2024-002"
+    }
+  ]
 }
 ```
 
-#### 2. Get Order Status
-```http
-GET /orders/{order_id}
-X-API-Key: your_api_key
-```
+### Get Orders
+**GET** `/api/orders/[storeId]?page=1&limit=20`
 
-Response:
+Retrieves orders for a specific store with pagination.
+
+#### Query Parameters
+- `page`: Page number (default: 1)
+- `limit`: Items per page (default: 20, max: 100)
+
+#### Response
 ```json
 {
-  "id": 456,
-  "order_id": "ORD-123",
-  "status": "processing",
-  "tracking_number": "TRK-789",
-  "updated_at": "2024-03-20T11:00:00Z"
+  "success": true,
+  "data": {
+    "orders": [
+      {
+        "id": 123,
+        "order_id": "ORD-2024-001",
+        "order_date": "2024-01-01T00:00:00.000Z",
+        "order_status": "processing",
+        "customer_name": "John Doe",
+        "total_price": 150.00,
+        "origin": "Direct",
+        "device_type": "Desktop",
+        "browser": "Chrome",
+        "os": "Windows",
+        "created_at": "2024-01-01T00:00:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "total": 150,
+      "totalPages": 8
+    }
+  }
+}
+```
+
+### Get Order Details
+**GET** `/api/orders/[id]`
+
+Retrieves detailed information about a specific order.
+
+#### Response
+```json
+{
+  "success": true,
+  "data": {
+    "id": 123,
+    "order_id": "ORD-2024-001",
+    "order_date": "2024-01-01T00:00:00.000Z",
+    "order_status": "processing",
+    "customer_name": "John Doe",
+    "customer_email": "john@example.com",
+    "customer_phone": "+1234567890",
+    "billing_address": "123 Main St",
+    "billing_city": "New York",
+    "billing_phone": "+1234567890",
+    "total_price": 150.00,
+    "subtotal": 140.00,
+    "shipping_total": 10.00,
+    "discount_total": 0.00,
+    "order_items": "[{\"name\":\"Product 1\",\"quantity\":2,\"price\":70.00}]",
+    "origin": "Direct",
+    "device_type": "Desktop",
+    "browser": "Chrome",
+    "os": "Windows",
+    "ip_address": "192.168.1.1",
+    "user_agent": "Mozilla/5.0...",
+    "referrer": "https://example.com",
+    "utm_source": "google",
+    "utm_medium": "cpc",
+    "utm_campaign": "summer_sale",
+    "created_at": "2024-01-01T00:00:00.000Z",
+    "updated_at": "2024-01-01T00:00:00.000Z"
+  }
+}
+```
+
+### Update Order
+**PUT** `/api/orders/[id]`
+
+Updates an existing order.
+
+#### Request Body
+Same as create order, but all fields are optional.
+
+#### Response
+```json
+{
+  "success": true,
+  "data": {
+    "id": 123,
+    "order_id": "ORD-2024-001",
+    "order_status": "completed",
+    "updated_at": "2024-01-01T00:00:00.000Z"
+  }
+}
+```
+
+### Delete Order
+**DELETE** `/api/orders/[id]`
+
+Deletes an order.
+
+#### Response
+```json
+{
+  "success": true,
+  "message": "Order deleted successfully"
+}
+```
+
+## Customer Management
+
+### Get Customers
+**GET** `/api/customers/[storeId]?page=1&limit=20&search=query`
+
+Retrieves customers for a specific store with search and pagination.
+
+#### Query Parameters
+- `page`: Page number (default: 1)
+- `limit`: Items per page (default: 20, max: 100)
+- `search`: Search query for customer name, email, or phone
+
+#### Response
+```json
+{
+  "success": true,
+  "data": {
+    "customers": [
+      {
+        "id": 456,
+        "first_name": "John",
+        "last_name": "Doe",
+        "email": "john@example.com",
+        "phone": "+1234567890",
+        "billing": {
+          "first_name": "John",
+          "last_name": "Doe",
+          "company": "ACME Corp",
+          "address_1": "123 Main St",
+          "address_2": "Apt 4B",
+          "city": "New York",
+          "state": "NY",
+          "postcode": "10001",
+          "country": "US",
+          "email": "john@example.com",
+          "phone": "+1234567890"
+        },
+        "shipping": {
+          "first_name": "John",
+          "last_name": "Doe",
+          "company": "ACME Corp",
+          "address_1": "123 Main St",
+          "address_2": "Apt 4B",
+          "city": "New York",
+          "state": "NY",
+          "postcode": "10001",
+          "country": "US"
+        },
+        "orders_count": 5,
+        "total_spent": 750.00,
+        "created_at": "2024-01-01T00:00:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "total": 50,
+      "totalPages": 3
+    }
+  }
+}
+```
+
+## Store Management
+
+### Get Store
+**GET** `/api/stores/[id]`
+
+Retrieves store information.
+
+#### Response
+```json
+{
+  "success": true,
+  "data": {
+    "id": 789,
+    "name": "My Store",
+    "url": "https://mystore.com",
+    "username": "mystore",
+    "is_verified": true,
+    "is_active": true,
+    "api_key": "sk_...",
+    "created_at": "2024-01-01T00:00:00.000Z",
+    "updated_at": "2024-01-01T00:00:00.000Z"
+  }
+}
+```
+
+### Connect Store
+**POST** `/api/stores/connect`
+
+Connects a WooCommerce store to the system.
+
+#### Request Body
+```json
+{
+  "store_url": "https://mystore.com",
+  "consumer_key": "ck_...",
+  "consumer_secret": "cs_..."
+}
+```
+
+#### Response
+```json
+{
+  "success": true,
+  "data": {
+    "id": 789,
+    "name": "My Store",
+    "url": "https://mystore.com",
+    "api_key": "sk_...",
+    "is_verified": true
+  }
 }
 ```
 
 ## Error Responses
 
-All error responses follow this format:
+All endpoints return consistent error responses:
+
 ```json
 {
-  "error": {
-    "code": "ERROR_CODE",
-    "message": "Human readable error message"
-  }
+  "success": false,
+  "message": "Error description"
 }
 ```
 
-Common error codes:
-- `INVALID_CREDENTIALS`: Authentication failed
-- `STORE_NOT_FOUND`: Store doesn't exist
-- `STORE_NOT_VERIFIED`: Store is not verified
-- `INVALID_REQUEST`: Request validation failed
-- `RATE_LIMITED`: Too many requests
+### Common HTTP Status Codes
+- `200`: Success
+- `400`: Bad Request (validation errors)
+- `401`: Unauthorized (authentication required)
+- `403`: Forbidden (access denied)
+- `404`: Not Found
+- `409`: Conflict (e.g., order ID already exists)
+- `500`: Internal Server Error
 
 ## Rate Limiting
-- 100 requests per minute per API key
-- 1000 requests per minute per IP address
+
+API requests are rate-limited to prevent abuse. Limits are applied per API key and per IP address.
 
 ## Webhooks
 
-### Available Events
-- `order.created`
-- `order.updated`
-- `order.cancelled`
-- `store.verified`
+Coming soon - webhook support for real-time order updates.
 
-### Webhook Payload
-```json
-{
-  "event": "order.created",
-  "data": {
-    "order_id": "ORD-123",
-    "status": "pending",
-    "created_at": "2024-03-20T10:00:00Z"
-  }
-}
-```
+## SDKs and Libraries
 
-## SDKs
-- [Node.js SDK](https://github.com/fastcourier/node-sdk)
-- [PHP SDK](https://github.com/fastcourier/php-sdk)
-- [Python SDK](https://github.com/fastcourier/python-sdk)
-
-## Support
-For API support, contact:
-- Email: api@fastcourier.com
-- Documentation: https://docs.fastcourier.com
+Coming soon - official SDKs for popular programming languages.

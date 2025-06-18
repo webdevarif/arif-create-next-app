@@ -50,20 +50,6 @@ const formSchema = z.object({
   phone: z.string().min(1, "Phone is required"),
 })
 
-// interface Product {
-//   id: number
-//   name: string
-//   sku: string
-//   price: string
-//   image_url: string
-// }
-
-// interface Store {
-//   id: string
-//   api_key: string
-//   url: string
-// }
-
 export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
   const params = useParams()
   // const [loading, setLoading] = useState(false)
@@ -74,31 +60,8 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
   const shippingAmount = shippingEnabled ? (shippingType === 'inside' ? 70 : 130) : 0;
   const [isPending, startTransition] = useTransition();
 
-  // useEffect(() => {
-  //   console.log("Form params:", {
-  //     params,
-  //     storeId: params?.id,
-  //     allParams: Object.keys(params)
-  //   })
-  // }, [params])
-
   const storeId = params?.id as string
   const { store, isLoading: isStoreLoading } = useStore(storeId)
-  // const { customers, isLoading: isCustomerLoading } = useCustomerSearch(store || null, searchQuery)
-  // const { products, isLoading: isProductLoading } = useProductSearch(store || null, productQuery)
-
-  // useEffect(() => {
-  //   console.log("Store data:", {
-  //     store,
-  //     isStoreLoading,
-  //     storeId,
-  //     hasApiKey: !!store?.api_key,
-  //     hasUrl: !!store?.url,
-  //     rawStore: store
-  //   })
-  // }, [store, isStoreLoading, storeId])
-
-  const { data: session } = useSession();
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -142,9 +105,11 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
   }, [form, shippingAmount, form.watch('order_items'), form.watch('discount_total')]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    console.log("Form submitted with values:", values);
+    console.log("Form errors:", form.formState.errors);
+    
     try {
       startTransition(async () => {
-        console.log("Submitting", values);
         const order_id = generateOrderId();
         const items = values.order_items || [];
         const subtotal = items.reduce((sum, item) => {
@@ -169,25 +134,24 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
           total_price,
           discount_total: discount,
           shipping_total: shipping,
-          store_id: store?.id,
         };
 
-        const response = await fetch("/api/orders/create", {
-          method: "POST",
-          headers: { 
-            "Content-Type": "application/json",
+        console.log("Sending payload:", payload);
+
+      const response = await fetch("/api/orders/create", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
             "X-API-Key": store?.api_key || "",
           },
           credentials: "include",
           body: JSON.stringify(payload),
         });
 
-        console.log("API response", response);
-
-        if (!response.ok) {
+      if (!response.ok) {
           const errorData = await response.json();
           throw new Error(errorData.message || "Failed to create order");
-        }
+      }
 
         toast.success("Order created successfully", {
           description: "Your order has been created and is now being processed.",
@@ -253,7 +217,6 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
               )}
             />
 
-
             {/* Order Items Group Card */}
             <div className="bg-white border rounded-xl shadow-sm p-4 mb-6">
               <div className="flex items-center justify-between mb-3">
@@ -271,24 +234,24 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
                 {fields.length === 0 && (
                   <div className="text-gray-400 text-sm italic py-4 text-center">No items added.</div>
                 )}
-                {fields.map((field, index) => (
+              {fields.map((field, index) => (
                   <div
                     key={field.id}
                     className={`relative py-3 ${index !== fields.length - 1 ? 'border-b' : ''} group hover:bg-gray-50/50 transition-colors`}
                   >
                     <div className="flex items-center mb-2">
                       <Label className="text-sm font-medium flex-1">Product</Label>
-                        {fields.length > 1 && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
+                  {fields.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
                             className="ml-2"
-                            onClick={() => remove(index)}
-                          >
+                      onClick={() => remove(index)}
+                    >
                             <IconTrash className="h-4 w-4 text-gray-400 hover:text-red-500" />
-                          </Button>
-                        )}
+                    </Button>
+                  )}
                     </div>
                     <div className="flex w-full">
                       <div className="flex-1">
@@ -319,8 +282,8 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
                         </FormItem>
                       </div>
                     </div>
-                  </div>
-                ))}
+                </div>
+              ))}
               </div>
             </div>
 
@@ -366,25 +329,25 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
             <div className="bg-white border rounded-xl shadow-sm p-4 mb-6">
               <h3 className="text-sm uppercase font-semibold tracking-widest mb-3">Billing Details</h3>
               <div className="space-y-2">
-                <FormField
-                  control={form.control}
-                  name="billing_address"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="uppercase text-sm font-semibold tracking-widest">Full Address</FormLabel>
-                      <FormControl>
+            <FormField
+              control={form.control}
+              name="billing_address"
+              render={({ field }) => (
+                <FormItem>
+                      <FormLabel className="text-sm font-semibold">Full Address</FormLabel>
+                  <FormControl>
                         <textarea className="w-full border rounded px-3 py-2 min-h-[60px]" placeholder="Enter full billing address" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                   name="billing_district"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
                         <StateSelect
                           store={store || null}
                           onSelect={district => {
@@ -396,15 +359,15 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
                           }}
                           value={field.value ? { label: field.value, value: field.value } : null}
                         />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
                 {/* Discount Price input */}
-                <FormField
-                  control={form.control}
-                  name="discount_total"
+              <FormField
+                control={form.control}
+                name="discount_total"
                   render={({ field }) => {
                     const items = form.watch('order_items') || [];
                     const subtotal = items.reduce((sum, item) => {
@@ -413,9 +376,9 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
                       return sum + (isNaN(price) || isNaN(qty) ? 0 : price * qty);
                     }, 0);
                     return (
-                      <FormItem>
-                        <FormLabel className="uppercase text-sm font-semibold tracking-widest">Discount Price</FormLabel>
-                        <FormControl>
+                  <FormItem>
+                        <FormLabel className="text-sm font-semibold">Discount Price</FormLabel>
+                    <FormControl>
                           <Input
                             type="number"
                             min="0"
@@ -430,12 +393,12 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
                               field.onChange(value.toString());
                             }}
                           />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
                     );
                   }}
-                />
+              />
               </div>
             </div>
 
@@ -475,36 +438,36 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
               );
             })()}
           </div>
-        </ScrollArea>
-        {/* Show form errors above the Create Order button */}
-        {Object.keys(errors).length > 0 && (
-          <div className="pe-4">
-            <Alert variant="destructive" className="mt-4">
-              <div className="font-semibold mb-1">Please fix the following errors:</div>
-              <ul className="list-disc pl-5 text-sm">
-                {Object.entries(errors).map(([key, error]) => (
-                  <li key={key}>{error?.message || key + ' is required'}</li>
-                ))}
-              </ul>
-            </Alert>
+          {/* Show form errors above the Create Order button */}
+          {Object.keys(errors).length > 0 && (
+            <div className="pe-4">
+              <Alert variant="destructive" className="mt-4">
+                <div className="font-semibold mb-1">Please fix the following errors:</div>
+                <ul className="list-disc pl-5 text-sm">
+                  {Object.entries(errors).map(([key, error]) => (
+                    <li key={key}>{error?.message || key + ' is required'}</li>
+                  ))}
+                </ul>
+              </Alert>
+            </div>
+          )}
+          <div className="pt-4 mt-4 border-t">
+            <Button 
+              type="submit" 
+              className="w-full"
+              disabled={isPending}
+            >
+              {isPending ? (
+                <div className="flex items-center gap-2">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Creating Order...
+                </div>
+              ) : (
+                "Create Order"
+              )}
+            </Button>
           </div>
-        )}
-        <div className="pt-4 mt-4 border-t">
-          <Button 
-            type="submit" 
-            className="w-full"
-            disabled={isPending}
-          >
-            {isPending ? (
-              <div className="flex items-center gap-2">
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Creating Order...
-              </div>
-            ) : (
-              "Create Order"
-            )}
-          </Button>
-        </div>
+        </ScrollArea>
       </form>
     </Form>
   )

@@ -46,7 +46,7 @@ export function StateSelect({ store, onSelect, value }: StateSelectProps) {
 
   return (
     <div className="space-y-2">
-      <Label htmlFor="district" className="uppercase text-sm font-semibold tracking-widest">District</Label>
+      <Label htmlFor="district" className="text-sm font-semibold">District</Label>
       <CreatableSelect
         inputId="district"
         options={districts}
