@@ -3,7 +3,7 @@ import { db } from '@/lib/db';
 import { z } from 'zod';
 import https from 'https';
 import { generateApiKey } from "@/lib/utils";
-import { hashPassword } from "@/lib/auth";
+import { auth } from "@/lib/auth";
 
 const registerStoreSchema = z.object({
   url: z.string().url(),
@@ -77,60 +77,77 @@ async function fetchWebsiteTitle(url: string): Promise<string> {
 
 export async function POST(req: Request) {
   try {
-    const { url, name, username, password } = await req.json();
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        { error: { code: 'UNAUTHORIZED', message: 'You must be logged in.' } },
+        { status: 401 }
+      );
+    }
 
-    // Validate input
-    if (!url || !name || !username || !password) {
+    const { url } = await req.json();
+    if (!url) {
       return NextResponse.json(
         { error: { code: 'INVALID_REQUEST', message: 'Missing required fields' } },
         { status: 400 }
       );
     }
 
-    // Check if store already exists
-    const existingStore = await db.stores.findFirst({
-      where: {
-        OR: [
-          { url },
-          { username }
-        ]
-      }
-    });
+    const name = new URL(url).hostname.replace(/^www\./, '');
 
-    if (existingStore) {
+    // Check if store already exists with same URL
+    const existingStoreByUrl = await db.stores.findFirst({ where: { url } });
+    if (existingStoreByUrl) {
       return NextResponse.json(
-        { error: { code: 'STORE_EXISTS', message: 'You have already registered a store. Please contact support to add more stores.' } },
+        { error: { code: 'STORE_EXISTS', message: 'A store with this URL has already been registered.' } },
         { status: 400 }
       );
     }
 
-    // Hash password
-    const hashedPassword = await hashPassword(password);
+    // Check if user already has a store
+    const existingStoreByOwner = await db.stores.findFirst({ 
+      where: { 
+        owner_id: Number(session.user.id)
+      } 
+    });
+    if (existingStoreByOwner) {
+      return NextResponse.json(
+        { error: { code: 'STORE_EXISTS', message: 'You already have a store registered.' } },
+        { status: 400 }
+      );
+    }
 
-    // Create store
     const store = await db.stores.create({
       data: {
         url,
         name,
-        username,
-        password: hashedPassword,
         is_verified: false,
-        owner_id: 1,
+        owner_id: Number(session.user.id),
         api_key: generateApiKey(),
         is_active: true
-      } as any
+      }
     });
 
     return NextResponse.json({
       id: store.id,
       url: store.url,
       name: store.name,
-      username: store.username,
       is_verified: store.is_verified,
       created_at: store.created_at
     });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Store registration error:', error);
+    
+    // Handle Prisma unique constraint errors
+    if (error.code === 'P2002') {
+      if (error.meta?.target?.includes('url')) {
+        return NextResponse.json(
+          { error: { code: 'URL_EXISTS', message: 'This URL is already registered.' } },
+          { status: 400 }
+        );
+      }
+    }
+    
     return NextResponse.json(
       { error: { code: 'SERVER_ERROR', message: 'Internal server error' } },
       { status: 500 }

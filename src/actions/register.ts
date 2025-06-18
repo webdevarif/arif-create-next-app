@@ -19,22 +19,6 @@ export const register = async (values: FormSchemaType) => {
         return { error: "Email already in use!" }
     }
     
-    // Create or get the user role
-    let userRole = await db.role.findUnique({
-        where: { handle: 'user' },
-    });
-
-    if (!userRole) {
-        // Create the user role if it doesn't exist
-        userRole = await db.role.create({
-            data: {
-                title: 'User',
-                handle: 'user',
-                system: true,
-            }
-        });
-    }
-
     await db.user.create({
         data: {
             first_name, 
@@ -42,10 +26,10 @@ export const register = async (values: FormSchemaType) => {
             username, 
             email, 
             password: hashedPassword,
-            roleId: userRole.id,
             phone,
             is_active: true,
-            is_superuser: false,
+            is_superuser: true,
+            role: "admin",
             plan: "Free",
             created_at: new Date(),
             updated_at: new Date(),
@@ -54,5 +38,7 @@ export const register = async (values: FormSchemaType) => {
 
     // TODO: Send Verification Token Email
 
-    return { success: "User successfully created!"}
+    return { 
+        success: "User successfully created!"
+    }
 }

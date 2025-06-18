@@ -1,68 +1,41 @@
 import { PrismaClient } from "@prisma/client";
-import { ROLES } from "./roles"; // Ensure the path is correct
-import { USERS } from "./users";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
-const upsertPermission = async (permission: any, roleId: number) => {
-  await prisma.permission.upsert({
-    where: { handle: permission.handle },
-    update: {
-      can_view: permission.can_view,
-      can_edit: permission.can_edit,
-      can_write: permission.can_write,
-      can_delete: permission.can_delete,
-      roleId: roleId,
-    },
-    create: {
-      handle: permission.handle,
-      can_view: permission.can_view,
-      can_edit: permission.can_edit,
-      can_write: permission.can_write,
-      can_delete: permission.can_delete,
-      roleId: roleId,
-    },
-  });
-
-  console.log("Permission upserted:", permission.handle);
-};
-
-const upsertRole = async (roleData: any) => {
-  const { title, handle, system, permissions } = roleData;
-
-  // Upsert the role first
-  const role = await prisma.role.upsert({
-    where: { handle },
-    update: { system },
-    create: { title, handle, system },
-  });
-
-  console.log("Role upserted:", role);
-
-  // Upsert each permission
-  for (const permission of permissions) {
-    await upsertPermission(permission, role.id);
+const USERS = [
+  {
+    first_name: "Admin",
+    last_name: "User",
+    email: "admin@example.com",
+    username: "admin",
+    password: "admin123",
+    phone: "01712345678",
+    is_active: true,
+    is_superuser: true,
+    role: "admin",
+    plan: "Free"
+  },
+  {
+    first_name: "Test",
+    last_name: "User",
+    email: "test@example.com",
+    username: "testuser",
+    password: "test123",
+    phone: "01787654321",
+    is_active: true,
+    is_superuser: false,
+    role: "user",
+    plan: "Free"
   }
-
-  return role;
-};
+];
 
 const upsertUser = async (userData: any) => {
-  const { first_name, last_name, email, username, password, role, phone } = userData;
-
-  // Ensure the role exists and get its ID
-  let userRole = await prisma.role.findUnique({
-    where: { handle: role.handle },
-  });
-
-  if (!userRole) {
-    userRole = await upsertRole(role);
-  }
+  const { first_name, last_name, email, username, password, phone, is_active, is_superuser, role, plan } = userData;
   
   const hashedPassword = await bcrypt.hash(password, 10);
 
-  // Upsert the user with the associated role
+  // Upsert the user
   const user = await prisma.user.upsert({
     where: { email },
     update: { 
@@ -70,11 +43,11 @@ const upsertUser = async (userData: any) => {
       last_name, 
       username, 
       password: hashedPassword, 
-      roleId: userRole.id,
       phone,
-      is_active: true,
-      is_superuser: false,
-      plan: "Free",
+      is_active,
+      is_superuser,
+      role,
+      plan,
       updated_at: new Date(),
     },
     create: { 
@@ -83,30 +56,29 @@ const upsertUser = async (userData: any) => {
       email, 
       username, 
       password: hashedPassword, 
-      roleId: userRole.id,
       phone,
-      is_active: true,
-      is_superuser: false,
-      plan: "Free",
+      is_active,
+      is_superuser,
+      role,
+      plan,
       created_at: new Date(),
       updated_at: new Date(),
     },
   });
 
-  console.log("User upserted:", user);
+  console.log("User upserted:", user.email);
 };
 
 const main = async () => {
   try {
-    // USER ROLES GENERATE
-    for (const roleData of ROLES) {
-      await upsertRole(roleData);
-    }
+    console.log("Starting seed...");
 
     // USER GENERATE
     for (const userData of USERS) {
       await upsertUser(userData);
     }
+
+    console.log("Seed completed successfully!");
   } catch (error) {
     console.error("Error while generating seed: \n", error);
     process.exit(1);

@@ -7,6 +7,56 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model customers {
+    id                   Int       @id @default(autoincrement())
+    name                 String?   @db.VarChar(255)
+    email                String?   @db.VarChar(255)
+    phone                String    @unique @db.VarChar(20)
+    
+    // Billing Information
+    billing_first_name   String?   @db.VarChar(100)
+    billing_last_name    String?   @db.VarChar(100)
+    billing_company      String?   @db.VarChar(100)
+    billing_address      String?   @db.VarChar(255)
+    billing_city         String?   @db.VarChar(100)
+    billing_state        String?   @db.VarChar(100)
+    billing_postcode     String?   @db.VarChar(20)
+    billing_country      String?   @db.VarChar(100)
+    
+    // Shipping Information
+    shipping_first_name  String?   @db.VarChar(100)
+    shipping_last_name   String?   @db.VarChar(100)
+    shipping_company     String?   @db.VarChar(100)
+    shipping_address_1   String?   @db.VarChar(255)
+    shipping_address_2   String?   @db.VarChar(255)
+    shipping_city        String?   @db.VarChar(100)
+    shipping_state       String?   @db.VarChar(100)
+    shipping_postcode    String?   @db.VarChar(20)
+    shipping_country     String?   @db.VarChar(100)
+    
+    // Courier Data
+    courier_data         String?   @db.LongText // JSON format from courier API
+    
+    // Statistics
+    total_orders         Int       @default(0)
+    total_spent          Float     @default(0)
+    last_order_date      DateTime?
+    
+    // Store Information
+    store_id             Int
+    created_at           DateTime? @default(now()) @db.DateTime(0)
+    updated_at           DateTime? @db.DateTime(0)
+    
+    // Relations
+    stores               stores     @relation(fields: [store_id], references: [id], onUpdate: Restrict)
+    orders               orders[]
+
+    @@index([store_id], map: "idx_customer_store")
+    @@index([phone], map: "idx_customer_phone")
+    @@index([email], map: "idx_customer_email")
+    @@unique([phone, store_id], map: "unique_customer_phone_store")
+}
+
 model orders {
     id                   Int       @id @default(autoincrement())
     order_id             String    @unique @db.VarChar(50)
@@ -30,13 +80,10 @@ model orders {
     utm_term            String?   @db.VarChar(100)
     utm_content         String?   @db.VarChar(100)
     
-    // Customer Information
+    // Customer Information (Reference to customers table)
     customer_id          Int?
-    customer_name        String?   @db.VarChar(255)
-    customer_email       String?   @db.VarChar(255)
-    customer_phone       String?   @db.VarChar(20)
     
-    // Billing Information
+    // Billing Information (for order-specific billing)
     billing_first_name   String?   @db.VarChar(100)
     billing_last_name    String?   @db.VarChar(100)
     billing_company      String?   @db.VarChar(100)
@@ -48,7 +95,7 @@ model orders {
     billing_email        String?   @db.VarChar(255)
     billing_phone        String    @db.VarChar(20)
     
-    // Shipping Information
+    // Shipping Information (for order-specific shipping)
     shipping_first_name  String?   @db.VarChar(100)
     shipping_last_name   String?   @db.VarChar(100)
     shipping_company     String?   @db.VarChar(100)
@@ -88,7 +135,10 @@ model orders {
     store_id            Int
     created_at          DateTime? @default(now()) @db.DateTime(0)
     updated_at          DateTime? @db.DateTime(0)
-    stores              stores    @relation(fields: [store_id], references: [id], onUpdate: Restrict, map: "orders_ibfk_1")
+    
+    // Relations
+    stores              stores     @relation(fields: [store_id], references: [id], onUpdate: Restrict, map: "orders_ibfk_1")
+    customers           customers? @relation(fields: [customer_id], references: [id])
 
     @@index([store_id], map: "store_id")
     @@index([customer_id], map: "idx_customer_id")
@@ -101,45 +151,21 @@ model stores {
     id          Int      @id @default(autoincrement())
     name        String   @db.VarChar(100)
     url         String   @unique(map: "url") @db.VarChar(255)
-    username    String   @unique(map: "username") @db.VarChar(50)
-    password    String
     is_verified Boolean? @default(false)
     is_active   Boolean? @default(true)
     owner_id    Int
     api_key     String   @unique
     created_at  DateTime @default(now()) @db.DateTime(0)
     updated_at  DateTime @default(now()) @db.DateTime(0)
+    
+    // Relations
     orders      orders[]
+    customers   customers[]
     User        User     @relation(fields: [owner_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "stores_ibfk_1")
 
     @@index([name], map: "idx_name")
     @@index([owner_id], map: "idx_owner")
     @@index([url], map: "idx_url")
-    @@index([username], map: "idx_username")
-}
-
-model Permission {
-    id         Int     @id @default(autoincrement())
-    handle     String  @unique
-    can_view   Boolean @default(false)
-    can_edit   Boolean @default(false)
-    can_write  Boolean @default(false)
-    can_delete Boolean @default(false)
-    roleId     Int
-    role       Role    @relation(fields: [roleId], references: [id])
-
-    @@map("permissions")
-}
-
-model Role {
-    id         Int     @id @default(autoincrement())
-    title       String       @unique
-    handle      String       @unique
-    system      Boolean      @default(false)
-    permissions Permission[]
-    users       User[]
-
-    @@map("roles")
 }
 
 model User {
@@ -155,12 +181,11 @@ model User {
     is_active       Boolean? @default(true)
     is_superuser    Boolean? @default(false)
     plan            String   @default("Free") @db.VarChar(20)
+    role            String   @default("user") @db.VarChar(20) // "admin" or "user"
     created_at      DateTime @default(now()) @db.DateTime(0)
     updated_at      DateTime @default(now()) @db.DateTime(0)
     accounts        Account[]
     sessions        Session[]
-    roleId          Int?
-    Role            Role?    @relation(fields: [roleId], references: [id])
     stores          stores[]
 
     @@index([email], map: "idx_email")

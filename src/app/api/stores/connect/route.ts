@@ -36,26 +36,21 @@ export async function POST(req: Request) {
       );
     }
 
-    // Find store
+    // Find store by URL and owner
     let store = await db.stores.findFirst({
       where: {
         url: url,
-        username: username,
+        owner_id: user.id,
       },
     });
 
     // If store doesn't exist, create it
     if (!store) {
-      // Hash password for store
-      const hashedPassword = await hashPassword(password);
-
       // Create store
       store = await db.stores.create({
         data: {
           url,
           name: new URL(url).hostname.replace('www.', ''),
-          username,
-          password: hashedPassword,
           is_verified: false,
           owner_id: user.id,
           api_key: generateApiKey(),

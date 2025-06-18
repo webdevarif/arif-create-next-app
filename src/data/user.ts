@@ -24,27 +24,26 @@ export const getUserByUsername = async ( username: string) => {
     }
 }
 
-export const getUserById = async ( id: string) => {
-    try{
+export const getUserById = async (id: string) => {
+    try {
         const user = await db.user.findUnique({ 
-            where: { 
-                id: parseInt(id) 
-            },
+            where: { id: parseInt(id) },
             select: {
                 id: true,
-                username: true,
-                email: true,
                 first_name: true,
                 last_name: true,
-                roleId: true,
-                is_active: true
+                username: true,
+                email: true,
+                is_active: true,
+                is_superuser: true,
+                role: true,
             }
         });
         return user;
-    } catch{
+    } catch {
         return null;
     }
-}
+};
 
 export const getUserByUsernameOrEmail = async (identifier: string) => {
     try {

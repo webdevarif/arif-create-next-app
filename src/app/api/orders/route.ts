@@ -39,18 +39,26 @@ export async function GET(request: Request) {
           order_id: true,
           order_date: true,
           order_status: true,
-          customer_name: true,
           total_price: true,
           shipping_total: true,
           discount_total: true,
           billing_phone: true,
           billing_city: true,
           billing_address: true,
+          billing_first_name: true,
+          billing_last_name: true,
           order_items: true,
           subtotal: true,
           steadfast_status: true,
           pathao_status: true,
           origin: true,
+          customers: {
+            select: {
+              name: true,
+              phone: true,
+              email: true
+            }
+          }
         },
         skip,
         take: limit,

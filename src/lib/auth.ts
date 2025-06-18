@@ -3,7 +3,7 @@ import NextAuth from "next-auth";
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import { ERROR, LOGIN } from "@/lib/routes";
 import { db } from "@/lib/db";
-import { getRoleById, getUserById } from "@/data/user";
+import { getUserById } from "@/data/user";
 import bcrypt from 'bcryptjs';
 import authConfig from "@/lib/auth.config";
 
@@ -61,12 +61,8 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
             token.username = existingUser.username || "";
             token.last_name = existingUser.last_name || "";
             token.email = existingUser.email || "";
+            token.role = existingUser.role || "user";
             token.isOauth = !!existingUser;
-
-            if (existingUser.roleId) {
-                const existingRole = await getRoleById(existingUser.roleId.toString());
-                token.role = existingRole?.handle || "";
-            }
 
             return token;
         },
