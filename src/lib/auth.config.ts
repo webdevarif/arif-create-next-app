@@ -1,6 +1,6 @@
 // auth.config.ts
 import Credentials from "next-auth/providers/credentials";
-import { formSchema } from "@/components/auth/form-login/constant";
+import { loginFormSchema } from "@/types/authTypes";
 import { AuthService } from "@/services/AuthService";
 import Google from "next-auth/providers/google";
 import { UserData } from "@/types/authTypes";
@@ -25,7 +25,7 @@ const authConfig = {
         }),
         Credentials({
             async authorize(credentials) {
-                const validatedFields = formSchema.safeParse(credentials);
+                const validatedFields = loginFormSchema.safeParse(credentials);
 
                 if (!validatedFields.success) {
                     console.log("[NEXTAUTH] Invalid credentials format");

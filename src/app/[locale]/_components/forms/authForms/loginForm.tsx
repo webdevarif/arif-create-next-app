@@ -3,7 +3,7 @@
 import React, { useTransition } from 'react'
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { FormSchemaType, formSchema } from '@/components/auth/form-login/constant';
+import { LoginFormSchemaType, loginFormSchema } from '@/types/authTypes';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FaFacebook } from "react-icons/fa";
@@ -21,7 +21,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import GoogleLogin from '@/components/auth/social-login/google-login';
+import GoogleLogin from './socialLoginForm';
 import { login } from '@/utils/user-operations';
 import Error from '@/app/[locale]/_components/common/error';
 import Success from '@/app/[locale]/_components/common/success';
@@ -42,8 +42,8 @@ const LoginForm = () => {
     const [error, setError] = useState<string | undefined>("");
     const [success, setSuccess] = useState<string | undefined>("");
 
-    const form = useForm<FormSchemaType>({
-        resolver: zodResolver(formSchema),
+    const form = useForm<LoginFormSchemaType>({
+        resolver: zodResolver(loginFormSchema),
         defaultValues: {
             username: "",
             password: "",
@@ -52,7 +52,7 @@ const LoginForm = () => {
     const locale = useLocale();
 
     const t = useTranslations('Login');
-    const onSubmit = async (values: FormSchemaType) => {
+    const onSubmit = async (values: LoginFormSchemaType) => {
         setError("");
         setSuccess("");
 

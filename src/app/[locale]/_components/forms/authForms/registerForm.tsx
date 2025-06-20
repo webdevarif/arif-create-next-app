@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useTransition } from 'react'
-import * as z from 'zod';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { formSchema } from '@/components/auth/form-register/constant';
+import { RegisterFormSchemaType, registerFormSchema } from '@/types/authTypes';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
@@ -20,12 +19,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { register } from '@/utils/user-operations';
-import Link from 'next/link';
-import { FcGoogle } from 'react-icons/fc';
-import { FaFacebook } from 'react-icons/fa';
+import { Link } from '@/lib/navigation';
 import Error from '@/app/[locale]/_components/common/error';
 import Success from '@/app/[locale]/_components/common/success';
 import Loading from '@/app/[locale]/_components/common/loading';
+import GoogleLogin from './socialLoginForm';
 
 const RegisterForm = () => {
     const [error, setError] = useState<string | undefined>("");
@@ -33,8 +31,8 @@ const RegisterForm = () => {
     const [isPending, startTransition] = useTransition();
     const router = useRouter();
 
-    const form = useForm<z.infer<typeof formSchema>>({
-        resolver: zodResolver(formSchema),
+    const form = useForm<RegisterFormSchemaType>({
+        resolver: zodResolver(registerFormSchema),
         defaultValues: {
             "first_name": "",
             "last_name": "",
@@ -47,7 +45,7 @@ const RegisterForm = () => {
 
     const locale = useLocale();
     const t = useTranslations('Login');
-    const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    const onSubmit = async (values: RegisterFormSchemaType) => {
         setError("");
         setSuccess("");
         
@@ -248,16 +246,7 @@ const RegisterForm = () => {
             </Form>
 
             {/* SOCIAL LOGIN */}
-            <div className='flex gap-3'>
-                <Button variant={'outline'} className='gap-2 flex-grow'>
-                    <span className="inline-flex"><FcGoogle className='w-4 h-4'/></span>
-                    <span className='inline-flex'>Google</span>
-                </Button>
-                <Button variant={'outline'} className='gap-2 flex-grow'>
-                    <span className="inline-flex"><FaFacebook className='w-4 h-4 text-[#1977F3]'/></span>
-                    <span className='inline-flex'>Facebook</span>
-                </Button>
-            </div>
+            <GoogleLogin />
 
             {/* MORE INFO */}
             <div className='text-center text-foreground'>
