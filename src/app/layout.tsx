@@ -10,18 +10,14 @@ export const metadata: Metadata = {
 
 type Props = {
   children: React.ReactNode;
-  params: {locale: string};
 };
 
 export default function RootLayout({
   children,
-  params: {
-    locale
-  }
 }: Props) {
   return (
-    <html lang={locale} suppressHydrationWarning>
-      <body className={sofia_pro.variable}>
+    <html suppressHydrationWarning>
+      <body className={`${sofia_pro.variable} min-h-screen bg-background`}>
           { children }
           <Toaster />
       </body>

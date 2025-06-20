@@ -3,7 +3,7 @@
  */
 export interface ApiCustomerAddress {
     address_1: string;
-    address_2: string;
+    address_2?: string;
     city: string;
     state: string;
     postcode: string;
@@ -28,13 +28,14 @@ export interface ApiCustomer {
     last_order_date: string | null; // ISO 8601 date string or null
     total_spent: string;
     order_count: number;
+    courier_data?: string | null; // JSON string from courier API
 }
 
 /**
  * Represents the successful response from the customer search API endpoint.
  */
 export interface CustomerSearchResponse {
-    success: true;
+    success: boolean;
     data: {
         customers: ApiCustomer[];
         total: number;
@@ -51,5 +52,25 @@ export interface CustomerResult {
     error?: string;
     customers?: ApiCustomer[];
     total?: number;
+}
+
+/**
+ * Represents courier data structure from the external courier API.
+ */
+export interface CourierData {
+    success: boolean;
+    data?: any;
+    lastUpdated?: string;
+    error?: string;
+}
+
+/**
+ * Represents the result of a courier data update operation.
+ */
+export interface CourierUpdateResult {
+    success: boolean;
+    data?: any;
+    updated?: boolean;
+    error?: string;
 }
   

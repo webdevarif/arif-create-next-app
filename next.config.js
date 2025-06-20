@@ -2,6 +2,16 @@ const withNextIntl = require('next-intl/plugin')();
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    images: {
+        remotePatterns: [
+            {
+                protocol: 'https',
+                hostname: 'bdcourier.com',
+                port: '',
+                pathname: '/c-logo/**',
+            },
+        ],
+    },
     async headers() {
         return [
             {
@@ -15,7 +25,7 @@ const nextConfig = {
                 ]
             }
         ]
-    }
+    },
 }
 
 module.exports = withNextIntl(nextConfig); 

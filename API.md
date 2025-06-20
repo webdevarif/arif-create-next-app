@@ -354,6 +354,107 @@ Retrieves customers for a specific store with search and pagination.
 }
 ```
 
+## Courier Data Management
+
+### Get Customer Courier Data
+**GET** `/api/stores/[id]/customers/[phone]/courier`
+
+Retrieves courier data for a specific customer from the database.
+
+#### Response
+```json
+{
+  "success": true,
+  "data": {
+    "status": "active",
+    "courier_info": {
+      "name": "John Doe",
+      "phone": "01742802367",
+      "area": "Dhaka"
+    }
+  },
+  "lastUpdated": "2024-01-15T10:30:00.000Z"
+}
+```
+
+### Update Customer Courier Data
+**POST** `/api/stores/[id]/customers/[phone]/courier`
+
+Fetches fresh courier data from the external API and updates the customer record.
+
+#### Response
+```json
+{
+  "success": true,
+  "data": {
+    "status": "active",
+    "courier_info": {
+      "name": "John Doe",
+      "phone": "01742802367",
+      "area": "Dhaka"
+    }
+  },
+  "updated": true
+}
+```
+
+### Bulk Courier Check
+**POST** `/api/courier/fraud-check`
+
+Performs courier data checks for multiple customers at once.
+
+#### Request Body
+```json
+[
+  {
+    "phone": "01742802367",
+    "storeId": "123"
+  },
+  {
+    "phone": "01812345678",
+    "storeId": "123"
+  }
+]
+```
+
+#### Response
+```json
+{
+  "success": true,
+  "summary": {
+    "total": 2,
+    "successful": 2,
+    "failed": 0
+  },
+  "results": [
+    {
+      "success": true,
+      "phone": "01742802367",
+      "data": {
+        "status": "active",
+        "courier_info": {
+          "name": "John Doe",
+          "phone": "01742802367",
+          "area": "Dhaka"
+        }
+      }
+    },
+    {
+      "success": true,
+      "phone": "01812345678",
+      "data": {
+        "status": "inactive",
+        "courier_info": {
+          "name": "Jane Smith",
+          "phone": "01812345678",
+          "area": "Chittagong"
+        }
+      }
+    }
+  ]
+}
+```
+
 ## Store Management
 
 ### Get Store

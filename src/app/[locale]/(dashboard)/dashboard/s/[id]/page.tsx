@@ -49,7 +49,7 @@ const StorePage = () => {
         />
       </div>
 
-      <OrdersTable orders={orders || []} isLoading={isLoading} />
+      <OrdersTable orders={orders || []} isLoading={isLoading} storeId={parseInt(params.id as string)} />
       <Pagination page={page} pageCount={pageCount} onPageChange={setPage} />
     </div>
   )

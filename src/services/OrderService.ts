@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { db } from "@/lib/db";
 import { OrderData } from "@/types/orderTypes";
 import { processOrderAttribution } from "@/lib/order-attribution";
+import { CustomerService } from "@/services/CustomerService";
 
 /**
  * Store Class - OOP Style
@@ -121,6 +122,25 @@ export class OrderService {
         return order ? OrderService.fromDatabase(order).toPublicFormat() : null;
     }
 
+    /**
+     * Fetches and saves courier data for a customer after order creation
+     */
+    static async fetchAndSaveCourierData(phone: string, storeId: number): Promise<void> {
+        try {
+            console.log(`[OrderService] Fetching courier data for phone: ${phone}, store: ${storeId}`);
+            
+            const result = await CustomerService.fetchAndUpdateCourierData(phone, storeId);
+            
+            if (result.success) {
+                console.log(`[OrderService] ✅ Customer courier data saved successfully for ${phone}:`, result.data);
+            } else {
+                console.log(`[OrderService] ❌ Failed to save customer courier data for ${phone}:`, result.error);
+            }
+        } catch (error) {
+            console.error(`[OrderService] Error fetching courier data for ${phone}:`, error);
+        }
+    }
+
     // Static methods
     static async createOrder(data: any, storeId: number, request?: Request): Promise<OrderResult> {
         try {
@@ -148,6 +168,9 @@ export class OrderService {
             };
 
             const processedAttribution = processOrderAttribution(attributionData, request);
+            
+            console.log("Processed attribution data:", processedAttribution);
+
             // Validate numeric fields
             const totalPrice = parseFloat(data.total_price);
             if (isNaN(totalPrice) || totalPrice <= 0) {
@@ -215,6 +238,14 @@ export class OrderService {
                     store_id: storeId,
                 },
             });
+
+            // Fetch and save courier data after order creation
+            if (data.billing_phone) {
+                // Run this asynchronously to not block the order creation
+                OrderService.fetchAndSaveCourierData(data.billing_phone, storeId).catch(error => {
+                    console.error('[OrderService] Background courier data fetch failed:', error);
+                });
+            }
 
             return {
                 success: true,

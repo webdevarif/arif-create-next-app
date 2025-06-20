@@ -28,6 +28,7 @@ export class CustomerService {
     get last_order_date(): string | null { return this.data.last_order_date; }
     get total_spent(): string { return this.data.total_spent; }
     get order_count(): number { return this.data.order_count; }
+    get courier_data(): string | null { return this.data.courier_data || null; }
 
     // Methods
     toDatabaseFormat(): any {
@@ -101,7 +102,8 @@ export class CustomerService {
                     total: result.data.total,
                 };
             } else {
-                const errorMessage = result.message || 'The store returned an unspecified error.';
+                // This case handles { success: false, message: "..." } from the plugin's API response
+                const errorMessage = (result as { success: false; message: string }).message || 'The store returned an unspecified error.';
                 return {
                     success: false,
                     error: errorMessage,
@@ -208,6 +210,144 @@ export class CustomerService {
             last_order_date: apiCustomer.last_order_date ? new Date(apiCustomer.last_order_date) : null,
             courier_data: null,
         };
+    }
+
+    /**
+     * Fetches courier data for a customer from the external API.
+     * This is a pure fetcher function that can be used with SWR.
+     */
+    static async fetchCourierData(phone: string): Promise<any> {
+        try {
+            const bdCourierApiKey = process.env.BDCOURIER_API_KEY;
+            if (!bdCourierApiKey) {
+                throw new Error('Courier API key not configured');
+            }
+
+            // Make request to external courier API
+            const courierResponse = await fetch(
+                `https://bdcourier.com/api/courier-check?phone=${phone}`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${bdCourierApiKey}`,
+                        'Content-Type': 'application/json',
+                    },
+                    signal: AbortSignal.timeout(30000), // 30 seconds timeout
+                }
+            );
+
+            if (!courierResponse.ok) {
+                const errorText = await courierResponse.text();
+                throw new Error(`Courier API request failed: ${errorText}`);
+            }
+
+            const responseData = await courierResponse.json();
+            return responseData;
+
+        } catch (error) {
+            console.error('[CustomerService] Error fetching courier data:', error);
+            throw error; // Let SWR handle the error
+        }
+    }
+
+    /**
+     * Updates customer's courier data in the database.
+     */
+    static async updateCustomerCourierData(phone: string, storeId: number, courierData: any): Promise<any> {
+        try {
+            console.log(`[CustomerService] Updating courier data in database for phone: ${phone}, store: ${storeId}`);
+            
+            const updatedCustomer = await db.customers.updateMany({
+                where: {
+                    phone: phone,
+                    store_id: storeId
+                },
+                data: {
+                    courier_data: JSON.stringify(courierData),
+                    updated_at: new Date()
+                }
+            });
+
+            console.log(`[CustomerService] ✅ Database update result: ${updatedCustomer.count} customer(s) updated`);
+
+            return {
+                success: true,
+                updated: updatedCustomer.count > 0
+            };
+
+        } catch (error) {
+            console.error('[CustomerService] Error updating courier data:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Fetches courier data for a customer and updates the database.
+     * This method combines fetch and update operations.
+     */
+    static async fetchAndUpdateCourierData(phone: string, storeId: number): Promise<any> {
+        try {
+            console.log(`[CustomerService] Starting fetchAndUpdateCourierData for phone: ${phone}, store: ${storeId}`);
+            
+            // Fetch data from external API
+            const courierData = await this.fetchCourierData(phone);
+            console.log(`[CustomerService] ✅ External API data fetched for ${phone}:`, courierData);
+            
+            // Update database
+            const updateResult = await this.updateCustomerCourierData(phone, storeId, courierData);
+            console.log(`[CustomerService] ✅ Database update completed for ${phone}:`, updateResult);
+
+            return {
+                success: true,
+                data: courierData,
+                updated: updateResult.updated
+            };
+
+        } catch (error) {
+            console.error('[CustomerService] Error in fetchAndUpdateCourierData:', error);
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error'
+            };
+        }
+    }
+
+    /**
+     * Gets courier data for a customer from the database.
+     */
+    static async getCourierData(phone: string, storeId: number): Promise<any> {
+        try {
+            const customer = await db.customers.findFirst({
+                where: {
+                    phone: phone,
+                    store_id: storeId
+                },
+                select: {
+                    courier_data: true,
+                    updated_at: true
+                }
+            });
+
+            if (!customer || !customer.courier_data) {
+                return {
+                    success: false,
+                    error: 'No courier data found for this customer'
+                };
+            }
+
+            return {
+                success: true,
+                data: JSON.parse(customer.courier_data),
+                lastUpdated: customer.updated_at
+            };
+
+        } catch (error) {
+            console.error('[CustomerService] Error getting courier data:', error);
+            return {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error'
+            };
+        }
     }
 }
   

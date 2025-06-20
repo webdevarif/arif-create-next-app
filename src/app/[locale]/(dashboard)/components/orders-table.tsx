@@ -10,15 +10,33 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { formatDate } from "@/lib/utils"
-import type { Order } from "@/hooks/use-orders"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import type { Order } from "@/types/orderTypes"
+import { CourierRiskBadge } from "@/components/courier/CourierRiskBadge"
+import { useCustomerCourierData } from "@/hooks/useCourier"
 
 interface OrdersTableProps {
   orders: Order[]
   isLoading?: boolean
+  storeId?: number
 }
 
-export function OrdersTable({ orders, isLoading }: OrdersTableProps) {
+// Component to render courier data for a single order
+function OrderCourierData({ phone, storeId }: { phone: string; storeId?: number }) {
+  const { courierData, isLoading } = useCustomerCourierData(phone, storeId || null);
+  
+  if (isLoading) {
+    return <div className="animate-pulse bg-gray-200 h-6 w-20 rounded" />;
+  }
+
+  return (
+    <CourierRiskBadge 
+      courierData={courierData ? JSON.stringify(courierData) : null}
+      phone={phone}
+    />
+  );
+}
+
+export function OrdersTable({ orders, isLoading, storeId }: OrdersTableProps) {
   if (isLoading) {
     return (
       <div className="rounded-md border">
@@ -73,11 +91,20 @@ export function OrdersTable({ orders, isLoading }: OrdersTableProps) {
             <TableRow key={order.id}>
               <TableCell className="align-top text-left">
                 <div className="space-y-1">
-                  <div className="font-medium">{order.customer_name}</div>
+                  <div className="font-medium">
+                    {order.billing_first_name} {order.billing_last_name}
+                  </div>
                   <div className="text-sm text-gray-500">
                     <div>{order.billing_phone}</div>
                     <div>{order.billing_address}</div>
                     <div>{order.billing_city}</div>
+                    {order.billing_state && <div>{order.billing_state}</div>}
+                  </div>
+                  <div className="mt-2">
+                    <OrderCourierData 
+                      phone={order.billing_phone}
+                      storeId={storeId}
+                    />
                   </div>
                 </div>
               </TableCell>
@@ -95,15 +122,15 @@ export function OrdersTable({ orders, isLoading }: OrdersTableProps) {
                   <div className="mt-2 pt-2 border-t">
                     <div className="flex justify-between text-xs text-gray-500 mb-1">
                       <span>Subtotal</span>
-                      <span>৳{order.subtotal?.toFixed(2)}</span>
+                      <span>৳{order.subtotal?.toFixed(2) || '0.00'}</span>
                     </div>
-                    {order.discount_total > 0 && (
+                    {order.discount_total && order.discount_total > 0 && (
                       <div className="flex justify-between text-xs text-red-500 mb-1">
                         <span>Discount</span>
                         <span>-৳{order.discount_total.toFixed(2)}</span>
                       </div>
                     )}
-                    {order.shipping_total > 0 && (
+                    {order.shipping_total && order.shipping_total > 0 && (
                       <div className="flex justify-between text-xs text-blue-500 mb-1">
                         <span>Shipping</span>
                         <span>৳{order.shipping_total.toFixed(2)}</span>

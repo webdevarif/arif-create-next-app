@@ -130,6 +130,26 @@ export async function POST(request: NextRequest) {
           // Parse and return the response
           const responseData = await courierResponse.json();
           
+          // Update customer's courier_data in database
+          try {
+            await db.customers.updateMany({
+              where: {
+                phone: requestData.phone,
+                store_id: requestData.storeId
+              },
+              data: {
+                courier_data: JSON.stringify(responseData),
+                updated_at: new Date()
+              }
+            });
+            
+            console.log(`[Courier API] ✅ Courier data saved to database for phone: ${requestData.phone}`);
+            console.log(`[Courier API] 📊 Saved courier data:`, responseData);
+          } catch (dbError) {
+            console.error('Failed to update customer courier data:', dbError);
+            // Don't fail the request if DB update fails
+          }
+          
           return {
             success: true,
             phone: requestData.phone,
