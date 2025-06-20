@@ -1,0 +1,141 @@
+import useSWR from 'swr';
+import useSWRMutation from 'swr/mutation';
+import { Store, StoreResult, District, DistrictResult } from '@/types/storeTypes';
+
+// SWR keys for different store operations
+const STORE_KEYS = {
+  all: '/api/stores',
+  byId: (id: number) => `/api/stores/${id}`,
+  add: '/api/stores/add',
+  update: (id: number) => `/api/stores/${id}`,
+  delete: (id: number) => `/api/stores/${id}`,
+  regenerateKey: (id: number) => `/api/stores/${id}/regenerate-key`,
+} as const;
+
+// Fetcher function for useSWR
+const fetcher = async (url: string) => {
+  const response = await fetch(url);
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Failed to fetch data' }));
+    throw new Error(error.error || `HTTP error! status: ${response.status}`);
+  }
+  return response.json();
+};
+
+// --- Mutation Fetchers ---
+
+// Fetcher for creating a store
+async function addStore(url: string, { arg }: { arg: { url: string; name?: string } }) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(arg),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Failed to create the store.');
+  }
+  return response.json();
+}
+
+// Fetcher for deleting a store
+async function removeStore(_key: string, { arg }: { arg: { storeId: number } }) {
+  const response = await fetch(`/api/stores/${arg.storeId}`, {
+    method: 'DELETE',
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Failed to delete the store.');
+  }
+  return response.json();
+}
+
+/**
+ * Hook for managing stores with SWR
+ */
+export const useStore = () => {
+  // Fetch all stores
+  const { data: stores, error: storesError, isLoading: isLoadingStores, mutate: mutateStores } = useSWR<Store[]>(
+    STORE_KEYS.all,
+    fetcher
+  );
+
+  // Create a new store mutation
+  const { trigger: createStore, isMutating: isCreating, error: createError, reset: resetCreate } = useSWRMutation(
+      STORE_KEYS.add,
+      addStore,
+      {
+          onSuccess: () => mutateStores(),
+          throwOnError: false, // Let us handle the error state
+      }
+  );
+
+  // Delete a store mutation
+  const { trigger: deleteStore, isMutating: isDeleting, error: deleteError, reset: resetDelete } = useSWRMutation(
+    STORE_KEYS.all,
+    removeStore,
+    {
+        onSuccess: () => mutateStores(),
+        throwOnError: false,
+    }
+  );
+
+  // NOTE: updateStore and regenerateApiKey can be refactored similarly
+
+  return {
+    // Data
+    stores,
+    storesError,
+    isLoadingStores,
+    
+    // Create Action
+    createStore,
+    isCreating,
+    createError,
+    resetCreate,
+    
+    // Delete Action
+    deleteStore,
+    isDeleting,
+    deleteError,
+    resetDelete,
+
+    // Utilities
+    mutateStores,
+  };
+};
+
+/**
+ * Hook for managing a single store
+ */
+export const useStoreById = (storeId: number | null) => {
+  const { data: store, error: storeError, isLoading: isLoadingStore, mutate: mutateStore } = useSWR<Store>(
+    storeId ? STORE_KEYS.byId(storeId) : null,
+    fetcher
+  );
+
+  return {
+    store,
+    storeError,
+    isLoadingStore,
+    mutateStore,
+  };
+};
+
+/**
+ * Hook for fetching districts from a specific store
+ */
+export const useDistricts = (storeId: number | null) => {
+  const { data, error, isLoading } = useSWR<DistrictResult>(
+    storeId ? `/api/stores/${storeId}/districts` : null,
+    fetcher
+  );
+
+  return {
+    districts: data?.districts || [],
+    total: data?.total || 0,
+    isLoading,
+    error,
+  };
+};

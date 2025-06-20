@@ -1,9 +1,8 @@
 'use client';
 
 import React from 'react';
-import { logoutAction } from '@/actions/authAction';
 import { Button } from '@/components/ui/button';
-import { useSession } from 'next-auth/react';
+import { useSession, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 
 const Dashboard = () => {
@@ -11,7 +10,7 @@ const Dashboard = () => {
   const router = useRouter();
 
   const handleLogout = async () => {
-    await logoutAction();
+    await signOut();
     router.push('/login');
   }
 

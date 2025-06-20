@@ -1,189 +1,99 @@
-import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { db } from '@/lib/db';
-import { z } from 'zod';
+// src/app/api/stores/[id]/route.ts
 
-const updateStoreSchema = z.object({
-  name: z.string().min(3).max(100).optional(),
-  url: z.string().url().optional(),
-  username: z.string().min(3).max(50).optional(),
-  is_active: z.boolean().optional(),
-  is_verified: z.boolean().optional(),
-});
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { StoreService } from "@/services/StoreService";
 
-// GET single store by ID
+// GET store by ID
 export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
+    request: Request,
+    { params }: { params: { id: string } }
 ) {
-  try {
-    console.log("Starting store fetch...")
-    const session = await auth();
-    console.log("Auth session:", {
-      hasSession: !!session,
-      userId: session?.user?.id,
-      userEmail: session?.user?.email
-    })
+    try {
+        const session = await auth();
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+        }
 
-    if (!session?.user) {
-      console.log("No session or user found")
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        const storeId = parseInt(params.id, 10);
+        const ownerId = parseInt(session.user.id, 10);
+
+        if (isNaN(storeId)) {
+            return NextResponse.json({ error: "Invalid store ID." }, { status: 400 });
+        }
+
+        const store = await StoreService.getStoreById(storeId, ownerId);
+        
+        if (!store) {
+            return NextResponse.json({ error: "Store not found." }, { status: 404 });
+        }
+
+        return NextResponse.json(store);
+    } catch (error) {
+        console.error("[API_GET_STORE] Error:", error);
+        return NextResponse.json({ error: "Failed to fetch store." }, { status: 500 });
     }
-
-    console.log("Fetching store:", {
-      storeId: params.id,
-      userId: session.user.id,
-      params
-    })
-
-    // First check if store exists without owner check
-    const storeExists = await db.stores.findUnique({
-      where: {
-        id: parseInt(params.id),
-      },
-    });
-
-    console.log("Store exists check:", storeExists)
-
-    if (!storeExists) {
-      console.log("Store not found in database")
-      return NextResponse.json({ error: 'Store not found' }, { status: 404 });
-    }
-
-    // Then check if user owns the store
-    const store = await db.stores.findFirst({
-      where: {
-        id: parseInt(params.id),
-        owner_id: parseInt(session.user.id),
-      },
-      select: {
-        id: true,
-        name: true,
-        url: true,
-        api_key: true,
-        owner_id: true,
-        created_at: true,
-        updated_at: true,
-      }
-    });
-
-    console.log("Store with owner check:", {
-      found: !!store,
-      storeId: store?.id,
-      ownerId: store?.owner_id,
-      hasApiKey: !!store?.api_key,
-      hasUrl: !!store?.url
-    })
-
-    if (!store) {
-      console.log("Store found but user is not owner")
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-    }
-
-    return NextResponse.json(store);
-  } catch (error) {
-    console.error('Store GET error:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-  }
 }
 
 // PUT update store
 export async function PUT(
-  request: Request,
-  { params }: { params: { id: string } }
+    request: Request,
+    { params }: { params: { id: string } }
 ) {
-  try {
-    const session = await auth();
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    try {
+        const session = await auth();
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+        }
+
+        const storeId = parseInt(params.id, 10);
+        const ownerId = parseInt(session.user.id, 10);
+        const body = await request.json();
+
+        if (isNaN(storeId)) {
+            return NextResponse.json({ error: "Invalid store ID." }, { status: 400 });
+        }
+
+        const result = await StoreService.updateStore(storeId, body, ownerId);
+
+        if (!result.success) {
+            return NextResponse.json({ error: result.error }, { status: 400 });
+        }
+
+        return NextResponse.json(result.store);
+    } catch (error) {
+        console.error("[API_UPDATE_STORE] Error:", error);
+        return NextResponse.json({ error: "Failed to update store." }, { status: 500 });
     }
-
-    const body = await request.json();
-    const validatedData = updateStoreSchema.parse(body);
-
-    // Check if store exists and belongs to user
-    const existingStore = await db.stores.findFirst({
-      where: {
-        id: parseInt(params.id),
-        owner_id: parseInt(session.user.id),
-      },
-    });
-
-    if (!existingStore) {
-      return NextResponse.json({ error: 'Store not found' }, { status: 404 });
-    }
-
-    // If updating URL or username, check for duplicates
-    if (validatedData.url || validatedData.username) {
-      const duplicateStore = await db.stores.findFirst({
-        where: {
-          OR: [
-            { url: validatedData.url },
-            { username: validatedData.username },
-          ],
-          NOT: {
-            id: parseInt(params.id),
-          },
-        },
-      });
-
-      if (duplicateStore) {
-        return NextResponse.json(
-          { error: 'Store URL or username already exists' },
-          { status: 400 }
-        );
-      }
-    }
-
-    const updatedStore = await db.stores.update({
-      where: {
-        id: parseInt(params.id),
-      },
-      data: validatedData,
-    });
-
-    return NextResponse.json(updatedStore);
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: error.errors }, { status: 400 });
-    }
-    console.error('Store PUT error:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-  }
 }
 
 // DELETE store
 export async function DELETE(
-  request: Request,
-  { params }: { params: { id: string } }
+    request: Request,
+    { params }: { params: { id: string } }
 ) {
-  try {
-    const session = await auth();
-    if (!session?.user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    try {
+        const session = await auth();
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+        }
+
+        const storeId = parseInt(params.id, 10);
+        const ownerId = parseInt(session.user.id, 10);
+
+        if (isNaN(storeId)) {
+            return NextResponse.json({ error: "Invalid store ID." }, { status: 400 });
+        }
+
+        const result = await StoreService.deleteStore(storeId, ownerId);
+
+        if (!result.success) {
+            return NextResponse.json({ error: result.error }, { status: 400 });
+        }
+
+        return NextResponse.json({ message: result.message });
+    } catch (error) {
+        console.error("[API_DELETE_STORE] Error:", error);
+        return NextResponse.json({ error: "Failed to delete store." }, { status: 500 });
     }
-
-    // Check if store exists and belongs to user
-    const existingStore = await db.stores.findFirst({
-      where: {
-        id: parseInt(params.id),
-        owner_id: parseInt(session.user.id),
-      },
-    });
-
-    if (!existingStore) {
-      return NextResponse.json({ error: 'Store not found' }, { status: 404 });
-    }
-
-    await db.stores.delete({
-      where: {
-        id: parseInt(params.id),
-      },
-    });
-
-    return NextResponse.json({ message: 'Store deleted successfully' });
-  } catch (error) {
-    console.error('Store DELETE error:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
-  }
-} 
+}

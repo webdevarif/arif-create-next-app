@@ -1,5 +1,5 @@
 import { UserData } from "@/types/authTypes";
-import { db as database, db } from "@/lib/db";
+import { db as database } from "@/lib/db";
 import bcrypt from "bcryptjs";
 import { User } from "@prisma/client";
 

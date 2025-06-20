@@ -57,7 +57,7 @@ const LoginForm = () => {
         setSuccess("");
 
         const result = await login(values, callbackUrl);
-        
+
         if (result.error) {
             setError(result.error);
             toast.error(result.error);

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { usePathname } from 'next/navigation';
 import { useState } from "react";
 import { AddSiteModal } from "./add-site-modal";
-import { CreateOrderSheet } from "../create-order-sheet";
+import { AddOrderModal } from "@/app/[locale]/_components/modals/AddOrderModal";
 
 import {
   SidebarGroup,
@@ -34,7 +34,7 @@ export function NavMain({
         <SidebarMenu>
           {isStorePage ? (
             <SidebarMenuItem className="flex items-center gap-2">
-              <CreateOrderSheet
+              <AddOrderModal
                 trigger={
                   <SidebarMenuButton
                     tooltip="Create Order"

@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -9,15 +9,22 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Button } from '@/components/ui/button';
-import { IconBell, IconMessage } from '@tabler/icons-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { auth, signOut } from "@/lib/auth";
-import { useCurrentUser } from '@/data/user';
+import { useCurrentUser } from '@/hooks/useAuth';
 import Link from 'next/link';
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { Icons } from '@/lib/icons';
 
 const Header = () => {
     const user = useCurrentUser();
+    
+    const getInitials = () => {
+        if (!user) return 'U';
+        const first = user.first_name?.charAt(0) || '';
+        const last = user.last_name?.charAt(0) || '';
+        return (first + last).toUpperCase();
+    };
+
     return (
         <header className='flex h-[56px] items-center gap-4 border-b bg-muted/40 px-4 lg:px-6'>
             <div className='inline-flex items-center gap-2'>
@@ -27,7 +34,7 @@ const Header = () => {
                     size={'icon'}
                     className='h-8 w-8'
                 >
-                    <IconMessage className="h-5 w-5" />
+                    <Icons.message className="h-5 w-5" />
                     <span className="sr-only">Toggle Messages</span>
                 </Button>
                 <Button
@@ -35,7 +42,7 @@ const Header = () => {
                     size={'icon'}
                     className='h-8 w-8'
                 >
-                    <IconBell className="h-5 w-5" />
+                    <Icons.bell className="h-5 w-5" />
                     <span className="sr-only">Toggle notifications</span>
                 </Button>
             </div>
@@ -44,7 +51,7 @@ const Header = () => {
                     <DropdownMenuTrigger asChild>
                         <Avatar className='h-8 w-8'>
                             <AvatarImage src={user?.image ?? ''} />
-                            <AvatarFallback>AR</AvatarFallback>
+                            <AvatarFallback>{getInitials()}</AvatarFallback>
                         </Avatar>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
