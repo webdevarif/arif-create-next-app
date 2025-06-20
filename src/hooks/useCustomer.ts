@@ -47,7 +47,7 @@ export const useCustomers = (storeId: number | null, initialSearchQuery: string 
         ? `/api/stores/${storeId}/customers?q=${encodeURIComponent(effectiveQuery)}`
         : null;
 
-    const { data, error, isLoading } = useSWR<CustomerSearchResult>(
+    const { data, error, isLoading, mutate } = useSWR<CustomerSearchResult>(
         searchKey,
         fetcher,
         {
@@ -62,5 +62,29 @@ export const useCustomers = (storeId: number | null, initialSearchQuery: string 
         error,
         searchQuery,
         setSearchQuery,
+        mutate,
+    };
+};
+
+/**
+ * A hook to fetch customers from the local database.
+ * @param storeId The ID of the store to fetch customers from.
+ * @returns An object with customers, loading state, error state, and mutate function.
+ */
+export const useLocalCustomers = (storeId: number | null) => {
+    const { data, error, isLoading, mutate } = useSWR<CustomerSearchResult>(
+        storeId ? `/api/stores/${storeId}/customers/local` : null,
+        fetcher,
+        {
+            keepPreviousData: true,
+        }
+    );
+
+    return {
+        customers: data?.customers || [],
+        total: data?.total || 0,
+        isLoading,
+        error,
+        mutate,
     };
 };

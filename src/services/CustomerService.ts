@@ -291,11 +291,11 @@ export class CustomerService {
             
             // Fetch data from external API
             const courierData = await this.fetchCourierData(phone);
-            console.log(`[CustomerService] ✅ External API data fetched for ${phone}:`, courierData);
+            // console.log(`[CustomerService] ✅ External API data fetched for ${phone}:`, courierData);
             
             // Update database
             const updateResult = await this.updateCustomerCourierData(phone, storeId, courierData);
-            console.log(`[CustomerService] ✅ Database update completed for ${phone}:`, updateResult);
+            // console.log(`[CustomerService] ✅ Database update completed for ${phone}:`, updateResult);
 
             return {
                 success: true,

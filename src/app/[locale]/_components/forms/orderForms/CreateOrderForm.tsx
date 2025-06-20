@@ -31,6 +31,8 @@ import { Icons } from '@/lib/icons'
 import Loading from '@/app/[locale]/_components/common/loading'
 import Error from '@/app/[locale]/_components/common/error'
 import Success from '@/app/[locale]/_components/common/success'
+import { OrderService } from '@/services/OrderService'
+import { useStoreStatus } from '@/hooks/useStoreStatus'
 
 const orderItemSchema = z.object({
   name: z.string().min(1, "Product name is required"),
@@ -41,15 +43,18 @@ const orderItemSchema = z.object({
 })
 
 const formSchema = z.object({
-  customer_name: z.string().min(1, "Customer name is required"),
+  customer: z.any().nullable(),
+  billing_first_name: z.string().optional(),
+  billing_last_name: z.string().optional(),
+  billing_phone: z.string().min(1, "Phone is required"),
+  order_items: z.array(orderItemSchema),
+  billing_address: z.string().min(1, "Billing address is required"),
+  billing_city: z.string().min(1, "Billing city is required"),
+  billing_district: z.string().min(1, "Billing district is required"),
   subtotal: z.string().optional(),
   tax_total: z.string().optional(),
   discount_total: z.string().optional(),
   total_price: z.string().optional(),
-  order_items: z.array(orderItemSchema),
-  billing_address: z.string().min(1, "Billing address is required"),
-  billing_district: z.string().min(1, "Billing district is required"),
-  phone: z.string().min(1, "Phone is required"),
 })
 
 export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
@@ -77,15 +82,12 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      customer_name: "",
-      subtotal: "",
-      tax_total: "",
-      discount_total: "",
-      total_price: "",
-      order_items: [{ name: "", quantity: "", price: "", sku: "", image_url: "" }],
+      customer: null,
+      order_items: [{ name: "", quantity: "1", price: "", sku: "", image_url: "" }],
       billing_address: "",
+      billing_city: "",
       billing_district: "",
-      phone: "",
+      billing_phone: "",
     },
   })
 
@@ -97,6 +99,22 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
   const { errors } = form.formState;
 
   const { trigger: createOrder, isMutating } = useCreateOrder();
+
+  const selectedCustomer = form.watch('customer');
+
+  useEffect(() => {
+    if (selectedCustomer) {
+      form.setValue('billing_address', selectedCustomer.billing?.address_1 || '');
+      form.setValue('billing_city', selectedCustomer.billing?.city || '');
+      
+      const [firstName, ...lastNameParts] = (selectedCustomer.display_name || '').split(' ');
+      const lastName = lastNameParts.join(' ');
+      
+      form.setValue('billing_first_name', firstName);
+      form.setValue('billing_last_name', lastName);
+      form.setValue('billing_phone', selectedCustomer.billing?.phone || '');
+    }
+  }, [selectedCustomer, form]);
 
   // Ensure component is mounted on client side
   useEffect(() => {
@@ -221,10 +239,12 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
           order_id,
           order_status: "processing",
           order_date: new Date(),
-          billing_first_name: values.customer_name,
+          customer_id: values.customer?.id,
+          billing_first_name: values.billing_first_name,
+          billing_last_name: values.billing_last_name,
           billing_address: values.billing_address,
           billing_city: values.billing_district,
-          billing_phone: values.phone,
+          billing_phone: values.billing_phone,
           order_items: JSON.stringify(values.order_items),
           subtotal,
           total_price,
@@ -235,7 +255,7 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
         console.log("Sending payload:", payload);
 
         await createOrder({ data: payload, storeId: Number(storeId) });
-
+        
         setFormState('success');
         onSuccess?.(); // Call the onSuccess callback to close the sheet
       });
@@ -259,27 +279,39 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
           <div className="space-y-4">
             <FormField
               control={form.control}
-              name="customer_name"
+              name="customer"
               render={({ field }) => (
                 <FormItem>
                   <FormControl>
                     <CustomerSelect
                       store={storeForComponents}
                       onSelect={customer => {
-                        form.setValue("customer_name", customer.name)
-                        form.setValue("billing_address", customer.billing?.address_1 || "")
-                        const stateValue = customer.billing?.state
-                        if (stateValue && districts.length > 0) {
-                          const match = districts.find((d) => d.value === stateValue)
-                          if (match) {
-                            form.setValue("billing_district", match.label)
+                        field.onChange(customer);
+                        if (customer) {
+                          const [firstName, ...lastNameParts] = (customer.display_name || '').split(' ');
+                          const lastName = lastNameParts.join(' ');
+                          form.setValue("billing_first_name", firstName);
+                          form.setValue("billing_last_name", lastName);
+                          form.setValue("billing_address", customer.billing?.address_1 || "");
+                          form.setValue("billing_phone", customer.billing?.phone || "");
+                          form.setValue("billing_city", customer.billing?.city || "");
+                          
+                          const stateValue = customer.billing?.state;
+                          if (stateValue && districts.length > 0) {
+                            const match = districts.find((d) => d.value === stateValue);
+                            form.setValue("billing_district", match ? match.label : customer.billing?.city || "");
                           } else {
-                            form.setValue("billing_district", customer.billing?.city || "")
+                            form.setValue("billing_district", customer.billing?.city || "");
                           }
                         } else {
-                          form.setValue("billing_district", customer.billing?.city || "")
+                          // Clear fields if customer is deselected
+                          form.setValue("billing_first_name", "");
+                          form.setValue("billing_last_name", "");
+                          form.setValue("billing_address", "");
+                          form.setValue("billing_phone", "");
+                          form.setValue("billing_city", "");
+                          form.setValue("billing_district", "");
                         }
-                        form.setValue("phone", customer.billing?.phone || customer.phone || "")
                       }}
                     />
                   </FormControl>
@@ -515,9 +547,10 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
               <Alert variant="destructive" className="mt-4">
                 <div className="font-semibold mb-1">Please fix the following errors:</div>
                 <ul className="list-disc pl-5 text-sm">
-                  {Object.entries(errors).map(([key, error]) => (
-                    <li key={key}>{error?.message || key + ' is required'}</li>
-                  ))}
+                  {Object.entries(errors).map(([key, error]) => {
+                    const message = error?.message;
+                    return <li key={key}>{typeof message === 'string' ? message : `${key} is invalid`}</li>
+                  })}
                 </ul>
               </Alert>
             </div>

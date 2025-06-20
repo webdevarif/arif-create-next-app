@@ -2,6 +2,7 @@ import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import { CourierData, CourierUpdateResult } from '@/types/customerTypes';
 import { CustomerService } from '@/services/CustomerService';
+import { useSWRConfig } from 'swr';
 
 // Fetcher for getting courier data
 const courierFetcher = async (url: string): Promise<CourierData> => {
@@ -101,23 +102,19 @@ export function useCourierData(storeId: string | null, phone: string | null) {
 /**
  * Hook to fetch courier data for a specific customer via API
  */
-export const useCustomerCourierData = (phone: string, storeId: number | null) => {
+export const useCustomerCourierData = (phone: string | null, storeId: number | null, enabled: boolean = true) => {
+  const swrKey = (enabled && phone && storeId) ? `/api/stores/${storeId}/customers/${phone}/courier` : null;
+
   const { data, error, isLoading, mutate } = useSWR(
-    phone && storeId ? `/api/stores/${storeId}/customers/${encodeURIComponent(phone)}/courier` : null,
-    courierDataFetcher,
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
-    }
+    swrKey,
+    courierDataFetcher
   );
 
-  const refresh = () => mutate();
-
   return {
-    courierData: data?.success ? data.data : null,
+    courierData: data?.data,
     isLoading,
-    error,
-    refresh,
+    isError: error,
+    mutate,
   };
 };
 
