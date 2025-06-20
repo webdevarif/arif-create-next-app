@@ -12,7 +12,6 @@ import { Button } from '@/components/ui/button';
 import { IconBell, IconMessage } from '@tabler/icons-react';
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { auth, signOut } from "@/lib/auth";
-import Config from '@/lib/config';
 import { useCurrentUser } from '@/data/user';
 import Link from 'next/link';
 import { SidebarTrigger } from "@/components/ui/sidebar"

@@ -2,16 +2,15 @@
 
 import React, { useTransition } from 'react'
 import * as z from 'zod';
-import { useRouter } from 'next/navigation';
-import { signIn } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
 import { formSchema } from './constant';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FcGoogle } from "react-icons/fc";
 import { FaFacebook } from "react-icons/fa";
 import { AlertError } from '@/components/alerts/alert-error'
+import { useRouter } from 'next/navigation';
 
 import {
     Form,
@@ -23,14 +22,15 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import Link from 'next/link';
-import { register } from '@/actions/register';
 import AlertSuccess from '@/components/alerts/alert-success';
+import { register } from '@/utils/user-operations';
+import Link from 'next/link';
 
 const FormRegister = () => {
     const [error, setError] = useState<string | undefined>("");
     const [success, setSuccess] = useState<string | undefined>("");
     const [isPending, startTransition] = useTransition();
+    const router = useRouter();
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -46,16 +46,22 @@ const FormRegister = () => {
 
     const locale = useLocale();
     const t = useTranslations('Login');
-    const onSubmit = (values: z.infer<typeof formSchema>) =>{
+    const onSubmit = async (values: z.infer<typeof formSchema>) => {
         setError("");
         setSuccess("");
-        startTransition(() =>{
-            register(values)
-            .then((data)=>{
-                setError(data.error);
-                setSuccess(data.success);
-            })
-        })
+        
+        const result = await register(values);
+        
+        if (result.error) {
+            setError(result.error);
+        }
+        if (result.success) {
+            setSuccess(result.message || "Registration successful!");
+            form.reset();
+            setTimeout(() => {
+                router.push('/login');
+            }, 1000);
+        }
     }
 
 

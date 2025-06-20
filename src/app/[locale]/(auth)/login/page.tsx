@@ -1,9 +1,9 @@
 'use client';
-import FormLogin from '@/components/auth/form-login';
+import LoginForm from '@/app/[locale]/_components/forms/authForms/loginForm';
 
 export default function Login() {
 
   return (
-    <FormLogin />
+    <LoginForm />
   );
 }

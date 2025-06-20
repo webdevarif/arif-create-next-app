@@ -2,19 +2,10 @@
 import NextAuth from "next-auth";
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import { ERROR, LOGIN } from "@/lib/routes";
-import { db } from "@/lib/db";
-import { getUserById } from "@/data/user";
-import bcrypt from 'bcryptjs';
+import { db as database } from "@/lib/db";
 import authConfig from "@/lib/auth.config";
-
-export const hashPassword = async (password: string): Promise<string> => {
-  const salt = await bcrypt.genSalt(10);
-  return bcrypt.hash(password, salt);
-};
-
-export const verifyPassword = async (password: string, hashedPassword: string): Promise<boolean> => {
-  return bcrypt.compare(password, hashedPassword);
-};
+import { AuthService } from "@/services/AuthService";
+import { UserData } from "@/types/authTypes";
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
     pages: {
@@ -25,10 +16,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
         async linkAccount({ user, account }) {
             try {
                 if (!user.id) return;
-                await db.user.update({
-                    where: { id: parseInt(user.id) },
-                    data: { emailVerified: new Date() },
-                });
+                await AuthService.create({} as UserData).verifyUser(parseInt(user.id));
             } catch (error) {
                 console.error("Error linking account:", error);
             }
@@ -46,42 +34,35 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
 
             return true;
         },
-        async jwt({ token }) {
-            if (!token.sub) {
-                return token;
+        async jwt({ token, user, account }) {
+            // On initial sign in, populate the token with user data
+            if (account && user) {
+                token.first_name = user.first_name;
+                token.last_name = user.last_name;
+                token.username = user.username;
+                token.email = user.email;
+                token.role = user.role;
+                token.isOauth = account.provider !== 'credentials';
             }
-
-            const existingUser = await getUserById(token.sub);
-
-            if (!existingUser) {
-                return token;
-            }
-
-            token.first_name = existingUser.first_name || "";
-            token.username = existingUser.username || "";
-            token.last_name = existingUser.last_name || "";
-            token.email = existingUser.email || "";
-            token.role = existingUser.role || "user";
-            token.isOauth = !!existingUser;
-
             return token;
         },
         async session({ session, token }) {
-            if (session.user) {
+            // Populate the session from the token
+            if (token && session.user) {
                 session.user.id = token.sub as string;
                 session.user.first_name = token.first_name as string;
                 session.user.last_name = token.last_name as string;
-                session.user.name = token.first_name as string;
                 session.user.username = token.username as string;
                 session.user.email = token.email as string;
                 session.user.role = token.role as string;
                 session.user.isOauth = token.isOauth as boolean;
+                session.user.name = token.first_name as string;
             }
 
             return session;
         },
     },
-    adapter: PrismaAdapter(db),
+    adapter: PrismaAdapter(database),
     session: { strategy: "jwt" },
     ...authConfig
 });

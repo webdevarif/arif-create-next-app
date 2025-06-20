@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { sofia_pro } from "@/lib/fonts";
+import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
   title: "Next-auth Intl Authentication",
@@ -22,6 +23,7 @@ export default function RootLayout({
     <html lang={locale} suppressHydrationWarning>
       <body className={sofia_pro.variable}>
           { children }
+          <Toaster />
       </body>
     </html>
   );
