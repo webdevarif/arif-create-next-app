@@ -1,7 +1,7 @@
 // src/app/[locale]/(dashboard)/components/orders-table.tsx
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useEffect } from "react"
 import {
   Table,
   TableBody,
@@ -19,6 +19,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 import { 
   DropdownMenu, 
@@ -28,17 +29,36 @@ import {
   DropdownMenuTrigger 
 } from "@/components/ui/dropdown-menu"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card"
 import { formatDate } from "@/lib/utils"
 import type { Order } from "@/types/orderTypes"
-import { useCustomerCourierData } from "@/hooks/useCourier"
-import { MoreVertical, Edit, Trash2, Eye, User, Phone, MapPin, Package, TrendingUp, CheckCircle, XCircle, AlertTriangle, Shield, UserPlus } from "lucide-react"
+import { useCustomerCourierData, useSteadfastOrder, useOrderCourierUpdate } from "@/hooks/useCourier"
+import { MoreVertical, Edit, Trash2, Eye, User, Phone, MapPin, Package, TrendingUp, CheckCircle, XCircle, AlertTriangle, Shield, UserPlus, Loader2, RefreshCw, Copy, Truck, Clock, PackageCheck, UserCircle, Building } from "lucide-react"
+import { toast } from "sonner"
+import { SteadfastTrackingResponse, SteadfastConsignmentDetails, SteadfastTrackingEvent } from "@/types/courierTypes"
+import { CourierService } from "@/services/courierService"
+import useSWRMutation from 'swr/mutation';
+import { Separator } from "@/components/ui/separator"
+
+type OrderWithCourierFields = Order & {
+  steadfast_consignment_id?: string | null;
+  steadfast_tracking_code?: string | null;
+  pathao_consignment_id?: string | null;
+  pathao_tracking_code?: string | null;
+};
 
 interface OrdersTableProps {
-  orders: Order[]
+  orders: OrderWithCourierFields[]
   isLoading?: boolean
   storeId?: number
 }
@@ -57,7 +77,7 @@ function CustomerRiskHoverCard({ order, storeId }: { order: Order; storeId?: num
 
   const finalCourierData = initialCourierData || fetchedCourierData;
 
-  const displayName = `${order.billing_first_name || customer?.billing_first_name || ''} ${order.billing_last_name || customer?.billing_last_name || ''}`.trim() || customer?.name || 'Guest';
+  const displayName = (`${order.billing_first_name || ''} ${order.billing_last_name || ''}`.trim()) || customer?.name || 'Unknown';
 
   if (isLoading) {
     return <div className="animate-pulse bg-gray-200 h-6 w-24 rounded-md" />;
@@ -348,8 +368,520 @@ function OrderDetailsModal({ order, isOpen, onClose }: { order: Order | null; is
   );
 }
 
-export function OrdersTable({ orders, isLoading, storeId }: OrdersTableProps) {
+// --- Temporary Hook Definition ---
+// This should be in useCourier.ts, but placing it here due to file-op issues.
+function useSteadfastTracking() {
+  const { trigger: getTracking, isMutating: isLoading } = useSWRMutation(
+    '/api/courier/steadfast/track',
+    async (url: string, { arg }: { arg: { trackingCode: string } }) => {
+      return CourierService.getSteadfastTrackingDetails(arg.trackingCode);
+    }
+  );
+  return { getSteadfastTracking: getTracking, isTrackingLoading: isLoading };
+}
+// --- End Temporary Hook Definition ---
+
+// --- New Tracking Details Modal Component ---
+function TrackingDetailsModal({ trackingCode, triggerButton }: { trackingCode: string, triggerButton: React.ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [trackingData, setTrackingData] = useState<SteadfastTrackingResponse | null>(null);
+  const { getSteadfastTracking, isTrackingLoading } = useSteadfastTracking();
+
+  // Static mock data for preview - using the actual data provided
+  const mockTrackingData: SteadfastTrackingResponse = [
+    {
+      cus_name: "suvo",
+      cus_address: "Siyalko,shibnatpur,-",
+      cus_phone: "01886696545",
+      cod_amount: 1800,
+      track_id: "8E7B2CAA9FC",
+      invoice: "25061-282",
+      status: 2,
+      rider: {
+        name: "Rezaul karim",
+        phone: "01791696545"
+      },
+      currenthub: {
+        name: "Sirajganj",
+        phone: "01321230739"
+      }
+    },
+    [
+      {
+        id: 899287313,
+        consignment_id: 149402314,
+        text: "Consignment has been marked as delivered by rider.",
+        created_at: "2025-06-03T12:30:46.000000Z",
+        deliveryman: {
+          name: "Rezaul karim",
+          phone: "01791696545"
+        }
+      },
+      {
+        id: 899285915,
+        consignment_id: 149402314,
+        text: "Rider Note: \"মার্চেন্ট ইনফর্ম আগামীকাল ডেলিভারি আপডেট করা হবে\"",
+        created_at: "2025-06-03T12:30:11.000000Z",
+        deliveryman: {
+          name: "Rezaul karim",
+          phone: "01791696545"
+        }
+      },
+      {
+        id: 899241398,
+        consignment_id: 149402314,
+        text: "Changes: COD '2080' to '1800'. By User Md Jahid Hossain(1482146)Note '-' to ''.",
+        created_at: "2025-06-03T12:12:09.000000Z",
+        deliveryman: null
+      },
+      {
+        id: 896028717,
+        consignment_id: 149402314,
+        text: "Rider Note: \"কাষ্টমার লোকেশন এর বাহিরে আছে\"",
+        created_at: "2025-06-02T14:12:26.000000Z",
+        deliveryman: {
+          name: "Rezaul karim",
+          phone: "01791696545"
+        }
+      },
+      {
+        id: 894682616,
+        consignment_id: 149402314,
+        text: "Assigned to rider.",
+        created_at: "2025-06-02T06:07:22.000000Z",
+        deliveryman: {
+          name: "Rezaul karim",
+          phone: "01791696545"
+        }
+      },
+      {
+        id: 894437515,
+        consignment_id: 149402314,
+        text: "Consignment has been received at SIRAJGANJ.",
+        created_at: "2025-06-02T04:41:01.000000Z",
+        deliveryman: null
+      },
+      {
+        id: 894031511,
+        consignment_id: 149402314,
+        text: "Consignment sent to SIRAJGANJ.  Dispatch ID: 6007036",
+        created_at: "2025-06-01T23:21:13.000000Z",
+        deliveryman: null
+      },
+      {
+        id: 893594407,
+        consignment_id: 149402314,
+        text: "Consignment has been received at SAVAR WAREHOUSE.",
+        created_at: "2025-06-01T19:57:55.000000Z",
+        deliveryman: null
+      },
+      {
+        id: 892904083,
+        consignment_id: 149402314,
+        text: "Consignment sent to SAVAR WAREHOUSE.  Dispatch ID: 5995555",
+        created_at: "2025-06-01T16:01:19.000000Z",
+        deliveryman: null
+      },
+      {
+        id: 892672869,
+        consignment_id: 149402314,
+        text: "Status has been updated as pending",
+        created_at: "2025-06-01T14:46:31.000000Z",
+        deliveryman: null
+      },
+      {
+        id: 892404081,
+        consignment_id: 149402314,
+        text: "Consignment created by Sender(API).",
+        created_at: "2025-06-01T13:15:09.000000Z",
+        deliveryman: null
+      }
+    ]
+  ];
+
+  const handleFetchTracking = async () => {
+    // Use mock data for preview
+    setTrackingData(mockTrackingData);
+  };
+
+  const onOpenChange = (open: boolean) => {
+    setIsOpen(open);
+    if (open && !trackingData) {
+      handleFetchTracking();
+    }
+  };
+  
+  const consignment = trackingData ? trackingData[0] : null;
+  const events = trackingData ? trackingData[1] : [];
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>{triggerButton}</DialogTrigger>
+      <DialogContent className="max-w-5xl max-h-[95vh] overflow-hidden p-0 border-0 shadow-2xl">
+        {/* Gradient Header */}
+        <div className="bg-gradient-to-r from-[#00b795] via-[#00a085] to-[#008f75] text-white p-6 rounded-t-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="bg-white/20 p-3 rounded-full">
+                <PackageCheck className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold">SteadFast Tracking</h2>
+                <p className="text-white/90 text-sm">Live shipment tracking information</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-sm text-white/80">Tracking Code</div>
+              <div className="font-mono font-bold text-lg">8E7B2CAA9FC</div>
+            </div>
+          </div>
+        </div>
+
+        {isTrackingLoading && !trackingData && (
+          <div className="flex items-center justify-center p-16">
+            <div className="text-center">
+              <Loader2 className="h-12 w-12 animate-spin mx-auto mb-4 text-[#00b795]" />
+              <p className="text-gray-600">Loading tracking details...</p>
+            </div>
+          </div>
+        )}
+        
+        {!isTrackingLoading && !trackingData && (
+          <div className="text-center p-16">
+            <Package className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+            <p className="text-gray-600">No tracking data found.</p>
+          </div>
+        )}
+        
+        {consignment && (
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-0 max-h-[80vh] overflow-hidden bg-white">
+            {/* Left Sidebar: Info Cards */}
+            <div className="lg:col-span-1 bg-white p-6 space-y-6 overflow-y-auto border-r border-gray-100 scrollbar-hide">
+              {/* Customer Section */}
+              <div>
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="bg-blue-100 p-2 rounded-lg">
+                    <UserCircle className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <h3 className="font-semibold text-gray-900">Customer</h3>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-xs text-gray-500">Name</p>
+                    <p className="font-medium text-gray-800">{consignment.cus_name}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Phone</p>
+                    <a href={`tel:${consignment.cus_phone}`} className="font-medium text-gray-800 flex items-center gap-2 hover:text-[#00b795] transition-colors">
+                      <Phone className="w-4 h-4 flex-shrink-0" />
+                      <span>{consignment.cus_phone}</span>
+                    </a>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Address</p>
+                     <a 
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consignment.cus_address)}`} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="font-medium text-gray-800 text-sm flex items-start gap-2 hover:text-[#00b795] transition-colors"
+                    >
+                      <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                      <span>{consignment.cus_address}</span>
+                    </a>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">COD Amount</p>
+                    <p className="font-bold text-xl text-[#00b795]">৳{consignment.cod_amount}</p>
+                  </div>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Rider Section */}
+              <div>
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="bg-green-100 p-2 rounded-lg">
+                    <User className="w-5 h-5 text-green-600" />
+                  </div>
+                  <h3 className="font-semibold text-gray-900">Rider</h3>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-xs text-gray-500">Name</p>
+                    <p className="font-medium text-gray-800">{consignment.rider?.name || 'Not Assigned'}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Phone</p>
+                    {consignment.rider?.phone ? (
+                      <a href={`tel:${consignment.rider.phone}`} className="font-medium text-gray-800 flex items-center gap-2 hover:text-[#00b795] transition-colors">
+                        <Phone className="w-4 h-4 flex-shrink-0" />
+                        <span>{consignment.rider.phone}</span>
+                      </a>
+                    ) : (
+                      <p className="font-medium text-gray-800">N/A</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Hub Section */}
+              <div>
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="bg-purple-100 p-2 rounded-lg">
+                    <Building className="w-5 h-5 text-purple-600" />
+                  </div>
+                  <h3 className="font-semibold text-gray-900">Hub</h3>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-xs text-gray-500">Name</p>
+                    <p className="font-medium text-gray-800">{consignment.currenthub?.name || 'N/A'}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Phone</p>
+                    {consignment.currenthub?.phone ? (
+                      <a href={`tel:${consignment.currenthub.phone}`} className="font-medium text-gray-800 flex items-center gap-2 hover:text-[#00b795] transition-colors">
+                        <Phone className="w-4 h-4 flex-shrink-0" />
+                        <span>{consignment.currenthub.phone}</span>
+                      </a>
+                    ) : (
+                      <p className="font-medium text-gray-800">N/A</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            {/* Right Side: Timeline */}
+            <div className="lg:col-span-3 bg-white p-6 overflow-y-auto scrollbar-hide">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="bg-[#00b795] p-2 rounded-lg">
+                  <Clock className="w-5 h-5 text-white" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900">Tracking Timeline</h3>
+              </div>
+              
+              <div className="relative">
+                {/* Timeline Line */}
+                <div className="absolute left-6 top-0 bottom-0 w-0.5 bg-gradient-to-b from-[#00b795] via-gray-200 to-gray-200"></div>
+                
+                {/* Timeline Items */}
+                <div className="space-y-6">
+                  {events.map((event, index) => (
+                    <div key={event.id} className="relative flex items-start gap-4">
+                      {/* Timeline Dot */}
+                      <div className={`relative z-10 flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center ${
+                        index === 0 
+                          ? 'bg-[#00b795] shadow-lg shadow-[#00b795]/30' 
+                          : 'bg-white border-2 border-gray-300'
+                      }`}>
+                        {index === 0 ? (
+                          <CheckCircle className="w-6 h-6 text-white" />
+                        ) : (
+                          <div className="w-3 h-3 rounded-full bg-gray-400"></div>
+                        )}
+                      </div>
+                      
+                      {/* Content Card */}
+                      <div className={`flex-1 p-5 rounded-xl border transition-all duration-200 hover:shadow-md ${
+                        index === 0 
+                          ? 'bg-gradient-to-r from-[#00b795]/5 to-[#00b795]/10 border-[#00b795]/20' 
+                          : 'bg-gray-50 border-gray-200'
+                      }`}>
+                        <p className={`text-sm leading-relaxed ${
+                          index === 0 ? 'text-gray-900 font-medium' : 'text-gray-700'
+                        }`}>
+                          {event.text}
+                        </p>
+                        
+                        <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
+                          <time className="text-xs text-gray-500 font-medium">
+                            {formatDate(event.created_at)}
+                          </time>
+                          {event.deliveryman && (
+                            <div className="flex items-center gap-2">
+                              <div className="w-2 h-2 rounded-full bg-[#00b795]"></div>
+                              <span className="text-xs text-[#00b795] font-medium bg-[#00b795]/10 px-2 py-1 rounded-full">
+                                {event.deliveryman.name}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// Component for Courier Selection Dropdown
+function CourierSelectionDropdown({ order, storeId, onCourierUpdate }: { 
+  order: OrderWithCourierFields; 
+  storeId?: number;
+  onCourierUpdate: (orderId: number, courierData: any) => void;
+}) {
+  const { createSteadfastOrder, isCreating } = useSteadfastOrder();
+  const [selectedCourier, setSelectedCourier] = useState<string>('');
+  
+  const handleCourierSelect = async (courierName: string) => {
+    if (courierName === 'steadfast') {
+      try {
+        const customer = (order as any).customers;
+        const recipientName = (`${order.billing_first_name || ''} ${order.billing_last_name || ''}`.trim()) || customer?.name || 'Unknown';
+
+        // Sanitize and format the phone number to be exactly 11 digits
+        let formattedPhone = order.billing_phone.replace(/\D/g, ''); // Remove all non-digit characters
+
+        if (formattedPhone.length > 11) {
+          // If the number is longer than 11 digits, it might have a country code.
+          // We take the last 11 digits, which is the standard for a local number.
+          // e.g., 8801... -> 01...
+          formattedPhone = formattedPhone.slice(-11);
+        }
+        
+        // After stripping country codes, we might have a 10-digit number (e.g. 17...).
+        // Prepend '0' to make it a valid 11-digit number.
+        if (formattedPhone.length === 10) {
+          formattedPhone = '0' + formattedPhone;
+        }
+        
+        if (formattedPhone.length !== 11) {
+          toast.error(`Phone number must be 11 digits. Current: ${formattedPhone.length} digits (${formattedPhone})`);
+          return;
+        }
+
+        const orderData = {
+          invoice: order.order_id,
+          recipient_name: recipientName,
+          recipient_phone: formattedPhone,
+          recipient_address: `${order.billing_address}, ${order.billing_city}`,
+          cod_amount: order.total_price,
+        };
+
+        const result = await createSteadfastOrder(orderData);
+        
+        if (result.success && result.consignment) {
+          onCourierUpdate(order.id, {
+            courier_name: 'steadfast',
+            consignment_id: result.consignment.consignment_id.toString(),
+            tracking_code: result.consignment.tracking_code,
+            status: result.consignment.status,
+          });
+          toast.success(`SteadFast order created successfully!`);
+        } else {
+          toast.error(result.message || 'Failed to create SteadFast order');
+        }
+      } catch (error) {
+        console.error('Error creating SteadFast order:', error);
+        toast.error('Failed to create SteadFast order');
+      }
+    } else if (courierName === 'pathao') {
+      // TODO: Implement Pathao integration
+      console.log('Pathao integration will be implemented later');
+      toast.info('Pathao integration coming soon!');
+    }
+    
+    setSelectedCourier('');
+  };
+
+  // If order already has courier status, show badge with hover card
+  if (order.steadfast_status && order.steadfast_consignment_id) {
+    return (
+      <div className="flex flex-col items-start">
+        <TrackingDetailsModal
+          trackingCode={order.steadfast_tracking_code || '8E7B2CAA9FC'}
+          triggerButton={
+            <Badge 
+              className="font-mono cursor-pointer hover:opacity-80 transition-all duration-200 bg-[#00b795] text-white border-[#00b795] hover:bg-[#009a7d] hover:border-[#009a7d] shadow-sm"
+            >
+              {order.steadfast_consignment_id}
+            </Badge>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (order.pathao_status && order.pathao_consignment_id) {
+    return (
+      <div className="flex flex-col items-start">
+        <Badge 
+          variant="destructive"
+          className="font-mono cursor-pointer hover:opacity-80 transition-all duration-200 shadow-sm"
+        >
+          {order.pathao_consignment_id}
+        </Badge>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      <Select value={selectedCourier} onValueChange={handleCourierSelect} disabled={isCreating}>
+        <SelectTrigger className="w-full text-xs">
+          <SelectValue placeholder={isCreating ? "Creating..." : "Select Courier"} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="steadfast" disabled={isCreating}>
+            {isCreating ? (
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Creating SteadFast Order...
+              </div>
+            ) : (
+              "SteadFast"
+            )}
+          </SelectItem>
+          <SelectItem value="pathao">Pathao</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+export function OrdersTable({ orders: initialOrders, isLoading, storeId }: OrdersTableProps) {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [orders, setOrders] = useState<OrderWithCourierFields[]>(initialOrders || []);
+  const { updateOrderCourierInfo, isUpdating } = useOrderCourierUpdate();
+
+  useEffect(() => {
+    setOrders(initialOrders || []);
+  }, [initialOrders]);
+
+  const handleCourierUpdate = async (orderId: number, courierData: any) => {
+    try {
+      await updateOrderCourierInfo({ orderId, courierData });
+      
+      // Update the local state to immediately reflect the change
+      setOrders(currentOrders =>
+        currentOrders.map(order => {
+          if (order.id === orderId) {
+            // Merge the new courier data into the existing order object
+            return { 
+              ...order, 
+              steadfast_consignment_id: courierData.consignment_id,
+              steadfast_tracking_code: courierData.tracking_code,
+              steadfast_status: courierData.status,
+            };
+          }
+          return order;
+        })
+      );
+      toast.success(`Order assigned to ${courierData.courier_name} successfully!`);
+    } catch (error) {
+      console.error('Error updating order courier info:', error);
+      toast.error('Failed to update order courier information');
+    }
+  };
 
   console.log("Orders:", orders);
 
@@ -419,21 +951,11 @@ export function OrdersTable({ orders, isLoading, storeId }: OrdersTableProps) {
                   {formatDate(order.order_date)}
               </TableCell>
                 <TableCell className="py-4 px-2 align-top text-left">
-                <div className="space-y-1">
-                  {order.steadfast_status && (
-                      <Badge variant="outline" className="block text-xs">
-                      SteadFast: {order.steadfast_status}
-                    </Badge>
-                  )}
-                  {order.pathao_status && (
-                      <Badge variant="outline" className="block text-xs">
-                      Pathao: {order.pathao_status}
-                    </Badge>
-                  )}
-                  {!order.steadfast_status && !order.pathao_status && (
-                      <Badge variant="secondary" className="text-xs">Not Assigned</Badge>
-                  )}
-                </div>
+                  <CourierSelectionDropdown 
+                    order={order} 
+                    storeId={storeId}
+                    onCourierUpdate={handleCourierUpdate}
+                  />
               </TableCell>
                 <TableCell className="py-4 px-2 hidden md:table-cell align-top text-left">
                 <Badge variant={

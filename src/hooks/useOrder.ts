@@ -7,6 +7,11 @@ interface CreateOrderParams {
   storeId: number;
 }
 
+interface AddOrderParams {
+  data: Partial<OrderData> | Partial<OrderData>[];
+  storeId?: number; // Optional for bulk orders where each order has its own store_id
+}
+
 interface OrdersResponse {
   orders: any[];
   total: number;
@@ -32,6 +37,24 @@ async function createOrder(url: string, { arg }: { arg: CreateOrderParams }) {
   return response.json();
 }
 
+async function addOrder(url: string, { arg }: { arg: AddOrderParams }) {
+  const response = await fetch('/api/stores/orders/add', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    credentials: 'include',
+    body: JSON.stringify(arg.data),
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(errorData.message || errorData.error || 'Failed to add order');
+  }
+
+  return response.json();
+}
+
 async function fetchOrders(url: string): Promise<OrdersResponse> {
   const response = await fetch(url, {
     credentials: 'include',
@@ -48,6 +71,13 @@ export function useCreateOrder() {
   return useSWRMutation<OrderResult, Error, string, CreateOrderParams>(
     'create-order',
     createOrder
+  );
+}
+
+export function useAddOrder() {
+  return useSWRMutation<any, Error, string, AddOrderParams>(
+    'add-order',
+    addOrder
   );
 }
 

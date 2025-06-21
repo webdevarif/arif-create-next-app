@@ -64,7 +64,11 @@ model orders {
     order_date           DateTime  @db.DateTime(0)
     order_status         String    @default("processing") @db.VarChar(50) // processing, completed, cancelled, failed, on-hold
     steadfast_status     String?   @db.VarChar(50)
+    steadfast_consignment_id String? @db.VarChar(100)
+    steadfast_tracking_code String? @db.VarChar(100)
     pathao_status        String?   @db.VarChar(50)
+    pathao_consignment_id String? @db.VarChar(100)
+    pathao_tracking_code String? @db.VarChar(100)
     
     // Visitor/Origin Information
     origin               String?   @db.VarChar(50)  // Where the order came from (e.g., 'website', 'mobile_app', 'api')

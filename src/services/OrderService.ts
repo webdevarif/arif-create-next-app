@@ -180,6 +180,29 @@ export class OrderService {
                 };
             }
 
+            // Validate customer_id if provided
+            let validatedCustomerId = null;
+            if (data.customer_id) {
+                try {
+                    const customer = await db.customers.findFirst({
+                        where: {
+                            id: data.customer_id,
+                            store_id: storeId
+                        }
+                    });
+                    
+                    if (customer) {
+                        validatedCustomerId = data.customer_id;
+                    } else {
+                        console.warn(`Customer with ID ${data.customer_id} not found for store ${storeId}, setting customer_id to null`);
+                        validatedCustomerId = null;
+                    }
+                } catch (error) {
+                    console.error("Error validating customer_id:", error);
+                    validatedCustomerId = null;
+                }
+            }
+
             const newOrder = await db.orders.create({
                 data: {
                     order_id: data.order_id,
@@ -200,7 +223,7 @@ export class OrderService {
                     utm_campaign: processedAttribution.utm_campaign,
                     utm_term: processedAttribution.utm_term,
                     utm_content: processedAttribution.utm_content,
-                    customer_id: data.customer_id,
+                    customer_id: validatedCustomerId,
                     billing_first_name: data.billing_first_name,
                     billing_last_name: data.billing_last_name,
                     billing_company: data.billing_company,

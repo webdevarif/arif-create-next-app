@@ -1,10 +1,10 @@
 // Select Customer Form
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import CreatableSelect from 'react-select/creatable'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CheckCircle2 } from 'lucide-react'
-import { useCustomers } from '@/hooks/useCustomer'
+import { useCustomers, useLocalCustomers } from '@/hooks/useCustomer'
 
 interface CustomerSelectProps {
   store: { id: string; url: string; api_key: string } | null
@@ -16,12 +16,39 @@ export function CustomerSelect({ store, onSelect }: CustomerSelectProps) {
   const [manualFields, setManualFields] = useState({ phone: '', email: '' })
   const [saved, setSaved] = useState(false)
   
-  // Use our new hook with store ID as number
-  const { customers, isLoading, searchQuery, setSearchQuery } = useCustomers(
-    store?.id ? Number(store.id) : null, 
+  const storeId = store?.id ? Number(store.id) : null;
+
+  // Fetch customers from remote API
+  const { customers: remoteCustomers, isLoading: isLoadingRemote, searchQuery, setSearchQuery } = useCustomers(
+    storeId,
     '',
     true // Load customers on initial mount
-  )
+  );
+
+  // Fetch customers from local database
+  const { customers: localCustomers, isLoading: isLoadingLocal } = useLocalCustomers(storeId);
+  
+  // Merge and deduplicate the customer lists
+  const mergedCustomers = useMemo(() => {
+    const customerMap = new Map();
+
+    const allCustomers = [...(remoteCustomers || []), ...(localCustomers || [])];
+
+    allCustomers.forEach(customer => {
+      // Use email as the primary key for deduplication as it's more likely to be unique
+      const key = (customer.email || '').toLowerCase();
+      if (key && !customerMap.has(key)) {
+        customerMap.set(key, customer);
+      } else if (!key && customer.id && !customerMap.has(`id-${customer.id}`)) {
+        // Fallback for customers without an email, use ID
+        customerMap.set(`id-${customer.id}`, customer);
+      }
+    });
+
+    return Array.from(customerMap.values());
+  }, [remoteCustomers, localCustomers]);
+
+  const isLoading = isLoadingRemote || isLoadingLocal;
 
   // Reset selected option when store changes
   useEffect(() => {
@@ -30,8 +57,8 @@ export function CustomerSelect({ store, onSelect }: CustomerSelectProps) {
     setManualFields({ phone: '', email: '' })
   }, [store?.id])
 
-  // Format customers for react-select
-  const options = customers.map(customer => {
+  // Format customers for react-select using the merged list
+  const options = mergedCustomers.map(customer => {
     const fullName = `${customer.first_name || ''} ${customer.last_name || ''}`.trim();
     return {
       label: [

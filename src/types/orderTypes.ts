@@ -13,7 +13,11 @@ export interface OrderData {
     order_date: Date;
     order_status?: string;
     steadfast_status?: string | null;
+    steadfast_consignment_id?: string | null;
+    steadfast_tracking_code?: string | null;
     pathao_status?: string | null;
+    pathao_consignment_id?: string | null;
+    pathao_tracking_code?: string | null;
 
     // Visitor/Origin Information
     origin?: string | null;

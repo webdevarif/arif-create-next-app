@@ -2,7 +2,8 @@ import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import { CourierData, CourierUpdateResult } from '@/types/customerTypes';
 import { CustomerService } from '@/services/CustomerService';
-import { useSWRConfig } from 'swr';
+import { CourierService } from '@/services/courierService';
+import { SteadfastOrderRequest, SteadfastBulkOrderRequest } from '@/types/courierTypes';
 
 // Fetcher for getting courier data
 const courierFetcher = async (url: string): Promise<CourierData> => {
@@ -176,5 +177,73 @@ export function useBulkCourierData(storeId: string | null) {
       return bulkUpdate(requests);
     },
     isBulkUpdating,
+  };
+}
+
+/**
+ * Hook for Steadfast single order creation
+ */
+export function useSteadfastOrder() {
+  const { trigger: createOrder, isMutating: isCreating } = useSWRMutation(
+    '/api/courier/steadfast',
+    async (url: string, { arg }: { arg: SteadfastOrderRequest }) => {
+      return CourierService.createSteadfastOrder(arg);
+    }
+  );
+
+  return {
+    createSteadfastOrder: createOrder,
+    isCreating,
+  };
+}
+
+/**
+ * Hook for Steadfast bulk order creation
+ */
+export function useSteadfastBulkOrders() {
+  const { trigger: createBulkOrders, isMutating: isCreatingBulk } = useSWRMutation(
+    '/api/courier/steadfast',
+    async (url: string, { arg }: { arg: SteadfastBulkOrderRequest }) => {
+      return CourierService.createSteadfastBulkOrders(arg);
+    }
+  );
+
+  return {
+    createSteadfastBulkOrders: createBulkOrders,
+    isCreatingBulk,
+  };
+}
+
+/**
+ * Hook for updating order courier information
+ */
+export function useOrderCourierUpdate() {
+  const { trigger: updateCourierInfo, isMutating: isUpdating } = useSWRMutation(
+    '/api/stores/orders/courier',
+    async (url: string, { arg }: { arg: { orderId: number; courierData: any } }) => {
+      return CourierService.updateOrderCourierInfo(arg.orderId, arg.courierData);
+    }
+  );
+
+  return {
+    updateOrderCourierInfo: updateCourierInfo,
+    isUpdating,
+  };
+}
+
+/**
+ * Hook to fetch detailed tracking information for a Steadfast consignment.
+ */
+export function useSteadfastTracking() {
+  const { trigger: getTracking, isMutating: isLoading } = useSWRMutation(
+    '/api/courier/steadfast/track',
+    async (url: string, { arg }: { arg: { trackingCode: string } }) => {
+      return CourierService.getSteadfastTrackingDetails(arg.trackingCode);
+    }
+  );
+
+  return {
+    getSteadfastTracking: getTracking,
+    isTrackingLoading: isLoading,
   };
 }
