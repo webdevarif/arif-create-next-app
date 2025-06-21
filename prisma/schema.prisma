@@ -166,6 +166,7 @@ model stores {
     orders      orders[]
     customers   customers[]
     User        User     @relation(fields: [owner_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "stores_ibfk_1")
+    otps        OTP[]
 
     @@index([name], map: "idx_name")
     @@index([owner_id], map: "idx_owner")
@@ -236,4 +237,26 @@ model VerificationToken {
 
     @@unique([identifier, token])
     @@map("verificationtokens")
+}
+
+model OTP {
+    id              Int       @id @default(autoincrement())
+    phone           String    @db.VarChar(20)
+    code            String    @db.VarChar(6)
+    purpose         String    @db.VarChar(50) // "verification", "password_reset", "login", etc.
+    is_used         Boolean   @default(false)
+    attempts        Int       @default(0)
+    max_attempts    Int       @default(3)
+    expires_at      DateTime  @db.DateTime(0)
+    created_at      DateTime  @default(now()) @db.DateTime(0)
+    used_at         DateTime? @db.DateTime(0)
+    store_id        Int?
+    stores          stores?   @relation(fields: [store_id], references: [id], onDelete: Cascade)
+
+    @@index([phone], map: "idx_otp_phone")
+    @@index([code], map: "idx_otp_code")
+    @@index([expires_at], map: "idx_otp_expires")
+    @@index([purpose], map: "idx_otp_purpose")
+    @@index([store_id], map: "idx_otp_store")
+    @@map("otps")
 }

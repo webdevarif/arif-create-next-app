@@ -16,7 +16,7 @@ export default async function DashboardLayout({ children }: Props) {
         <SessionProvider session={session}>
             <ThemeColors />
             <Header />
-            <div className="h-[30vh]">
+            <div className="min-h-[30vh]">
                 {children}
             </div>
             <Footer />
