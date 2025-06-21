@@ -90,6 +90,17 @@ export class StoreService {
         }
     }
 
+    static async storeExistsByIdAndApiKey(storeId: number, apiKey: string): Promise<StoreData | null> {
+        const store = await db.stores.findFirst({
+            where: {
+              id: storeId,
+              api_key: apiKey,
+              is_active: true
+            }
+        });
+        return store ? StoreService.fromDatabase(store).toPublicFormat() : null;
+    }
+
     // Static methods
     static async createStore(data: Omit<StoreData, 'owner_id' | 'api_key'>, ownerId: number): Promise<StoreResult> {
         try {

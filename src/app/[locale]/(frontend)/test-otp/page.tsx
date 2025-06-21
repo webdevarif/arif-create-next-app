@@ -60,15 +60,15 @@ const TestOTPPage = () => {
     setMessage(null)
     
     try {
-      const response = await fetch('/api/otp/send', {
+      const response = await fetch('/api/stores/1/otp/send', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-API-Key': 'fsc_103b43e5c1574da18f4aedd85010edbe' // Store API Key (not BulkSMS API key)
         },
         body: JSON.stringify({
           phone: data.phone,
-          purpose: "verification",
-          storeId: 1
+          purpose: "verification"
         }),
       })
 
@@ -105,10 +105,11 @@ const TestOTPPage = () => {
     }
     
     try {
-      const response = await fetch('/api/otp/verify', {
+      const response = await fetch('/api/stores/1/otp/verify', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-API-Key': 'fsc_103b43e5c1574da18f4aedd85010edbe' // Replace with actual API key for testing
         },
         body: JSON.stringify({
           phone: data.phone,
@@ -143,10 +144,11 @@ const TestOTPPage = () => {
 
   const checkOTPStatus = async (phone: string, purpose: string) => {
     try {
-      const response = await fetch('/api/otp/status', {
+      const response = await fetch('/api/stores/1/otp/status', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'X-API-Key': 'test-api-key-123' // Test API key (bypass for development)
         },
         body: JSON.stringify({ phone, purpose }),
       })
