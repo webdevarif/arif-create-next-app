@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { AddOrderModal } from "@/app/[locale]/_components/modals/AddOrderModal";
 import { useParams } from "next/navigation";
 import { useOrders } from "@/hooks/useOrder";
-import { OrdersTable } from "@/app/[locale]/(dashboard)/components/orders-table";
+import { OrdersTable } from "@/app/[locale]/(dashboard)/_components/orders-table";
 import { Pagination } from "@/components/ui/pagination";
 import { Icons } from "@/lib/icons";
 

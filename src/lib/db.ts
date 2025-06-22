@@ -14,7 +14,7 @@ if (process.env.NODE_ENV !== "production") globalThis.prisma = db;
 
 // Debug: Check if otps model is available
 if (db && typeof db === 'object') {
-    console.log('Available Prisma models:', Object.keys(db));
+    // console.log('Available Prisma models:', Object.keys(db));
     if (!('oTP' in db)) {
         console.error('OTP model not found. Please run "npx prisma generate"');
     }

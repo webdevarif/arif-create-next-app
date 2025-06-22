@@ -11,7 +11,7 @@ import { AlertTriangle, CheckCircle, UserPlus, Shield, TrendingUp, Package, Sear
 import Image from "next/image"
 import { toast } from "sonner"
 import { Separator } from '@/components/ui/separator'
-import EmptyState from '@/app/[locale]/_components/common/empty-state'
+import EmptyState from '@/components/common/empty-state'
 
 interface CourierData {
   status: string;

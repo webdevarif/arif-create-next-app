@@ -28,9 +28,9 @@ import { Alert } from '@/components/ui/alert'
 import { cn } from "@/lib/utils"
 import { useCreateOrder, useAddOrder } from '@/hooks/useOrder'
 import { Icons } from '@/lib/icons'
-import Loading from '@/app/[locale]/_components/common/loading'
-import Error from '@/app/[locale]/_components/common/error'
-import Success from '@/app/[locale]/_components/common/success'
+import Loading from '@/components/common/loading'
+import Error from '@/components/common/error'
+import Success from '@/components/common/success'
 import { OrderService } from '@/services/OrderService'
 import { useStoreStatus } from '@/hooks/useStoreStatus'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"

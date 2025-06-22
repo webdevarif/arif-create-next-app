@@ -5,12 +5,12 @@ import React, { useState, FormEvent, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Icons } from '@/lib/icons';
+import { Icons } from '@/components/common/icons';
 import { toast } from 'sonner';
 import { useStore } from '@/hooks/useStore';
-import Error from '@/app/[locale]/_components/common/error';
-import Loading from '@/app/[locale]/_components/common/loading';
-import Success from '@/app/[locale]/_components/common/success';
+import Error from '@/components/common/error';
+import Loading from '@/components/common/loading';
+import Success from '@/components/common/success';
 
 const AddStoreForm: React.FC = () => {
     const [url, setUrl] = useState("");

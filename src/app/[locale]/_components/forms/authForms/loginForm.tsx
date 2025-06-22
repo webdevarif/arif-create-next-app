@@ -23,9 +23,9 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import GoogleLogin from './socialLoginForm';
 import { login } from '@/utils/user-operations';
-import Error from '@/app/[locale]/_components/common/error';
-import Success from '@/app/[locale]/_components/common/success';
-import Loading from '@/app/[locale]/_components/common/loading';
+import Error from '@/components/common/error';
+import Success from '@/components/common/success';
+import Loading from '@/components/common/loading';
 
 const LoginForm = () => {
     const [isPending, startTransition] = useTransition();

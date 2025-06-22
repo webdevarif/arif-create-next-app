@@ -33,8 +33,8 @@ async function addStore(url: string, { arg }: { arg: { url: string; name?: strin
   });
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}));
-    throw new Error(errorData.error || 'Failed to create the store.');
+    const errorData = await response.json().catch(() => ({ error: 'Failed to create the store.' }));
+    throw new Error(errorData.error || errorData.message || `HTTP error! status: ${response.status}`);
   }
   return response.json();
 }

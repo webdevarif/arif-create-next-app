@@ -1,4 +1,5 @@
 import { stores as Store } from "@prisma/client";
+import { z } from "zod";
 
 export type { Store };
 
@@ -26,6 +27,7 @@ export interface StoreResult {
     success: boolean;
     message?: string;
     error?: string;
+    code?: string;
     store?: Store;
     stores?: Store[];
 }
@@ -61,8 +63,20 @@ export interface DistrictSearchResponse {
  */
 export interface DistrictResult {
     success: boolean;
+    code?: string;
     message?: string;
     error?: string;
     districts?: District[];
     total?: number;
 }
+
+
+
+
+// Register Form Schema
+export const addStoreFormSchema = z.object({
+    url: z.string().min(1, "URL is required"),
+    name: z.string().optional(),
+});
+
+export type AddStoreFormSchemaType = z.infer<typeof addStoreFormSchema>;

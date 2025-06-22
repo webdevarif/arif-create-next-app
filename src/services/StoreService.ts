@@ -1,6 +1,7 @@
 import { Store, StoreData, StoreResult, District, DistrictSearchResponse, DistrictResult } from "@/types/storeTypes";
 import { v4 as uuidv4 } from 'uuid';
 import { db } from "@/lib/db";
+import RESPONSE_CODE from "@/lib/response-code";
 
 /**
  * Store Class - OOP Style
@@ -101,6 +102,19 @@ export class StoreService {
         return store ? StoreService.fromDatabase(store).toPublicFormat() : null;
     }
 
+    static async storeExistsByIdUrlAndApiKey(storeId: number, url: string, apiKey: string): Promise<StoreData | null> {
+        const domain = StoreService.extractDomain(url);
+        const store = await db.stores.findFirst({
+            where: {
+                id: storeId,
+                url: domain,
+                api_key: apiKey,
+                is_active: true
+            }
+        });
+        return store ? StoreService.fromDatabase(store).toPublicFormat() : null;
+    }
+
     // Static methods
     static async createStore(data: Omit<StoreData, 'owner_id' | 'api_key'>, ownerId: number): Promise<StoreResult> {
         try {
@@ -110,7 +124,8 @@ export class StoreService {
             if (existingStore) {
                 return {
                     success: false,
-                    error: "A store with this domain already exists. Each domain can only be connected once.",
+                    code: RESPONSE_CODE.STORE_DOMAIN_ALREADY_EXISTS,
+                    error: "A store with this domain already exists. Each domain can only be connected once. please disconnect from your store and try again.",
                 };
             }
 
@@ -127,6 +142,7 @@ export class StoreService {
 
             return {
                 success: true,
+                code: RESPONSE_CODE.STORE_CREATION_SUCCESS,
                 message: "Store created successfully!",
                 store: newStore,
             };
@@ -134,6 +150,7 @@ export class StoreService {
             console.error("[STORE_SERVICE] Error creating store:", error);
             return {
                 success: false,
+                code: RESPONSE_CODE.STORE_CREATION_FAILED,
                 error: "Failed to create store.",
             };
         }
@@ -222,7 +239,8 @@ export class StoreService {
                 if (existingStore && existingStore.id !== storeId) {
                     return {
                         success: false,
-                        error: "A store with this domain already exists. Each domain can only be connected once.",
+                        code: RESPONSE_CODE.STORE_DOMAIN_ALREADY_EXISTS,
+                        error: "A store with this domain already exists. Each domain can only be connected once. please disconnect from your store and try again.",
                     };
                 }
             }
@@ -237,6 +255,7 @@ export class StoreService {
 
             return {
                 success: true,
+                code: RESPONSE_CODE.STORE_UPDATE_SUCCESS,
                 message: "Store updated successfully!",
                 store: updatedStore,
             };
@@ -244,6 +263,7 @@ export class StoreService {
             console.error("[STORE_SERVICE] Error updating store:", error);
             return {
                 success: false,
+                code: RESPONSE_CODE.STORE_UPDATE_FAILED,
                 error: "Failed to update store.",
             };
         }
@@ -265,12 +285,14 @@ export class StoreService {
 
             return {
                 success: true,
+                code: RESPONSE_CODE.STORE_DELETION_SUCCESS,
                 message: "Store deleted successfully!",
             };
         } catch (error) {
             console.error("[STORE_SERVICE] Error deleting store:", error);
             return {
                 success: false,
+                code: RESPONSE_CODE.STORE_DELETION_FAILED,
                 error: "Failed to delete store.",
             };
         }
@@ -297,6 +319,7 @@ export class StoreService {
 
             return {
                 success: true,
+                code: RESPONSE_CODE.STORE_API_KEY_REGENERATION_SUCCESS,
                 message: "API key regenerated successfully!",
                 store: updatedStore,
             };
@@ -304,6 +327,7 @@ export class StoreService {
             console.error("[STORE_SERVICE] Error regenerating API key:", error);
             return {
                 success: false,
+                code: RESPONSE_CODE.STORE_API_KEY_REGENERATION_FAILED,
                 error: "Failed to regenerate API key.",
             };
         }
@@ -318,6 +342,7 @@ export class StoreService {
         if (!store.url || !store.api_key) {
             return {
                 success: false,
+                code: RESPONSE_CODE.STORE_URL_OR_API_KEY_MISSING,
                 error: 'Store URL or API key is missing.',
             };
         }
@@ -340,6 +365,7 @@ export class StoreService {
                 console.error(`[StoreService] Error fetching districts from ${store.url}: ${errorMessage}`);
                 return {
                     success: false,
+                    code: RESPONSE_CODE.DISTRICT_FETCH_FAILED,
                     error: `Failed to fetch districts: ${errorMessage}`,
                 };
             }
@@ -349,6 +375,7 @@ export class StoreService {
             if (result.success) {
                 return {
                     success: true,
+                    code: RESPONSE_CODE.DISTRICT_FETCHED,
                     districts: result.data.districts,
                     total: result.data.districts.length,
                 };
@@ -357,6 +384,7 @@ export class StoreService {
                 const errorMessage = result.message || 'The store returned an unspecified error.';
                 return {
                     success: false,
+                    code: RESPONSE_CODE.DISTRICT_FETCH_FAILED,
                     error: errorMessage,
                 };
             }
@@ -364,12 +392,20 @@ export class StoreService {
             console.error(`[StoreService] Network or other error when fetching districts for ${store.url}:`, error);
             if (error instanceof Error) {
                 if (error.name === 'AbortError') {
-                    return { success: false, error: 'The request to the store timed out.' };
+                    return { 
+                        success: false, 
+                        code: RESPONSE_CODE.DISTRICT_FETCH_FAILED, 
+                        error: 'The request to the store timed out.' };
                 }
-                return { success: false, error: error.message };
+                return { 
+                    success: false, 
+                    code: RESPONSE_CODE.DISTRICT_FETCH_FAILED, 
+                    error: error.message 
+                };
             }
             return {
                 success: false,
+                code: RESPONSE_CODE.DISTRICT_FETCH_FAILED,
                 error: 'An unexpected error occurred while fetching districts.',
             };
         }

@@ -19,9 +19,9 @@ import * as z from "zod"
 import { Icons } from "@/lib/icons"
 import { useParams } from "next/navigation"
 import { useCustomers } from "@/hooks/useCustomer"
-import Loading from "@/app/[locale]/_components/common/loading"
-import Error from "@/app/[locale]/_components/common/error"
-import Success from "@/app/[locale]/_components/common/success"
+import Loading from "@/components/common/loading"
+import Error from "@/components/common/error"
+import Success from "@/components/common/success"
 import { StateSelect } from "@/app/[locale]/_components/forms/orderForms/select-district"
 
 const customerFormSchema = z.object({

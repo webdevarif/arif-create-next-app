@@ -20,9 +20,9 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { register } from '@/utils/user-operations';
 import { Link } from '@/lib/navigation';
-import Error from '@/app/[locale]/_components/common/error';
-import Success from '@/app/[locale]/_components/common/success';
-import Loading from '@/app/[locale]/_components/common/loading';
+import Error from '@/components/common/error';
+import Success from '@/components/common/success';
+import Loading from '@/components/common/loading';
 import GoogleLogin from './socialLoginForm';
 
 const RegisterForm = () => {

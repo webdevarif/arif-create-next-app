@@ -13,10 +13,18 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useCurrentUser } from '@/hooks/useAuth';
 import Link from 'next/link';
 import { SidebarTrigger } from "@/components/ui/sidebar"
-import { Icons } from '@/lib/icons';
+import { Icons } from '@/components/common/icons';
+import { ThemeToggle } from '@/app/[locale]/_components/common/theme-toggle';
+import LangChanger from '@/app/[locale]/_components/common/lang-switcher';
+import { signOut } from 'next-auth/react';
+
 
 const Header = () => {
     const user = useCurrentUser();
+
+    const handleLogout = () => {
+        signOut();
+    }
     
     const getInitials = () => {
         if (!user) return 'U';
@@ -26,13 +34,13 @@ const Header = () => {
     };
 
     return (
-        <header className='flex h-[56px] items-center gap-4 border-b bg-muted/40 px-4 lg:px-6'>
+        <header className='flex bg-white h-[56px] items-center gap-4 border-b bg-muted/40 px-4 lg:px-6'>
             <div className='inline-flex items-center gap-2'>
                 <SidebarTrigger className="-ml-1" />
                 <Button
                     variant={'outline'}
                     size={'icon'}
-                    className='h-8 w-8'
+                    className='h-9 w-9'
                 >
                     <Icons.message className="h-5 w-5" />
                     <span className="sr-only">Toggle Messages</span>
@@ -40,16 +48,18 @@ const Header = () => {
                 <Button
                     variant={'outline'}
                     size={'icon'}
-                    className='h-8 w-8'
+                    className='h-9 w-9'
                 >
                     <Icons.bell className="h-5 w-5" />
                     <span className="sr-only">Toggle notifications</span>
                 </Button>
+                <ThemeToggle variant='toggle' />
+                <LangChanger />
             </div>
             <div className='ms-auto'>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Avatar className='h-8 w-8'>
+                        <Avatar className='h-9 w-9'>
                             <AvatarImage src={user?.image ?? ''} />
                             <AvatarFallback>{getInitials()}</AvatarFallback>
                         </Avatar>
@@ -60,7 +70,7 @@ const Header = () => {
                         <DropdownMenuItem asChild><Link href={'/settings'}>Settings</Link></DropdownMenuItem>
                         <DropdownMenuItem asChild><Link href={'/'}>Support</Link></DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        {/* <DropdownMenuItem onClick={() => onClickLogout()}>Logout</DropdownMenuItem> */}
+                        <DropdownMenuItem onClick={() => handleLogout()}>Logout</DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>

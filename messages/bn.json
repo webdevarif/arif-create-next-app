@@ -21,5 +21,8 @@
     "url": "স্টোরের URL",
     "username": "ইউজারনেম",
     "password": "পাসওয়ার্ড"
+  },
+  "LocaleSwitcher": {
+    "switchLocale": "{locale, select, bn {বাংলা} en {ইংরেজি} other {অজানা}} ভাষায় পরিবর্তন করুন"
   }
 } 

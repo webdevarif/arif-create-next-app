@@ -2,10 +2,10 @@
 
 import { useStore } from '@/hooks/useStore';
 import React from 'react';
-import Loading from '@/app/[locale]/_components/common/loading';
-import Error from '@/app/[locale]/_components/common/error';
+import Loading from '@/components/common/loading';
+import Error from '@/components/common/error';
 import { StoreCard } from './store-card';
-import EmptyState from '@/app/[locale]/_components/common/empty-state';
+import EmptyState from '@/components/common/empty-state';
 
 const WebsitesList = () => {
   const { stores, isLoadingStores, storesError } = useStore();

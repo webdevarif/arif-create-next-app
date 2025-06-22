@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Icons } from '@/lib/icons';
+import { Icons } from '@/components/common/icons';
 import { useStore } from '@/hooks/useStore';
 import { toast } from 'sonner';
 import Link from 'next/link';

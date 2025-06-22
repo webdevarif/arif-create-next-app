@@ -1,5 +1,5 @@
 import {ReactNode} from 'react';
-import LocaleSwitcher from './LocaleSwitcher';
+import LocaleSwitcher from '../app/[locale]/_components/common/lang-switcher';
 
 type Props = {
   children?: ReactNode;

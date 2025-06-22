@@ -31,6 +31,8 @@ import {
 import { NavMain } from "./nav-main";
 import { Button } from "@/components/ui/button";
 import { dashboardMenu, storeMenu } from './menus';
+import { Link } from "@/lib/navigation";
+import Image from "next/image";
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname();
@@ -39,15 +41,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
-      <SidebarHeader>
+      <SidebarHeader className="ps-[32px] pt-[32px] pb-[40px]">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              className="data-[slot=sidebar-menu-button]:!p-1.5"
-            >
-              <a href="#"><h2 className="text-xl font-bold">LOGO</h2></a>
-            </SidebarMenuButton>
+            <Link href="#" className="inline-flex">
+              <Image src="/images/logo.svg" width={158} height={32} alt="logo" />
+            </Link>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>

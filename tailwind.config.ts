@@ -12,7 +12,8 @@ const config = {
   prefix: "",
   theme: {
   	fontFamily: {
-  		'sofia-pro': 'var(--font-sofia-pro)'
+  		'sofia-pro': 'var(--font-sofia-pro)',
+		'poppins': 'var(--font-poppins)'
   	},
   	container: {
   		center: true,
@@ -74,6 +75,9 @@ const config = {
   				border: 'hsl(var(--sidebar-border))',
   				ring: 'hsl(var(--sidebar-ring))'
   			}
+  		},
+  		backgroundImage: {
+  			'primary-gradient': 'linear-gradient(90deg, rgba(32,90,82,0.5) 3.05%, rgba(32,90,82,0.67) 32.27%, rgba(32,90,82,0.04) 100%)',
   		},
   		borderRadius: {
   			lg: 'var(--radius)',

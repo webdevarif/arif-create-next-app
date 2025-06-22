@@ -9,9 +9,9 @@ import { useLocalCustomers } from "@/hooks/useCustomer";
 import { CustomersTable } from "@/app/[locale]/(dashboard)/components/customers-table";
 import { Pagination } from "@/components/ui/pagination";
 import { Icons } from "@/lib/icons";
-import Loading from "@/app/[locale]/_components/common/loading";
-import Error from "@/app/[locale]/_components/common/error";
-import EmptyState from "@/app/[locale]/_components/common/empty-state";
+import Loading from "@/components/common/loading";
+import Error from "@/components/common/error";
+import EmptyState from "@/components/common/empty-state";
 
 const CustomersPage = () => {
   const params = useParams();

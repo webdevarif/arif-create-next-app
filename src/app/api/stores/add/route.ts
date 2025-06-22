@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { StoreService } from "@/services/StoreService";
+import RESPONSE_CODE from "@/lib/response-code";
 
 export async function POST(req: Request) {
     try {
@@ -25,16 +26,33 @@ export async function POST(req: Request) {
         const result = await StoreService.createStore({ name, url }, ownerId);
 
         if (!result.success) {
-            return NextResponse.json({ error: result.error }, { status: 400 });
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.STORE_CREATION_FAILED,
+                error: result.error 
+            }, { status: 400 });
         }
 
-        return NextResponse.json(result.store, { status: 201 });
+        return NextResponse.json({
+            success: true,
+            code: RESPONSE_CODE.STORE_CREATION_SUCCESS,
+            message: "Store created successfully!",
+            store: result.store
+        }, { status: 201 });
 
     } catch (error) {
         console.error("[API_ADD_STORE] Error:", error);
         if (error instanceof Error && error.message.includes('Invalid URL')) {
-            return NextResponse.json({ error: "Invalid URL provided." }, { status: 400 });
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.STORE_INVALID_URL,
+                error: "Invalid URL provided." 
+            }, { status: 400 });
         }
-        return NextResponse.json({ error: "An unexpected error occurred." }, { status: 500 });
+        return NextResponse.json({ 
+            success: false,
+            code: RESPONSE_CODE.UNEXPECTED_ERROR,
+            error: "An unexpected error occurred." 
+        }, { status: 500 });
     }
 } 
