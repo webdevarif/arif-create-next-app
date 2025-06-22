@@ -1,0 +1,23 @@
+'use client';
+import React, { useState } from 'react';
+import { cn } from '@/lib/utils';
+import { Store } from '@/types/storeTypes';
+
+interface HeadingProps {
+  className?: string;
+  store: Store | null;
+}
+
+const Heading = ({ className, store }: HeadingProps) => {
+    const [isOpen, setIsOpen] = useState(false);
+  return (
+    <div className={cn(`space-y-6`, className)}>
+        {/* HEADING */}
+        <div className={cn(`flex justify-between items-center`)}>
+            <h2 className="text-xl xl:text-[28px] font-semibold">{store?.name}</h2>
+        </div>
+    </div>
+  )
+}
+
+export default Heading;

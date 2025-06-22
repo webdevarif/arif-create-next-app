@@ -9,31 +9,15 @@ datasource db {
 
 model customers {
     id                   Int       @id @default(autoincrement())
-    name                 String?   @db.VarChar(255)
+    first_name           String   @db.VarChar(255)
+    last_name            String?   @db.VarChar(255)
     email                String?   @db.VarChar(255)
     phone                String    @unique @db.VarChar(20)
-    
-    // Billing Information
-    billing_first_name   String?   @db.VarChar(100)
-    billing_last_name    String?   @db.VarChar(100)
-    billing_company      String?   @db.VarChar(100)
-    billing_address      String?   @db.VarChar(255)
-    billing_city         String?   @db.VarChar(100)
+
+    // Billing Address
+    billing_address      String    @db.VarChar(255) @map("billing_address")
     billing_state        String?   @db.VarChar(100)
-    billing_postcode     String?   @db.VarChar(20)
-    billing_country      String?   @db.VarChar(100)
-    
-    // Shipping Information
-    shipping_first_name  String?   @db.VarChar(100)
-    shipping_last_name   String?   @db.VarChar(100)
-    shipping_company     String?   @db.VarChar(100)
-    shipping_address_1   String?   @db.VarChar(255)
-    shipping_address_2   String?   @db.VarChar(255)
-    shipping_city        String?   @db.VarChar(100)
-    shipping_state       String?   @db.VarChar(100)
-    shipping_postcode    String?   @db.VarChar(20)
-    shipping_country     String?   @db.VarChar(100)
-    
+
     // Courier Data
     courier_data         String?   @db.LongText // JSON format from courier API
     

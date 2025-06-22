@@ -159,7 +159,24 @@ export class StoreService {
     /**
      * Get a single store by its ID, ensuring it belongs to the specified owner.
      */
-    static async getStoreById(storeId: number, ownerId: number): Promise<Store | null> {
+    static async getStoreById(storeId: number): Promise<Store | null> {
+        try {
+            const store = await db.stores.findFirst({
+                where: {
+                    id: storeId,
+                },
+            });
+            return store;
+        } catch (error) {
+            console.error("[STORE_SERVICE] Error getting store by ID:", error);
+            return null;
+        }
+    }
+
+    /**
+     * Get a single store by its ID, ensuring it belongs to the specified owner.
+     */
+    static async getStoreByIdAndOwnerId(storeId: number, ownerId: number): Promise<Store | null> {
         try {
             const store = await db.stores.findFirst({
                 where: {
@@ -228,7 +245,7 @@ export class StoreService {
      */
     static async updateStore(storeId: number, data: Partial<Omit<StoreData, 'id' | 'owner_id' | 'api_key'>>, ownerId: number): Promise<StoreResult> {
         try {
-            const store = await this.getStoreById(storeId, ownerId);
+            const store = await this.getStoreByIdAndOwnerId(storeId, ownerId);
             if (!store) {
                 return { success: false, error: "Store not found or access denied." };
             }
@@ -274,7 +291,7 @@ export class StoreService {
      */
     static async deleteStore(storeId: number, ownerId: number): Promise<StoreResult> {
         try {
-            const store = await this.getStoreById(storeId, ownerId);
+            const store = await this.getStoreByIdAndOwnerId(storeId, ownerId);
             if (!store) {
                 return { success: false, error: "Store not found or access denied." };
             }
@@ -303,7 +320,7 @@ export class StoreService {
      */
     static async regenerateApiKey(storeId: number, ownerId: number): Promise<StoreResult> {
         try {
-            const store = await this.getStoreById(storeId, ownerId);
+            const store = await this.getStoreByIdAndOwnerId(storeId, ownerId);
             if (!store) {
                 return { success: false, error: "Store not found or access denied." };
             }

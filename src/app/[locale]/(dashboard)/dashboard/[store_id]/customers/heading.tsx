@@ -1,0 +1,37 @@
+'use client';
+import React, { useState } from 'react';
+import { cn } from '@/lib/utils';
+import { Store } from '@/types/storeTypes';
+import { Button } from '@/components/ui/button';
+import { Icons } from '@/components/common/icons';
+import AddCustomerForm from '@/app/[locale]/_components/forms/customerForms/add-customer-form';
+
+interface HeadingProps {
+  className?: string;
+  store: Store | null;
+}
+
+const Heading = ({ className, store }: HeadingProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  
+  return (
+    <div className={cn(`space-y-6`, className)}>
+        {/* HEADING */}
+        <div className={cn(`flex justify-between items-center`)}>
+          <div className="">
+            <h2 className="text-xl xl:text-[28px] mb-2 font-semibold">Customers</h2>
+            <p className="text-sm text-muted-foreground">
+              View and manage customers for {store?.name}
+            </p>
+          </div>
+          <Button variant="primary" className="flex items-center gap-2" onClick={() => setIsOpen(!isOpen)}>
+              <Icons.plus className="h-4 w-4" />
+              <span>Add Customer</span>
+          </Button>
+        </div>
+        {isOpen && <AddCustomerForm store={store || null} />}
+    </div>
+  )
+}
+
+export default Heading;

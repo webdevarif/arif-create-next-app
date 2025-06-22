@@ -230,7 +230,7 @@ export function DataTable<TData>({
                 <span className="sr-only">Open menu</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-32">
+            <DropdownMenuContent align="end" className="w-32 row-actions">
               {rowActions.actions?.map((action, index) => (
                 <DropdownMenuItem
                   key={index}
@@ -302,6 +302,25 @@ export function DataTable<TData>({
       id: (row.original as any).id || row.id,
     })
 
+    const handleRowClick = (event: React.MouseEvent) => {
+      // Check if the click target is an interactive element
+      const target = event.target as HTMLElement;
+      const isInteractiveElement = 
+        target.closest('button') || 
+        target.closest('input') || 
+        target.closest('select') || 
+        target.closest('[role="checkbox"]') ||
+        target.closest('[data-radix-collection-item]') ||
+        target.closest('.action-menu') ||
+        target.closest('.row-actions') ||
+        target.closest('[data-sortable-handle]');
+
+      // Only navigate if not clicking on interactive elements
+      if (!isInteractiveElement) {
+        onRowClick?.(row.original);
+      }
+    };
+
     return (
       <TableRow
         data-state={row.getIsSelected() && "selected"}
@@ -312,7 +331,7 @@ export function DataTable<TData>({
           transform: CSS.Transform.toString(transform),
           transition: transition,
         }}
-        onClick={() => onRowClick?.(row.original)}
+        onClick={handleRowClick}
       >
         {row.getVisibleCells().map((cell) => (
           <TableCell key={cell.id}>
@@ -324,11 +343,29 @@ export function DataTable<TData>({
   }
 
   function RegularRow({ row }: { row: Row<TData> }) {
+    const handleRowClick = (event: React.MouseEvent) => {
+      // Check if the click target is an interactive element
+      const target = event.target as HTMLElement;
+      const isInteractiveElement = 
+        target.closest('button') || 
+        target.closest('input') || 
+        target.closest('select') || 
+        target.closest('[role="checkbox"]') ||
+        target.closest('[data-radix-collection-item]') ||
+        target.closest('.action-menu') ||
+        target.closest('.row-actions');
+
+      // Only navigate if not clicking on interactive elements
+      if (!isInteractiveElement) {
+        onRowClick?.(row.original);
+      }
+    };
+
     return (
       <TableRow
         data-state={row.getIsSelected() && "selected"}
         className="cursor-pointer"
-        onClick={() => onRowClick?.(row.original)}
+        onClick={handleRowClick}
       >
         {row.getVisibleCells().map((cell) => (
           <TableCell key={cell.id}>

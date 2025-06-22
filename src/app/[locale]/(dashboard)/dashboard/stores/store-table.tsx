@@ -6,13 +6,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { IconCircleCheckFilled, IconLoader, IconSearch, IconExternalLink, IconKey, IconCalendar } from '@tabler/icons-react';
+import { IconCircleCheckFilled, IconLoader, IconSearch, IconExternalLink, IconKey, IconCalendar, IconCopy } from '@tabler/icons-react';
 import { toast } from 'sonner';
 import { Store } from '@/types/storeTypes'
 import React from 'react'
 import { useRouter } from 'next/navigation';
 
-const StoreList = ({ stores }: { stores: Store[] | null }) => { 
+const StoreTable = ({ stores }: { stores: Store[] | null }) => { 
   const router = useRouter(); 
   // Function to copy API key to clipboard
 
@@ -59,7 +59,6 @@ const StoreList = ({ stores }: { stores: Store[] | null }) => {
       header: "API Key",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <IconKey className="h-4 w-4 text-muted-foreground" />
           {row.original.api_key ? (
             <Button
               variant="outline"
@@ -70,7 +69,8 @@ const StoreList = ({ stores }: { stores: Store[] | null }) => {
                 copyToClipboard(row.original.api_key!);
               }}
             >
-              {row.original.api_key.slice(0, 8)}...
+          <IconCopy className="h-4 w-4 text-muted-foreground me-2" />
+              {row.original.api_key.slice(0, 16)}...
             </Button>
           ) : (
             <Badge variant="outline" className="text-muted-foreground px-1.5 font-mono text-xs">
@@ -122,7 +122,7 @@ const StoreList = ({ stores }: { stores: Store[] | null }) => {
 
   const handleRowClick = (row: Store) => {
     console.log('Row clicked:', row);
-    router.push(`/dashboard/s/${row.id}`);
+    router.push(`/dashboard/${row.id}`);
   };
 
   // Custom header content
@@ -207,17 +207,13 @@ const StoreList = ({ stores }: { stores: Store[] | null }) => {
               {
                 label: "Edit",
                 onClick: (row) => {
-                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-                    loading: `Editing ${row.name || 'store'}`,
-                    success: "Store updated successfully",
-                    error: "Failed to update store",
-                  });
+                  router.push(`/dashboard/${row.id}/settings`);
                 },
               },
               {
                 label: "View Details",
                 onClick: (row) => {
-                  toast.info(`Viewing details for ${row.name || 'store'}`);
+                  router.push(`/dashboard/${row.id}`);
                 },
               },
               {
@@ -270,19 +266,35 @@ const StoreList = ({ stores }: { stores: Store[] | null }) => {
             actions: [
               {
                 label: "Edit",
-                onClick: (row) => console.log('Edit:', row),
+                onClick: (row) => {
+                  router.push(`/dashboard/${row.id}/settings`);
+                },
               },
               {
                 label: "View Details",
-                onClick: (row) => console.log('View:', row),
+                onClick: (row) => {
+                  router.push(`/dashboard/${row.id}`);
+                },
               },
               {
                 label: "Regenerate API Key",
-                onClick: (row) => console.log('Regenerate:', row),
+                onClick: (row) => {
+                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1500)), {
+                    loading: `Regenerating API key for ${row.name || 'store'}`,
+                    success: "API key regenerated successfully",
+                    error: "Failed to regenerate API key",
+                  });
+                },
               },
               {
                 label: "Delete",
-                onClick: (row) => console.log('Delete:', row),
+                onClick: (row) => {
+                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
+                    loading: `Deleting ${row.name || 'store'}`,
+                    success: "Store deleted successfully",
+                    error: "Failed to delete store",
+                  });
+                },
                 variant: "destructive",
               },
             ],
@@ -324,11 +336,25 @@ const StoreList = ({ stores }: { stores: Store[] | null }) => {
               },
               {
                 label: "Edit",
-                onClick: (row) => console.log('Edit:', row),
+                onClick: (row) => {
+                  router.push(`/dashboard/${row.id}/settings`);
+                },
+              },
+              {
+                label: "View Details",
+                onClick: (row) => {
+                  router.push(`/dashboard/${row.id}`);
+                },
               },
               {
                 label: "Delete",
-                onClick: (row) => console.log('Delete:', row),
+                onClick: (row) => {
+                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
+                    loading: `Deleting ${row.name || 'store'}`,
+                    success: "Store deleted successfully",
+                    error: "Failed to delete store",
+                  });
+                },
                 variant: "destructive",
               },
             ],
@@ -370,11 +396,25 @@ const StoreList = ({ stores }: { stores: Store[] | null }) => {
               },
               {
                 label: "Edit",
-                onClick: (row) => console.log('Edit:', row),
+                onClick: (row) => {
+                  router.push(`/dashboard/${row.id}/settings`);
+                },
+              },
+              {
+                label: "View Details",
+                onClick: (row) => {
+                  router.push(`/dashboard/${row.id}`);
+                },
               },
               {
                 label: "Delete",
-                onClick: (row) => console.log('Delete:', row),
+                onClick: (row) => {
+                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
+                    loading: `Deleting ${row.name || 'store'}`,
+                    success: "Store deleted successfully",
+                    error: "Failed to delete store",
+                  });
+                },
                 variant: "destructive",
               },
             ],
@@ -416,11 +456,25 @@ const StoreList = ({ stores }: { stores: Store[] | null }) => {
               },
               {
                 label: "Edit",
-                onClick: (row) => console.log('Edit:', row),
+                onClick: (row) => {
+                  router.push(`/dashboard/${row.id}/settings`);
+                },
+              },
+              {
+                label: "View Details",
+                onClick: (row) => {
+                  router.push(`/dashboard/${row.id}`);
+                },
               },
               {
                 label: "Delete",
-                onClick: (row) => console.log('Delete:', row),
+                onClick: (row) => {
+                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
+                    loading: `Deleting ${row.name || 'store'}`,
+                    success: "Store deleted successfully",
+                    error: "Failed to delete store",
+                  });
+                },
                 variant: "destructive",
               },
             ],
@@ -433,4 +487,4 @@ const StoreList = ({ stores }: { stores: Store[] | null }) => {
   )
 }
 
-export default StoreList
+export default StoreTable

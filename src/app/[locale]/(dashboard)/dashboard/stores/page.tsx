@@ -7,7 +7,7 @@ import Heading from './heading';
 import { StoreService } from '@/services/StoreService';
 import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
-import StoreList from './store-list';
+import StoreTable from './store-table';
 export const metadata = allPagesMetadata.stores;
 
 const dashMenus = getDashboardMenusByKeys();
@@ -26,7 +26,7 @@ const StoresPage = async () => {
       >
         <div className='space-y-10'>
           <Heading/>
-          <StoreList stores={stores} />
+          <StoreTable stores={stores} />
         </div>
     </DashLayout> 
   );

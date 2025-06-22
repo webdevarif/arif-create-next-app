@@ -27,7 +27,7 @@ import { Switch } from '@/components/ui/switch'
 import { Alert } from '@/components/ui/alert'
 import { cn } from "@/lib/utils"
 import { useCreateOrder, useAddOrder } from '@/hooks/useOrder'
-import { Icons } from '@/lib/icons'
+import { Icons } from '@/components/common/icons'
 import Loading from '@/components/common/loading'
 import Error from '@/components/common/error'
 import Success from '@/components/common/success'

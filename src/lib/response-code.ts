@@ -42,4 +42,21 @@ export default {
     STORE_API_KEY_VERIFICATION_FAILED: "STORE_API_KEY_VERIFICATION_FAILED", // failed to verify api key
     STORE_API_KEY_VERIFIED: "STORE_API_KEY_VERIFIED", // api key verified
     STORE_API_KEY_VERIFICATION_REQUIRED: "STORE_API_KEY_VERIFICATION_REQUIRED", // api key verification required
+
+
+    // CUSTOMER
+    CUSTOMER_ADDED_SUCCESS: "CUSTOMER_ADDED_SUCCESS", // customer added successfully
+    CUSTOMER_ADDED_FAILED: "CUSTOMER_ADDED_FAILED", // failed to add customer
+    CUSTOMER_FETCH_FAILED: "CUSTOMER_FETCH_FAILED", // failed to fetch customer
+    CUSTOMER_FETCH_SUCCESS: "CUSTOMER_FETCH_SUCCESS", // customer fetched successfully
+    CUSTOMER_FETCH_REQUIRED: "CUSTOMER_FETCH_REQUIRED", // customer fetch required
+    CUSTOMER_NOT_FOUND: "CUSTOMER_NOT_FOUND", // customer not found
+    CUSTOMER_INVALID_PHONE: "CUSTOMER_INVALID_PHONE", // invalid phone number
+    CUSTOMER_INVALID_ID: "CUSTOMER_INVALID_ID", // invalid customer id
+    CUSTOMER_PHONE_REQUIRED: "CUSTOMER_PHONE_REQUIRED", // phone number is required
+    CUSTOMER_STORE_REQUIRED: "CUSTOMER_STORE_REQUIRED", // store id is required
+    CUSTOMER_BILLING_ADDRESS_REQUIRED: "CUSTOMER_BILLING_ADDRESS_REQUIRED", // billing address is required
+    CUSTOMER_BILLING_STATE_REQUIRED: "CUSTOMER_BILLING_STATE_REQUIRED", // billing state is required
+    CUSTOMER_ALREADY_EXISTS: "CUSTOMER_ALREADY_EXISTS", // customer already exists
+    
 }

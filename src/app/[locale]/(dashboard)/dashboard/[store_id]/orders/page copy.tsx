@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import { useOrders } from "@/hooks/useOrder";
 import { OrdersTable } from "@/app/[locale]/(dashboard)/_components/orders-table";
 import { Pagination } from "@/components/ui/pagination";
-import { Icons } from "@/lib/icons";
+import { Icons } from "@/components/common/icons";
 
 const StorePage = () => {
   const params = useParams();
