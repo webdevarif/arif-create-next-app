@@ -2,6 +2,8 @@ import { Store, StoreData, StoreResult, District, DistrictSearchResponse, Distri
 import { v4 as uuidv4 } from 'uuid';
 import { db } from "@/lib/db";
 import RESPONSE_CODE from "@/lib/response-code";
+import { NextRequest } from "next/server";
+import { getProtocol } from "@/lib/utils";
 
 /**
  * Store Class - OOP Style
@@ -91,22 +93,58 @@ export class StoreService {
         }
     }
 
+    static async storeExistsById(storeId: number): Promise<StoreData | null> {
+        try {
+            const store = await db.stores.findFirst({
+                where: {
+                    id: storeId,
+                }
+            });
+            return store ? StoreService.fromDatabase(store).toPublicFormat() : null;
+        } catch (error) {
+            console.error("[STORE_SERVICE] Error checking store by ID:", error);
+            return null;
+        }
+    }
+
     static async storeExistsByIdAndApiKey(storeId: number, apiKey: string): Promise<StoreData | null> {
         const store = await db.stores.findFirst({
             where: {
               id: storeId,
               api_key: apiKey,
-              is_active: true
+            //   is_verified: true
             }
         });
         return store ? StoreService.fromDatabase(store).toPublicFormat() : null;
     }
 
-    static async storeExistsByIdUrlAndApiKey(storeId: number, url: string, apiKey: string): Promise<StoreData | null> {
+    static async storeExistsByApiKey(apiKey: string): Promise<StoreData | null> {
+        const store = await db.stores.findFirst({
+            where: {
+                api_key: apiKey,
+                // is_verified: true
+            }
+        });
+        return store ? StoreService.fromDatabase(store).toPublicFormat() : null;
+    }
+
+    static async storeExistsByIdAndUrlAndApiKey(storeId: number, url: string, apiKey: string): Promise<StoreData | null> {
         const domain = StoreService.extractDomain(url);
         const store = await db.stores.findFirst({
             where: {
                 id: storeId,
+                url: domain,
+                api_key: apiKey,
+                // is_verified: true
+            }
+        });
+        return store ? StoreService.fromDatabase(store).toPublicFormat() : null;
+    }
+
+    static async storeExistsByUrlAndApiKey(url: string, apiKey: string): Promise<StoreData | null> {
+        const domain = StoreService.extractDomain(url);
+        const store = await db.stores.findFirst({
+            where: {
                 url: domain,
                 api_key: apiKey,
                 is_active: true
@@ -119,7 +157,8 @@ export class StoreService {
     static async createStore(data: Omit<StoreData, 'owner_id' | 'api_key'>, ownerId: number): Promise<StoreResult> {
         try {
             // Check if a store with the same domain already exists
-            const existingStore = await StoreService.storeExistsByDomain(data.url);
+            const domain = StoreService.extractDomain(data.url);
+            const existingStore = await StoreService.storeExistsByDomain(domain);
 
             if (existingStore) {
                 return {
@@ -129,25 +168,60 @@ export class StoreService {
                 };
             }
 
-            const newStore = await db.stores.create({
-                data: {
-                    name: data.name,
-                    url: data.url,
-                    owner_id: ownerId,
-                    api_key: StoreService.generateApiKey(),
-                    is_active: true,
-                    is_verified: false,
-                }
-            });
+            const generatedApiKey = StoreService.generateApiKey();
 
-            return {
-                success: true,
-                code: RESPONSE_CODE.STORE_CREATION_SUCCESS,
-                message: "Store created successfully!",
-                store: newStore,
-            };
+            if (generatedApiKey) {
+                const newStore = await db.stores.create({
+                    data: {
+                        name: data.name,
+                        url: domain,
+                        owner_id: ownerId,
+                        api_key: StoreService.generateApiKey(),
+                        is_active: false,
+                        is_verified: true,
+                    }
+                });
+                return {
+                    success: true,
+                    code: RESPONSE_CODE.STORE_CREATION_SUCCESS,
+                    message: "Store created successfully!",
+                    store: newStore,
+                };
+            } else {
+                return {
+                    success: false,
+                    code: RESPONSE_CODE.STORE_API_KEY_GENERATION_FAILED,
+                    error: "Failed to generate API key.",
+                };
+            }
         } catch (error) {
             console.error("[STORE_SERVICE] Error creating store:", error);
+            
+            // Check for foreign key constraint error (owner_id doesn't exist)
+            if (
+                typeof error === 'object' && error !== null &&
+                'code' in error && (error as any).code === 'P2003' &&
+                'meta' in error && (error as any).meta?.field_name === 'owner_id'
+            ) {
+                return {
+                    success: false,
+                    code: RESPONSE_CODE.STORE_CREATION_FAILED,
+                    error: "The specified owner does not exist. Please provide a valid user ID.",
+                };
+            }
+            
+            // Check for table doesn't exist error
+            if (
+                typeof error === 'object' && error !== null &&
+                'code' in error && (error as any).code === 'P2021'
+            ) {
+                return {
+                    success: false,
+                    code: RESPONSE_CODE.STORE_CREATION_FAILED,
+                    error: "Store system is not initialized. Please contact support.",
+                };
+            }
+            
             return {
                 success: false,
                 code: RESPONSE_CODE.STORE_CREATION_FAILED,
@@ -353,9 +427,10 @@ export class StoreService {
     /**
      * Fetches districts from a connected WordPress store.
      * @param store The store object, containing the URL and API key.
+     * @param request The incoming NextRequest to determine the protocol.
      * @returns A promise that resolves to a DistrictResult.
      */
-    static async getDistricts(store: Store): Promise<DistrictResult> {
+    static async getDistricts(store: Store, request: NextRequest): Promise<DistrictResult> {
         if (!store.url || !store.api_key) {
             return {
                 success: false,
@@ -365,14 +440,15 @@ export class StoreService {
         }
 
         try {
-            const searchUrl = new URL('/wp-json/fast-courier/v1/districts', store.url);
-            
-            const response = await fetch(searchUrl.toString(), {
+            const protocol = getProtocol(request as unknown as Request);
+            const searchUrl = `${protocol}://${store.url}/wp-json/fast-courier/v1/districts`;
+            console.log(`[StoreService] Fetching districts from: ${searchUrl}`);
+
+            const response = await fetch(searchUrl, {
                 headers: {
-                    'X-API-Key': store.api_key,
+                    'x-api-key': store.api_key,
                     'Content-Type': 'application/json',
                 },
-                // Add a timeout to prevent long waits for unresponsive sites
                 signal: AbortSignal.timeout(20000), // 20 seconds
             });
 
@@ -389,16 +465,15 @@ export class StoreService {
 
             const result: DistrictSearchResponse | { success: false, message: string } = await response.json();
 
-            if (result.success) {
+            if (result.success && result.data.districts) {
                 return {
                     success: true,
                     code: RESPONSE_CODE.DISTRICT_FETCHED,
-                    districts: result.data.districts,
+                    districts: result.data.districts.map(d => ({ label: d.name, value: d.id.toString() })),
                     total: result.data.districts.length,
                 };
             } else {
-                // This case handles { success: false, message: "..." } from the plugin's API response
-                const errorMessage = result.message || 'The store returned an unspecified error.';
+                const errorMessage = (result as { message: string }).message || 'The store returned an unspecified error.';
                 return {
                     success: false,
                     code: RESPONSE_CODE.DISTRICT_FETCH_FAILED,
@@ -408,7 +483,7 @@ export class StoreService {
         } catch (error) {
             console.error(`[StoreService] Network or other error when fetching districts for ${store.url}:`, error);
             if (error instanceof Error) {
-                if (error.name === 'AbortError') {
+                if (error.name === 'AbortError' || error.name === 'TimeoutError') {
                     return { 
                         success: false, 
                         code: RESPONSE_CODE.DISTRICT_FETCH_FAILED, 

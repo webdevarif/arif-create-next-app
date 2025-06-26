@@ -6,14 +6,49 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { IconCircleCheckFilled, IconLoader, IconSearch, IconExternalLink, IconKey, IconCalendar, IconCopy } from '@tabler/icons-react';
+import { IconCircleCheckFilled, IconLoader, IconSearch, IconExternalLink, IconKey, IconCalendar, IconCopy, IconWifi, IconWifiOff, IconAlertTriangle, IconHelpCircle } from '@tabler/icons-react';
 import { toast } from 'sonner';
 import { Store } from '@/types/storeTypes'
-import React from 'react'
+import React, { useState, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation';
+import { useStoreConnection } from '@/hooks/useStore';
 
 const StoreTable = ({ stores }: { stores: Store[] | null }) => { 
   const router = useRouter(); 
+  const { checkStoreConnection } = useStoreConnection();
+  const [connectionStatuses, setConnectionStatuses] = useState<Record<number, 'connected' | 'disconnected' | 'error' | 'checking' | 'unknown'>>({});
+
+  const checkStatus = useCallback(async (storeId: number, silent = false) => {
+    if (!silent) console.log(`[StoreTable] Manual connection check for store ID: ${storeId}`);
+    setConnectionStatuses(prev => ({ ...prev, [storeId]: 'checking' }));
+    try {
+      const result = await checkStoreConnection({ storeId });
+      if (!silent || !result?.connected) console.log(`[StoreTable] API result for store ID ${storeId}:`, result);
+      
+      if (result?.connected) {
+        setConnectionStatuses(prev => ({ ...prev, [storeId]: 'connected' }));
+        if (!silent) toast.success(`Store #${storeId} is connected.`);
+      } else {
+        setConnectionStatuses(prev => ({ ...prev, [storeId]: 'disconnected' }));
+        if (!silent) toast.error(`Store #${storeId} is not connected: ${result?.error || 'Unknown'}`);
+      }
+    } catch (e: any) {
+      console.error(`[StoreTable] Error in checkStatus for store ID ${storeId}:`, e);
+      setConnectionStatuses(prev => ({ ...prev, [storeId]: 'error' }));
+      if (!silent) toast.error(`Failed to check connection for store #${storeId}: ${e.message}`);
+    }
+  }, [checkStoreConnection]);
+
+  useEffect(() => {
+    console.log('[StoreTable] useEffect triggered. Stores available:', !!stores);
+    if (stores) {
+      console.log(`[StoreTable] Found ${stores.length} stores to check.`);
+      for (const store of stores) {
+        checkStatus(store.id, true); // silent check on load
+      }
+    }
+  }, [stores, checkStatus]);
+
   // Function to copy API key to clipboard
 
   const copyToClipboard = async (text: string) => {
@@ -83,26 +118,32 @@ const StoreTable = ({ stores }: { stores: Store[] | null }) => {
     {
       accessorKey: "is_verified",
       header: "Status",
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-muted-foreground px-1.5">
-            {row.original.is_verified ? (
-              <>
-                <IconCircleCheckFilled className="fill-green-500 dark:fill-green-400 h-3 w-3 mr-1" />
-                Verified
-              </>
-            ) : (
-              <>
-                <IconLoader className="h-3 w-3 mr-1 animate-spin" />
-                Pending
-              </>
-            )}
-          </Badge>
-          <Badge variant={row.original.is_active ? "primary" : "destructive"}>
-            {row.original.is_active ? "Connected" : "Disconnected"}
-          </Badge>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const storeId = row.original.id;
+        const status = connectionStatuses[storeId] || 'unknown';
+        return (
+          <div className="flex items-center gap-2 flex-wrap">
+            <Badge variant="outline" className="text-muted-foreground px-1.5">
+              {row.original.is_verified ? (
+                <>
+                  <IconCircleCheckFilled className="fill-green-500 dark:fill-green-400 h-3 w-3 mr-1" />
+                  Verified
+                </>
+              ) : (
+                <>
+                  <IconLoader className="h-3 w-3 mr-1 animate-spin" />
+                  Pending
+                </>
+              )}
+            </Badge>
+            {status === 'checking' && <Badge variant="outline" className="font-normal"><IconLoader className="h-3 w-3 mr-1 animate-spin" />Checking</Badge>}
+            {status === 'connected' && <Badge variant="primary" className="font-normal"><IconWifi className="h-3 w-3 mr-1" />Connected</Badge>}
+            {status === 'disconnected' && <Badge variant="destructive" className="font-normal"><IconWifiOff className="h-3 w-3 mr-1" />Disconnected</Badge>}
+            {status === 'error' && <Badge variant="destructive" className="font-normal"><IconAlertTriangle className="h-3 w-3 mr-1" />Error</Badge>}
+            {status === 'unknown' && <Badge variant="secondary" className="font-normal"><IconHelpCircle className="h-3 w-3 mr-1" />Unknown</Badge>}
+          </div>
+        )
+      },
     },
     {
       accessorKey: "created_at",
@@ -121,8 +162,15 @@ const StoreTable = ({ stores }: { stores: Store[] | null }) => {
   };
 
   const handleRowClick = (row: Store) => {
-    console.log('Row clicked:', row);
-    router.push(`/dashboard/${row.id}`);
+    const status = connectionStatuses[row.id];
+    if (status === 'connected') {
+      console.log('Row clicked:', row);
+      router.push(`/dashboard/${row.id}`);
+    } else if (status === 'checking') {
+      toast.info('Connection status is currently being checked.');
+    } else {
+      toast.info('Store is not connected. Please run a connection check first.');
+    }
   };
 
   // Custom header content
@@ -180,8 +228,8 @@ const StoreTable = ({ stores }: { stores: Store[] | null }) => {
         <TabsTrigger value="all">All ({allCount})</TabsTrigger>
         <TabsTrigger value="verified">Verified ({verifiedCount})</TabsTrigger>
         <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
-        <TabsTrigger value="active">Active ({activeCount})</TabsTrigger>
-        <TabsTrigger value="inactive">Inactive ({inactiveCount})</TabsTrigger>
+        <TabsTrigger value="active">Active</TabsTrigger>
+        <TabsTrigger value="inactive">Inactive</TabsTrigger>
       </TabsList>
       <TabsContent value="all" className="mt-4">
         <DataTable 
@@ -215,6 +263,10 @@ const StoreTable = ({ stores }: { stores: Store[] | null }) => {
                 onClick: (row) => {
                   router.push(`/dashboard/${row.id}`);
                 },
+              },
+              {
+                label: "Check Connection",
+                onClick: (row) => checkStatus(row.id),
               },
               {
                 label: "Regenerate API Key",
@@ -275,6 +327,10 @@ const StoreTable = ({ stores }: { stores: Store[] | null }) => {
                 onClick: (row) => {
                   router.push(`/dashboard/${row.id}`);
                 },
+              },
+              {
+                label: "Check Connection",
+                onClick: (row) => checkStatus(row.id),
               },
               {
                 label: "Regenerate API Key",
@@ -347,6 +403,10 @@ const StoreTable = ({ stores }: { stores: Store[] | null }) => {
                 },
               },
               {
+                label: "Check Connection",
+                onClick: (row) => checkStatus(row.id),
+              },
+              {
                 label: "Delete",
                 onClick: (row) => {
                   toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
@@ -365,7 +425,7 @@ const StoreTable = ({ stores }: { stores: Store[] | null }) => {
       </TabsContent>
       <TabsContent value="active" className="mt-4">
         <DataTable 
-          data={stores?.filter(store => store.is_active) || []}
+          data={stores?.filter(store => connectionStatuses[store.id] === 'connected') || []}
           columns={columns}
           headerConfig={{
             leftContent: leftContent,
@@ -407,6 +467,10 @@ const StoreTable = ({ stores }: { stores: Store[] | null }) => {
                 },
               },
               {
+                label: "Check Connection",
+                onClick: (row) => checkStatus(row.id),
+              },
+              {
                 label: "Delete",
                 onClick: (row) => {
                   toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
@@ -425,7 +489,7 @@ const StoreTable = ({ stores }: { stores: Store[] | null }) => {
       </TabsContent>
       <TabsContent value="inactive" className="mt-4">
         <DataTable 
-          data={stores?.filter(store => !store.is_active) || []}
+          data={stores?.filter(store => connectionStatuses[store.id] !== 'connected') || []}
           columns={columns}
           headerConfig={{
             leftContent: leftContent,
@@ -465,6 +529,10 @@ const StoreTable = ({ stores }: { stores: Store[] | null }) => {
                 onClick: (row) => {
                   router.push(`/dashboard/${row.id}`);
                 },
+              },
+              {
+                label: "Check Connection",
+                onClick: (row) => checkStatus(row.id),
               },
               {
                 label: "Delete",
