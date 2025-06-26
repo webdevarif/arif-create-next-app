@@ -2,6 +2,17 @@ import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import { Store, StoreResult, District, DistrictResult } from '@/types/storeTypes';
 
+export interface StoreConnectionStatus {
+  success: boolean;
+  code: string;
+  connected: boolean;
+  store_id: string;
+  store_url: string;
+  timestamp: string;
+  error?: string;
+  details?: string;
+}
+
 // SWR keys for different store operations
 const STORE_KEYS = {
   all: '/api/stores',
@@ -10,6 +21,7 @@ const STORE_KEYS = {
   update: (id: number) => `/api/stores/${id}`,
   delete: (id: number) => `/api/stores/${id}`,
   regenerateKey: (id: number) => `/api/stores/${id}/regenerate-key`,
+  checkConnection: '/api/stores/check-connection',
 } as const;
 
 // Fetcher function for useSWR
@@ -23,6 +35,17 @@ const fetcher = async (url: string) => {
 };
 
 // --- Mutation Fetchers ---
+
+// Fetcher for checking store connection
+async function checkConnection(url: string, { arg }: { arg: { storeId: number } }) {
+  const response = await fetch(`/api/stores/${arg.storeId}/check-connection`);
+  
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({ error: 'Failed to check connection status.' }));
+    throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+  }
+  return response.json();
+}
 
 // Fetcher for creating a store
 async function addStore(url: string, { arg }: { arg: { url: string; name?: string } }) {
@@ -120,6 +143,31 @@ export const useStoreById = (storeId: number | null) => {
     storeError,
     isLoadingStore,
     mutateStore,
+  };
+};
+
+/**
+ * Hook for checking a store's connection status on demand.
+ */
+export const useStoreConnection = () => {
+  const { 
+    trigger: checkStoreConnection, 
+    data: connectionStatus, 
+    isMutating: isCheckingConnection, 
+    error: connectionError,
+    reset: resetCheckConnection,
+  } = useSWRMutation<StoreConnectionStatus, any, string, { storeId: number }>(
+    STORE_KEYS.checkConnection,
+    checkConnection,
+    { throwOnError: false }
+  );
+
+  return {
+    checkStoreConnection,
+    connectionStatus,
+    isCheckingConnection,
+    connectionError,
+    resetCheckConnection,
   };
 };
 

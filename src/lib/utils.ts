@@ -58,6 +58,11 @@ export const hexToHSL = (hex: string): string => {
   return `${h} ${s}% ${l}%`;
 };
 
+export function getProtocol(req: Request) {
+  const forwardedProto = req.headers.get("x-forwarded-proto");
+  return forwardedProto ? forwardedProto : "http"; // fallback for local development
+}
+
 // export const getStoreById = async (storeId: string) => {
 //   try {
 //     const response = await fetch(`/api/stores/${storeId}`)

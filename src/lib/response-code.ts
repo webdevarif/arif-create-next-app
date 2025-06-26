@@ -28,12 +28,15 @@ export default {
     STORE_NOT_FOUND: "STORE_NOT_FOUND", // store not found
     STORE_CONNECTION_FAILED: "STORE_CONNECTION_FAILED", // failed to connect to store
     STORE_CONNECTION_SUCCESS: "STORE_CONNECTION_SUCCESS", // store connected successfully
+    STORE_API_KEY_MISMATCH: "STORE_API_KEY_MISMATCH", // store api key mismatch
     STORE_DOMAIN_ALREADY_EXISTS: "STORE_DOMAIN_ALREADY_EXISTS", // store domain already exists
     STORE_UPDATE_SUCCESS: "STORE_UPDATE_SUCCESS", // store updated successfully
     STORE_UPDATE_FAILED: "STORE_UPDATE_FAILED", // failed to update store
     STORE_DELETION_SUCCESS: "STORE_DELETION_SUCCESS", // store deleted successfully
     STORE_DELETION_FAILED: "STORE_DELETION_FAILED", // failed to delete store
     STORE_URL_OR_API_KEY_MISSING: "STORE_URL_OR_API_KEY_MISSING", // store url or api key missing
+    STORE_INVALID_URL_OR_API_KEY: "STORE_INVALID_URL_OR_API_KEY", // store url or api key invalid
+    STORE_NOT_VERIFIED: "STORE_NOT_VERIFIED", // store is not verified
     
     STORE_API_KEY_REGENERATION_SUCCESS: "STORE_API_KEY_REGENERATION_SUCCESS", // api key regenerated successfully
     STORE_API_KEY_REGENERATION_FAILED: "STORE_API_KEY_REGENERATION_FAILED", // failed to regenerate api key

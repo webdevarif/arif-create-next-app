@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { IconAlertCircle } from '@tabler/icons-react';
 import { Store } from '@/types/storeTypes';
 import { Textarea } from '@/components/ui/textarea';
+import { StateSelect } from '../orderForms/select-district';
 
 const AddCustomerForm = ({ store }: { store: Store | null }) => {
     const [isPending, startTransition] = useTransition();
@@ -190,13 +191,20 @@ const AddCustomerForm = ({ store }: { store: Store | null }) => {
                         render={({ field }) => (
                             <FormItem className='w-full'>
                                 <FormControl>
-                                    <Input 
+                                    {/* <Input 
                                         {...field}
                                         disabled={isPending}
                                         type='text'
                                         placeholder='Billing State'
                                         className='w-full text-black bg-white'
-                                    />
+                                    /> */}
+                                    <StateSelect
+                                        store={store ? { id: store.id.toString(), url: store.url, api_key: store.api_key } : null}
+                                        onSelect={state => {
+                                            form.setValue(`billing_state`, state ? state.label : "")
+                                        }}
+                                        value={field.value ? { label: field.value, value: field.value } : null}
+                                  />
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>

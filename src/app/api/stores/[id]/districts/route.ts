@@ -17,7 +17,6 @@ export async function GET(
         }
 
         const storeId = parseInt(params.id);
-        const ownerId = parseInt(session.user.id, 10);
         if (isNaN(storeId)) {
             return NextResponse.json(
                 { error: 'Invalid store ID' },
@@ -26,7 +25,7 @@ export async function GET(
         }
 
         // Get the store from database
-        const store = await StoreService.getStoreById(storeId, ownerId);
+        const store = await StoreService.getStoreById(storeId);
 
         if (!store) {
             return NextResponse.json(
@@ -36,7 +35,7 @@ export async function GET(
         }
 
         // Fetch districts from the store's API
-        const result = await StoreService.getDistricts(store);
+        const result = await StoreService.getDistricts(store, request);
 
         if (!result.success) {
             return NextResponse.json(
