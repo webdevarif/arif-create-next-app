@@ -22,7 +22,7 @@ export async function GET(
             return NextResponse.json({ error: "Invalid store ID." }, { status: 400 });
         }
 
-        const store = await StoreService.getStoreById(storeId, ownerId);
+        const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
         
         if (!store) {
             return NextResponse.json({ error: "Store not found." }, { status: 404 });

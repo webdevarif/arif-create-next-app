@@ -3,13 +3,13 @@ import CreatableSelect from 'react-select/creatable'
 import { Label } from '@/components/ui/label'
 import { useDistricts } from '@/hooks/useStore'
 
-interface StateSelectProps {
+interface DistrictSelectProps {
   store: { id: string; url: string; api_key: string } | null
   onSelect: (district: any) => void
   value?: any
 }
 
-export function StateSelect({ store, onSelect, value }: StateSelectProps) {
+export function DistrictSelect({ store, onSelect, value }: DistrictSelectProps) {
   const [selectedOption, setSelectedOption] = useState<any>(null)
   
   // Use our new hook with store ID as number
@@ -48,8 +48,8 @@ export function StateSelect({ store, onSelect, value }: StateSelectProps) {
   }
 
   return (
-    <div className="space-y-2">
-      <Label htmlFor="district" className="text-sm font-semibold">District</Label>
+    <div className="space-y-2 text-black">
+      <Label htmlFor="district" className="text-sm font-semibold text-white">District</Label>
       <CreatableSelect
         inputId="district"
         options={districts}

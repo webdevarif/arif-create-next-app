@@ -9,10 +9,16 @@ import AddCustomerForm from '@/app/[locale]/_components/forms/customerForms/add-
 interface HeadingProps {
   className?: string;
   store: Store | null;
+  onCustomerAdded?: () => void;
 }
 
-const Heading = ({ className, store }: HeadingProps) => {
+const Heading = ({ className, store, onCustomerAdded }: HeadingProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  
+  const handleCustomerAdded = () => {
+    setIsOpen(false); // Close the form
+    onCustomerAdded?.(); // Trigger table refresh
+  };
   
   return (
     <div className={cn(`space-y-6`, className)}>
@@ -29,7 +35,7 @@ const Heading = ({ className, store }: HeadingProps) => {
               <span>Add Customer</span>
           </Button>
         </div>
-        {isOpen && <AddCustomerForm store={store || null} />}
+        {isOpen && <AddCustomerForm store={store || null} onSuccess={handleCustomerAdded} />}
     </div>
   )
 }

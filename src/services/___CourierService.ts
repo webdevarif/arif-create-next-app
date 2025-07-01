@@ -2,7 +2,7 @@
 
 import { db } from "@/lib/db";
 import { Store } from '@/types/storeTypes';
-import { ApiCustomer, CustomerResult, CustomerSearchResponse } from '@/types/customerTypes';
+import { CustomerResult } from '@/types/customerTypes';
 import { customers as DbCustomer } from "@prisma/client";
 import { CustomerCourierHistory } from "@/types/courierTypes";
 import { SteadfastOrderRequest, SteadfastBulkOrderRequest, SteadfastOrderResponse, SteadfastBulkOrderResponse, SteadfastTrackingResponse } from '@/types/courierTypes';
@@ -42,6 +42,28 @@ export class CourierService {
 
     static create(data: CustomerCourierHistory): CourierService {
         return new CourierService(data);
+    }
+
+    // GET CUSTOMER COURIER DATA BY CUSTOMER ID AND STORE ID
+    static async getCourierDataByCustomerIdAndStoreId(customerId: number, storeId: number): Promise<any> {
+        try {
+            const customer = await db.customers.findUnique({
+                where: { id: customerId, store_id: storeId },
+                select: {
+                    courier_data: true
+                }
+            });
+            
+            if (!customer?.courier_data) {
+                return null;
+            }
+            
+            // Parse the JSON string back to an object
+            return JSON.parse(customer.courier_data);
+        } catch (error) {
+            console.error('[COURIER_SERVICE] Error parsing courier data:', error);
+            return null;
+        }
     }
 
     /**

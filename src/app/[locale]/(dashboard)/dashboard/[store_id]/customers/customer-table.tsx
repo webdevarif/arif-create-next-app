@@ -6,430 +6,412 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { IconCircleCheckFilled, IconLoader, IconSearch, IconExternalLink, IconKey, IconCalendar } from '@tabler/icons-react';
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
+import { Icons } from '@/components/common/icons';
 import { toast } from 'sonner';
-import { Store } from '@/types/storeTypes'
-import React from 'react'
-import { useRouter } from 'next/navigation';
+import { CustomerData } from '@/types/customerTypes'
+import React, { useEffect, useState } from 'react'
+import { useCustomers, useCustomer  } from '@/hooks/useCustomer';
+import { useRouter, useSearchParams } from 'next/navigation';
+import CourierRiskBadge from '@/app/[locale]/_components/common/CourierRiskBadge';
+import { Portal } from '@radix-ui/react-portal';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { IconEye } from '@tabler/icons-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-const CustomersTable = ({ customers }: { customers: any[] | null }) => { 
-  const router = useRouter(); 
-  // Function to copy API key to clipboard
+interface CustomersTableProps {
+  storeId: number;
+  onCustomerAdded?: boolean;
+}
 
+const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => { 
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Initialize state from URL or defaults
+  const initialPage = Number(searchParams.get('page')) || 1;
+  const [currentPage, setCurrentPage] = useState(initialPage);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [sortOption, setSortOption] = useState('date_desc');
+
+  // Use the SWR hook for client-side data fetching with pagination
+  const { 
+    customers, 
+    pagination,
+    filters,
+    total_customers,
+    isLoading, 
+    error, 
+    searchQuery, 
+    setSearchQuery,
+    currentPage: hookCurrentPage,
+    setCurrentPage: setHookCurrentPage,
+    itemsPerPage: hookItemsPerPage,
+    setItemsPerPage: setHookItemsPerPage,
+    sortOption: hookSortOption,
+    setSortOption: setHookSortOption,
+    mutate,
+    mutateAll
+  } = useCustomers(storeId, '', true, currentPage, itemsPerPage, sortOption); // Pass current state values
+
+  // Use the customer mutations
+  const { deleteCustomer, isDeleting, bulkDeleteCustomers } = useCustomer(storeId);
+
+  // Refresh data when a customer is added
+  useEffect(() => {
+    // console.log('[CustomersTable] onCustomerAdded changed:', onCustomerAdded);
+    if (onCustomerAdded) {
+      // console.log('[CustomersTable] Calling mutateAll to refresh data');
+      mutateAll();
+    }
+  }, [onCustomerAdded, mutateAll]);
+
+  // Local state for search input
+  const [searchInput, setSearchInput] = useState('');
+
+  // Debounce the search input
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setSearchQuery(searchInput);
+    }, 300); // 300ms debounce
+
+    return () => clearTimeout(handler);
+  }, [searchInput, setSearchQuery]);
+
+  // When changing page size, reset to first page and update URL
+  const handlePageSizeChange = (size: number) => {
+    console.log('[CustomersTable] handlePageSizeChange called with size:', size);
+    setHookItemsPerPage(size);
+    setHookCurrentPage(1);
+    router.replace(`?page=1`);
+  };
+
+  // On page change, update state and URL, but prevent navigation to non-existent pages
+  const handlePageChange = (page: number) => {
+    console.log('[CustomersTable] handlePageChange called with page:', page);
+    if (page < 1 || (pagination.total_pages && page > pagination.total_pages)) {
+      console.log('[CustomersTable] Page change blocked - invalid page');
+      return;
+    }
+    setHookCurrentPage(page);
+    router.replace(`?page=${page}`);
+  };
+
+  // On mount, sync state with URL
+  useEffect(() => {
+    const pageFromUrl = Number(searchParams.get('page')) || 1;
+    if (pageFromUrl !== hookCurrentPage) {
+      setHookCurrentPage(pageFromUrl);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  // Handle redirect from API
+  useEffect(() => {
+    if (pagination.current_page && pagination.current_page !== hookCurrentPage) {
+      console.log('[CustomersTable] Updating current page from', hookCurrentPage, 'to', pagination.current_page);
+      setHookCurrentPage(pagination.current_page);
+      // Update URL to reflect the redirected page
+      router.replace(`?page=${pagination.current_page}`);
+    }
+  }, [pagination.current_page, hookCurrentPage, setHookCurrentPage, router]);
+
+  // Function to copy phone to clipboard
   const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success('API key copied to clipboard');
+      // CLIPBOARD_COPY_SUCCESS
+      toast.success('Phone number copied to clipboard');
     } catch (err) {
-      toast.error('Failed to copy API key');
+      // CLIPBOARD_COPY_FAILED
+      toast.error('Failed to copy phone number');
     }
   };
 
-  // Define columns for the stores table inside the component
-  const columns: ColumnDef<Store>[] = [
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerData | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [bulkAction, setBulkAction] = useState('');
+  const [selectedRows, setSelectedRows] = useState<CustomerData[]>([]);
+
+  const handleBulkApply = async () => {
+    if (!bulkAction || selectedRows.length === 0) return;
+    if (bulkAction === 'delete') {
+      try {
+        const ids = selectedRows.map(row => row.id).filter((id): id is number => id !== undefined);
+        const result = await bulkDeleteCustomers(ids);
+        if (result.success) {
+          toast.success(`Deleted ${result.deletedCount} customers successfully.`);
+          setBulkAction('');
+          mutateAll();
+        } else {
+          toast.error(result.error || 'Bulk delete failed.');
+        }
+      } catch (error) {
+        toast.error('Bulk delete failed.');
+      }
+    } else if (bulkAction === 'export') {
+      toast.info(`Exporting ${selectedRows.length} customers (not implemented)`);
+      // Implement actual export logic here if needed
+    } else {
+      toast.info(`Bulk action '${bulkAction}' on ${selectedRows.length} customers (not implemented)`);
+    }
+  };
+
+  // Define columns for the customers table
+  const columns: ColumnDef<CustomerData>[] = [
     {
-      accessorKey: "id",
-      header: "ID",
-      cell: ({ row }) => (
-        <Badge variant="outline" className="text-muted-foreground px-1.5">
-          #{row.original.id}
-        </Badge>
-      ),
-    },
-    {
-      accessorKey: "name",
+      accessorKey: "first_name",
       header: "Customer Name",
       cell: ({ row }) => {
+        const customer = row.original;
+        const fullName = `${customer.first_name} ${customer.last_name || ''}`.trim();
         return (
           <div className="flex flex-col gap-1">
-            <Button variant="link" className="text-foreground w-fit px-0 text-left h-auto p-0">
-              {row.original.name || 'Unnamed Store'}
-            </Button>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <IconExternalLink className="h-3 w-3" />
-              <span className="truncate max-w-40">{row.original.url}</span>
+            <div className="flex items-center justify-between w-full">
+              <div>
+                <Button variant="link" className="text-foreground w-fit px-0 text-left h-auto p-0">
+                  {fullName || 'Unnamed Customer'}
+                </Button>
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Icons.mail className="h-3 w-3" />
+                  <span className="truncate max-w-40">{customer.email || 'No email'}</span>
+                </div>
+              </div>
+              <button
+                className="p-2"
+                onClick={() => { setSelectedCustomer(row.original); setModalOpen(true); }}
+                aria-label="View details"
+              >
+                <IconEye className="w-5 h-5 text-gray-500" />
+              </button>
+            </div>
+            {/* On mobile, show phone & risk badge below customer info */}
+            <div className="block lg:hidden mt-1">
+              <div className="flex items-center gap-2">
+                <Icons.phone className="h-4 w-4 text-muted-foreground" />
+                <div className="flex flex-col gap-1">
+                  <CourierRiskBadge customer={row.original} copyToClipboard={copyToClipboard} />
+                </div>
+              </div>
             </div>
           </div>
         )
       },
       enableHiding: false,
+      meta: { className: "" }, // always visible
     },
     {
-      accessorKey: "api_key",
-      header: "API Key",
+      accessorKey: "phone",
+      header: "Phone & Risk",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <IconKey className="h-4 w-4 text-muted-foreground" />
-          {row.original.api_key ? (
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-muted-foreground rounded-full px-3 font-mono text-xs h-auto py-1 hover:bg-muted/50 cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation();
-                copyToClipboard(row.original.api_key!);
-              }}
-            >
-              {row.original.api_key.slice(0, 8)}...
-            </Button>
-          ) : (
-            <Badge variant="outline" className="text-muted-foreground px-1.5 font-mono text-xs">
-              Not generated
+          <Icons.phone className="h-4 w-4 text-muted-foreground" />
+          <div className="flex flex-col gap-1">
+            <CourierRiskBadge customer={row.original} copyToClipboard={copyToClipboard} />
+          </div>
+        </div>
+      ),
+      meta: { className: "hidden lg:table-cell" }, // show on lg and up only
+    },
+    {
+      accessorKey: "order_count",
+      header: "Orders",
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2">
+          <Badge variant="outline" className="text-muted-foreground px-1.5">
+            {row.original.order_count || 0} orders
+          </Badge>
+          {row.original.total_spent && (
+            <Badge variant="secondary" className="px-1.5">
+              ৳{parseFloat(row.original.total_spent).toFixed(2)}
             </Badge>
           )}
         </div>
       ),
+      meta: { className: "hidden lg:table-cell" }, // only show on lg and up
     },
     {
-      accessorKey: "is_verified",
-      header: "Status",
+      accessorKey: "billing_address",
+      header: "Address",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-muted-foreground px-1.5">
-            {row.original.is_verified ? (
-              <>
-                <IconCircleCheckFilled className="fill-green-500 dark:fill-green-400 h-3 w-3 mr-1" />
-                Verified
-              </>
-            ) : (
-              <>
-                <IconLoader className="h-3 w-3 mr-1 animate-spin" />
-                Pending
-              </>
-            )}
-          </Badge>
-          <Badge variant={row.original.is_active ? "primary" : "destructive"}>
-            {row.original.is_active ? "Connected" : "Disconnected"}
-          </Badge>
+          <Icons.mapPin className="h-4 w-4 text-muted-foreground" />
+          <div className="flex flex-col gap-1">
+            <span className="text-sm truncate max-w-40">{row.original.billing_address || 'No address'}</span>
+            <span className="text-xs text-muted-foreground">{row.original.billing_state || 'No state'}</span>
+          </div>
         </div>
       ),
+      meta: { className: "hidden lg:table-cell" }, // show on lg and up only
     },
     {
-      accessorKey: "created_at",
+      accessorKey: "date_created",
       header: "Created",
       cell: ({ row }) => (
         <div className="flex items-center gap-1 text-sm text-muted-foreground">
-          <IconCalendar className="h-3 w-3" />
-          {row.original.created_at ? new Date(row.original.created_at).toLocaleDateString() : 'N/A'}
+          <Icons.calendar className="h-3 w-3" />
+          {row.original.date_created ? new Date(row.original.date_created).toLocaleDateString() : 'N/A'}
         </div>
       ),
+      meta: { className: "hidden lg:table-cell" }, // show on lg and up only
     },
   ];
 
-  const handleRowSelectionChange = (selectedRows: Store[]) => {
-    console.log('Selected rows:', selectedRows);
-  };
-
-  const handleRowClick = (row: Store) => {
+  const handleRowClick = (row: CustomerData) => {
     console.log('Row clicked:', row);
-    router.push(`/dashboard/${row.id}`);
+    // You can navigate to customer details page if needed
+    // router.push(`/customers/${row.id}`);
   };
 
   // Custom header content
   const leftContent = (
     <div className="flex items-center gap-2 flex-wrap">
-      <Select>
-        <SelectTrigger className="w-auto">
+      <Select value={bulkAction} onValueChange={setBulkAction}>
+        <SelectTrigger className="w-32">
           <SelectValue placeholder="Bulk actions" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="delete">Delete selected</SelectItem>
-          <SelectItem value="activate">Activate selected</SelectItem>
-          <SelectItem value="deactivate">Deactivate selected</SelectItem>
+          <SelectItem value="delete">Delete</SelectItem>
+          <SelectItem value="export">Export</SelectItem>
+          {/* Add more actions as needed */}
         </SelectContent>
       </Select>
-      <Button variant="outline">Apply</Button>
-      <Select>
+      <Button onClick={handleBulkApply} disabled={!bulkAction || selectedRows.length === 0}>
+        Apply
+      </Button>
+      {/* Sort dropdown should always be here */}
+      <Select value={sortOption} onValueChange={setSortOption}>
         <SelectTrigger className="w-auto">
-          <SelectValue placeholder="All status" />
+          <SelectValue placeholder="Sort by" />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="all">All stores</SelectItem>
-          <SelectItem value="verified">Verified only</SelectItem>
-          <SelectItem value="pending">Pending verification</SelectItem>
-          <SelectItem value="active">Active only</SelectItem>
-          <SelectItem value="inactive">Inactive only</SelectItem>
+          <SelectItem value="date_desc">Default (Newest first)</SelectItem>
+          <SelectItem value="name_asc">Name A-Z</SelectItem>
+          <SelectItem value="name_desc">Name Z-A</SelectItem>
+          <SelectItem value="date_asc">Date Oldest first</SelectItem>
+          <SelectItem value="orders_asc">Orders Low to High</SelectItem>
+          <SelectItem value="orders_desc">Orders High to Low</SelectItem>
+          <SelectItem value="spent_asc">Spent Low to High</SelectItem>
+          <SelectItem value="spent_desc">Spent High to Low</SelectItem>
         </SelectContent>
       </Select>
-      <Button variant="outline">Filter</Button>
     </div>
   );
 
-  const rightContent = (table: Table<Store>) => (
+  const rightContent = (table: Table<CustomerData>) => (
     <div className="relative">
-      <IconSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Icons.search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
-        placeholder="Search stores..."
-        value={(table.getState().globalFilter as string) ?? ""}
-        onChange={(event) => table.setGlobalFilter(event.target.value)}
+        placeholder="Search customers..."
+        value={searchInput}
+        onChange={(event) => setSearchInput(event.target.value)}
         className="h-9 pl-9"
       />
     </div>
   );
 
-  // Calculate counts for tabs
-  const allCount = customers?.length || 0;
-  const verifiedCount = customers?.filter(customer => customer.is_verified).length || 0;
-  const pendingCount = customers?.filter(customer => !customer.is_verified).length || 0;
-  const activeCount = customers?.filter(customer => customer.is_active).length || 0;
-  const inactiveCount = customers?.filter(customer => !customer.is_active).length || 0;
-
   return (
-    <Tabs defaultValue="all" className="w-full">
-      <TabsList>
-        <TabsTrigger value="all">All ({allCount})</TabsTrigger>
-        <TabsTrigger value="verified">Verified ({verifiedCount})</TabsTrigger>
-        <TabsTrigger value="pending">Pending ({pendingCount})</TabsTrigger>
-        <TabsTrigger value="active">Active ({activeCount})</TabsTrigger>
-        <TabsTrigger value="inactive">Inactive ({inactiveCount})</TabsTrigger>
-      </TabsList>
-      <TabsContent value="all" className="mt-4">
-        <DataTable 
-          data={customers || []}
-          columns={columns}
-          headerConfig={{
-            leftContent: leftContent,
-            rightContent: rightContent,
-          }}
-          tableConfig={{
-            enableRowSelection: true,
-            enableDragAndDrop: true,
-            enablePagination: true,
-            pageSize: 10,
-            pageSizeOptions: [10, 20, 30, 40, 50],
-            showRowCount: true,
-            enableSorting: true,
-            enableColumnFilters: true,
-          }}
-          rowActions={{
-            enableActions: true,
-            actions: [
-              {
-                label: "Edit",
-                onClick: (row) => {
-                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-                    loading: `Editing ${row.name || 'store'}`,
-                    success: "Store updated successfully",
-                    error: "Failed to update store",
-                  });
-                },
+    <>
+      <DataTable 
+        data={customers || []}
+        columns={columns}
+        isLoading={isLoading}
+        headerConfig={{
+          leftContent: leftContent,
+          rightContent: rightContent,
+        }}
+        tableConfig={{
+          enableRowSelection: true,
+          enableDragAndDrop: true,
+          enablePagination: true,
+          pageSize: hookItemsPerPage,
+          pageSizeOptions: [5, 10, 20, 50],
+          showRowCount: true,
+          enableSorting: true,
+          enableColumnFilters: true,
+          total: pagination.total,
+          totalPages: pagination.total_pages,
+        }}
+        rowActions={{
+          enableActions: true,
+          actions: [
+            {
+              label: "Edit",
+              onClick: (row) => {
+                toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
+                  loading: `Editing ${row.first_name || 'customer'}`,
+                  success: "Customer updated successfully",
+                  error: "Failed to update customer",
+                });
               },
-              {
-                label: "View Details",
-                onClick: (row) => {
-                  toast.info(`Viewing details for ${row.name || 'store'}`);
-                },
+            },
+            {
+              label: "View Orders",
+              onClick: (row) => {
+                toast.info(`Viewing orders for ${row.first_name || 'customer'}`);
               },
-              {
-                label: "Regenerate API Key",
-                onClick: (row) => {
-                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1500)), {
-                    loading: `Regenerating API key for ${row.name || 'store'}`,
-                    success: "API key regenerated successfully",
-                    error: "Failed to regenerate API key",
-                  });
-                },
+            },
+            {
+              label: "Send Message",
+              onClick: (row) => {
+                toast.promise(new Promise((resolve) => setTimeout(resolve, 1500)), {
+                  loading: `Sending message to ${row.first_name || 'customer'}`,
+                  success: "Message sent successfully",
+                  error: "Failed to send message",
+                });
               },
-              {
-                label: "Delete",
-                onClick: (row) => {
-                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-                    loading: `Deleting ${row.name || 'store'}`,
-                    success: "Store deleted successfully",
-                    error: "Failed to delete store",
-                  });
-                },
-                variant: "destructive",
+            },
+            {
+              label: "Delete",
+              onClick: async (row) => {
+                if (!row.id || !row.phone) {
+                  toast.error("Cannot delete customer: ID or phone not found");
+                  return;
+                }
+                try {
+                  await deleteCustomer({ customerId: row.id, phone: row.phone });
+                  toast.success("Customer deleted successfully");
+                  mutateAll();
+                } catch (error) {
+                  toast.error("Failed to delete customer");
+                }
               },
-            ],
-          }}
-          onRowSelectionChange={handleRowSelectionChange}
-          onRowClick={handleRowClick}
-        />
-      </TabsContent>
-      <TabsContent value="verified" className="mt-4">
-        <DataTable 
-          data={customers?.filter(customer => customer.is_verified) || []}
-          columns={columns}
-          headerConfig={{
-            leftContent: leftContent,
-            rightContent: rightContent,
-          }}
-          tableConfig={{
-            enableRowSelection: true,
-            enableDragAndDrop: true,
-            enablePagination: true,
-            pageSize: 10,
-            pageSizeOptions: [10, 20, 30, 40, 50],
-            showRowCount: true,
-            enableSorting: true,
-            enableColumnFilters: true,
-          }}
-          rowActions={{
-            enableActions: true,
-            actions: [
-              {
-                label: "Edit",
-                onClick: (row) => console.log('Edit:', row),
-              },
-              {
-                label: "View Details",
-                onClick: (row) => console.log('View:', row),
-              },
-              {
-                label: "Regenerate API Key",
-                onClick: (row) => console.log('Regenerate:', row),
-              },
-              {
-                label: "Delete",
-                onClick: (row) => console.log('Delete:', row),
-                variant: "destructive",
-              },
-            ],
-          }}
-          onRowSelectionChange={handleRowSelectionChange}
-          onRowClick={handleRowClick}
-        />
-      </TabsContent>
-      <TabsContent value="pending" className="mt-4">
-        <DataTable 
-          data={customers?.filter(customer => !customer.is_verified) || []}
-          columns={columns}
-          headerConfig={{
-            leftContent: leftContent,
-            rightContent: rightContent,
-          }}
-          tableConfig={{
-            enableRowSelection: true,
-            enableDragAndDrop: true,
-            enablePagination: true,
-            pageSize: 10,
-            pageSizeOptions: [10, 20, 30, 40, 50],
-            showRowCount: true,
-            enableSorting: true,
-            enableColumnFilters: true,
-          }}
-          rowActions={{
-            enableActions: true,
-            actions: [
-              {
-                label: "Verify",
-                onClick: (row) => {
-                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-                    loading: `Verifying ${row.name || 'store'}`,
-                    success: "Store verified successfully",
-                    error: "Failed to verify store",
-                  });
-                },
-              },
-              {
-                label: "Edit",
-                onClick: (row) => console.log('Edit:', row),
-              },
-              {
-                label: "Delete",
-                onClick: (row) => console.log('Delete:', row),
-                variant: "destructive",
-              },
-            ],
-          }}
-          onRowSelectionChange={handleRowSelectionChange}
-          onRowClick={handleRowClick}
-        />
-      </TabsContent>
-      <TabsContent value="active" className="mt-4">
-        <DataTable 
-          data={customers?.filter(customer => customer.is_active) || []}
-          columns={columns}
-          headerConfig={{
-            leftContent: leftContent,
-            rightContent: rightContent,
-          }}
-          tableConfig={{
-            enableRowSelection: true,
-            enableDragAndDrop: true,
-            enablePagination: true,
-            pageSize: 10,
-            pageSizeOptions: [10, 20, 30, 40, 50],
-            showRowCount: true,
-            enableSorting: true,
-            enableColumnFilters: true,
-          }}
-          rowActions={{
-            enableActions: true,
-            actions: [
-              {
-                label: "Deactivate",
-                onClick: (row) => {
-                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-                    loading: `Deactivating ${row.name || 'store'}`,
-                    success: "Store deactivated successfully",
-                    error: "Failed to deactivate store",
-                  });
-                },
-              },
-              {
-                label: "Edit",
-                onClick: (row) => console.log('Edit:', row),
-              },
-              {
-                label: "Delete",
-                onClick: (row) => console.log('Delete:', row),
-                variant: "destructive",
-              },
-            ],
-          }}
-          onRowSelectionChange={handleRowSelectionChange}
-          onRowClick={handleRowClick}
-        />
-      </TabsContent>
-      <TabsContent value="inactive" className="mt-4">
-        <DataTable 
-          data={customers?.filter(customer => !customer.is_active) || []}
-          columns={columns}
-          headerConfig={{
-            leftContent: leftContent,
-            rightContent: rightContent,
-          }}
-          tableConfig={{
-            enableRowSelection: true,
-            enableDragAndDrop: true,
-            enablePagination: true,
-            pageSize: 10,
-            pageSizeOptions: [10, 20, 30, 40, 50],
-            showRowCount: true,
-            enableSorting: true,
-            enableColumnFilters: true,
-          }}
-          rowActions={{
-            enableActions: true,
-            actions: [
-              {
-                label: "Activate",
-                onClick: (row) => {
-                  toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-                    loading: `Activating ${row.name || 'store'}`,
-                    success: "Store activated successfully",
-                    error: "Failed to activate store",
-                  });
-                },
-              },
-              {
-                label: "Edit",
-                onClick: (row) => console.log('Edit:', row),
-              },
-              {
-                label: "Delete",
-                onClick: (row) => console.log('Delete:', row),
-                variant: "destructive",
-              },
-            ],
-          }}
-          onRowSelectionChange={handleRowSelectionChange}
-          onRowClick={handleRowClick}
-        />
-      </TabsContent>
-    </Tabs>
+              variant: "destructive",
+            },
+          ],
+        }}
+        onRowSelectionChange={React.useCallback((selectedRows: CustomerData[]) => {
+          setSelectedRows(selectedRows);
+        }, [])}
+        onRowClick={handleRowClick}
+        currentPage={hookCurrentPage}
+        itemsPerPage={hookItemsPerPage}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
+      />
+      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Customer Details</DialogTitle>
+            <DialogDescription>
+              {selectedCustomer && (
+                <div className="space-y-2 mt-2 text-sm">
+                  <div><span className="font-semibold">Name:</span> {selectedCustomer.first_name} {selectedCustomer.last_name}</div>
+                  <div><span className="font-semibold">Email:</span> {selectedCustomer.email || 'N/A'}</div>
+                  <div><span className="font-semibold">Phone:</span> {selectedCustomer.phone}</div>
+                  <div><span className="font-semibold">Address:</span> {selectedCustomer.billing_address || 'N/A'}</div>
+                  <div><span className="font-semibold">State:</span> {selectedCustomer.billing_state || 'N/A'}</div>
+                  <div><span className="font-semibold">Orders:</span> {selectedCustomer.order_count || 0}</div>
+                  <div><span className="font-semibold">Total Spent:</span> {selectedCustomer.total_spent || 0}</div>
+                  <div><span className="font-semibold">Created:</span> {selectedCustomer.date_created ? new Date(selectedCustomer.date_created).toLocaleDateString() : 'N/A'}</div>
+                  {/* Add more fields as needed */}
+                </div>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 

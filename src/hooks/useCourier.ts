@@ -2,7 +2,7 @@ import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import { CourierData, CourierUpdateResult } from '@/types/customerTypes';
 import { CustomerService } from '@/services/CustomerService';
-import { CourierService } from '@/services/courierService';
+import { CourierService } from '@/services/CourierService';
 import { SteadfastOrderRequest, SteadfastBulkOrderRequest } from '@/types/courierTypes';
 
 // Fetcher for getting courier data

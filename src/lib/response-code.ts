@@ -4,7 +4,8 @@ export default {
     // COMMON
     SUCCESS: "SUCCESS", // success
     ERROR: "ERROR", // error
-    UNEXPECTED_ERROR: "UNEXPECTED_ERROR", // unexpected error
+    UNEXPECTED_ERROR: "UNEXPECTED_ERROR", // unexpected error from the server
+    UNAUTHORIZED: "UNAUTHORIZED", // unauthorized
 
     // AUTHENTICATION
     AUTHENTICATION_REQUIRED: "AUTHENTICATION_REQUIRED", // authentication required
@@ -37,6 +38,8 @@ export default {
     STORE_URL_OR_API_KEY_MISSING: "STORE_URL_OR_API_KEY_MISSING", // store url or api key missing
     STORE_INVALID_URL_OR_API_KEY: "STORE_INVALID_URL_OR_API_KEY", // store url or api key invalid
     STORE_NOT_VERIFIED: "STORE_NOT_VERIFIED", // store is not verified
+    STORE_NOT_OWNER: "STORE_NOT_OWNER", // you are not the owner of this store
+    STORE_OWNER_REQUIRED: "STORE_OWNER_REQUIRED", // store owner is required
     
     STORE_API_KEY_REGENERATION_SUCCESS: "STORE_API_KEY_REGENERATION_SUCCESS", // api key regenerated successfully
     STORE_API_KEY_REGENERATION_FAILED: "STORE_API_KEY_REGENERATION_FAILED", // failed to regenerate api key
@@ -61,5 +64,18 @@ export default {
     CUSTOMER_BILLING_ADDRESS_REQUIRED: "CUSTOMER_BILLING_ADDRESS_REQUIRED", // billing address is required
     CUSTOMER_BILLING_STATE_REQUIRED: "CUSTOMER_BILLING_STATE_REQUIRED", // billing state is required
     CUSTOMER_ALREADY_EXISTS: "CUSTOMER_ALREADY_EXISTS", // customer already exists
+    CUSTOMER_DELETED_SUCCESS: "CUSTOMER_DELETED_SUCCESS", // customer deleted successfully
+    CUSTOMER_DELETED_FAILED: "CUSTOMER_DELETED_FAILED", // failed to delete customer
+    CUSTOMER_BULK_DELETED_SUCCESS: "CUSTOMER_BULK_DELETED_SUCCESS", // customers bulk deleted successfully
+    CUSTOMER_BULK_DELETED_FAILED: "CUSTOMER_BULK_DELETED_FAILED", // failed to delete customers bulk
+    CUSTOMER_UPDATED_SUCCESS: "CUSTOMER_UPDATED_SUCCESS", // customer updated successfully
+    CUSTOMER_UPDATED_FAILED: "CUSTOMER_UPDATED_FAILED", // failed to update customer
+
     
+
+    // CLIPBOARD
+    CLIPBOARD_COPY_SUCCESS: "CLIPBOARD_COPY_SUCCESS", // clipboard copy success
+    CLIPBOARD_COPY_FAILED: "CLIPBOARD_COPY_FAILED", // clipboard copy failed
+
+
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { StoreService } from '@/services/StoreService';
+import RESPONSE_CODE from '@/lib/response-code';
 
 export async function GET(
     request: NextRequest,
@@ -11,15 +12,23 @@ export async function GET(
         const session = await auth();
         if (!session?.user?.id) {
             return NextResponse.json(
-                { error: 'Unauthorized' },
+                { 
+                    success: false,
+                    code: RESPONSE_CODE.UNAUTHORIZED,
+                    error: 'Unauthorized' 
+                },
                 { status: 401 }
             );
         }
 
-        const storeId = parseInt(params.id);
-        if (isNaN(storeId)) {
+        const storeId = params?.id ? parseInt(params.id) : NaN;
+        if (!params?.id || isNaN(storeId)) {
             return NextResponse.json(
-                { error: 'Invalid store ID' },
+                { 
+                    success: false,
+                    code: RESPONSE_CODE.STORE_INVALID_ID,
+                    error: 'Invalid store ID' 
+                },
                 { status: 400 }
             );
         }
@@ -29,7 +38,11 @@ export async function GET(
 
         if (!store) {
             return NextResponse.json(
-                { error: 'Store not found' },
+                { 
+                    success: false,
+                    code: RESPONSE_CODE.STORE_NOT_FOUND,
+                    error: 'Store not found' 
+                },
                 { status: 404 }
             );
         }
@@ -39,7 +52,11 @@ export async function GET(
 
         if (!result.success) {
             return NextResponse.json(
-                { error: result.error || 'Failed to fetch districts' },
+                { 
+                    success: false,
+                    code: RESPONSE_CODE.DISTRICT_FETCH_FAILED,
+                    error: result.error || 'Failed to fetch districts' 
+                },
                 { status: 500 }
             );
         }
@@ -52,7 +69,11 @@ export async function GET(
     } catch (error) {
         console.error('[DISTRICTS_API] Error:', error);
         return NextResponse.json(
-            { error: 'Internal server error' },
+            { 
+                success: false,
+                code: RESPONSE_CODE.UNEXPECTED_ERROR,
+                error: 'Internal server error' 
+            },
             { status: 500 }
         );
     }

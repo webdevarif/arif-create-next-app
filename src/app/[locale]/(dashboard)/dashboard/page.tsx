@@ -1,15 +1,9 @@
 import DashLayout from '@/components/layouts/DashLayout';
-import Navbar from '@/components/app-sidebar/navbar';
 import MenuCard from '@/components/app-sidebar/menu-card';
-import { getDashboardMenusByKeys } from '@/lib/routes';
-
-// Dashboard Menu - Customizable array
-const dashMenus = getDashboardMenusByKeys();
 
 const Dashboard = () => {
   return (
     <DashLayout
-      sidebar={<Navbar menus={dashMenus} />}
       sidebarFooter={<MenuCard />}
     >
       <div>

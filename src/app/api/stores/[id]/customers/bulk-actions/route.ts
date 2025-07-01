@@ -1,0 +1,67 @@
+// /api/stores/[id]/customers/bulk-actions
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/lib/auth';
+import { StoreService } from '@/services/StoreService';
+import { CustomerService } from '@/services/CustomerService';
+import RESPONSE_CODE from '@/lib/response-code';
+
+
+// DELETE /api/stores/[id]/customers/bulk-actions
+export async function DELETE(
+    request: NextRequest,
+    { params }: { params: { id: string } }
+) {
+    try {
+        const session = await auth();
+        if (!session?.user?.id) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.UNAUTHORIZED,
+                error: 'Authentication required.' 
+            }, { status: 401 });
+        }
+
+        const storeId = parseInt(params.id, 10);
+        const ownerId = parseInt(session.user.id, 10);
+
+        if (isNaN(storeId)) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.STORE_INVALID_ID,
+                error: 'Invalid store ID.' 
+            }, { status: 400 });
+        }
+
+        // Verify store ownership
+        const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
+        if (!store) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.STORE_NOT_OWNER,
+                error: 'Store not found or access denied.' 
+            }, { status: 403 });
+        }
+        
+        // Parse JSON body for customer IDs
+        const body = await request.json();
+        const ids = Array.isArray(body.ids) ? body.ids : [];
+        if (!ids.length) {
+            return NextResponse.json({
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_BULK_DELETED_FAILED,
+                error: 'No customer IDs provided.'
+            }, { status: 400 });
+        }
+
+        // Bulk delete
+        const result = await CustomerService.deleteCustomersBulkByStoreId(ids, storeId);
+        return NextResponse.json(result);
+    } catch (error) {
+        console.error('Error bulk deleting customers:', error);
+        return NextResponse.json({ 
+            success: false,
+            code: RESPONSE_CODE.CUSTOMER_BULK_DELETED_FAILED,
+            error: 'An internal error occurred.' 
+        }, { status: 500 });
+    }
+}

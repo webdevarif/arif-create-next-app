@@ -469,7 +469,10 @@ export class StoreService {
                 return {
                     success: true,
                     code: RESPONSE_CODE.DISTRICT_FETCHED,
-                    districts: result.data.districts.map(d => ({ label: d.name, value: d.id.toString() })),
+                    districts: (result.data.districts || []).map(d => ({
+                        label: d?.label || '',
+                        value: d?.value || ''
+                    })),
                     total: result.data.districts.length,
                 };
             } else {

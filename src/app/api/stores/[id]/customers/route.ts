@@ -2,48 +2,190 @@ import { NextResponse, NextRequest } from 'next/server';
 import { auth } from '@/lib/auth';
 import { StoreService } from '@/services/StoreService';
 import { CustomerService } from '@/services/CustomerService';
-import { db } from '@/lib/db';
+import RESPONSE_CODE from '@/lib/response-code';
 
 export async function GET(
     request: NextRequest,
     { params }: { params: { id: string } }
 ) {
+    console.log(`[API_SEARCH_CUSTOMERS] API route called with params:`, params);
+    console.log(`[API_SEARCH_CUSTOMERS] Request URL:`, request.url);
+    
     try {
         const session = await auth();
         if (!session?.user?.id) {
-            return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+            console.log(`[API_SEARCH_CUSTOMERS] No session found`);
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                error: 'Authentication required.' 
+            }, { status: 401 });
         }
 
         const storeId = parseInt(params.id, 10);
         const ownerId = parseInt(session.user.id, 10);
 
         if (isNaN(storeId)) {
-            return NextResponse.json({ error: 'Invalid store ID.' }, { status: 400 });
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.STORE_INVALID_ID,
+                error: 'Invalid store ID.' 
+            }, { status: 400 });
         }
 
         // Get search query from URL
         const { searchParams } = new URL(request.url);
         const query = searchParams.get('q') || '';
-        const limit = parseInt(searchParams.get('limit') || '10', 10);
+        const page = parseInt(searchParams.get('page') || '1', 10);
+        const perPage = parseInt(searchParams.get('per-page') || '10', 10);
+        const sort = searchParams.get('sort') || '';
 
         // 1. Get store details to retrieve URL and API key
-        const store = await StoreService.getStoreById(storeId, ownerId);
+        const store = await StoreService.getStoreById(storeId);
         if (!store) {
-            return NextResponse.json({ error: 'Store not found or access denied.' }, { status: 404 });
+            console.log(`[API_SEARCH_CUSTOMERS] Store not found for ID ${storeId}`);
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.STORE_NOT_FOUND,
+                error: 'Store not found or access denied.' 
+            }, { status: 404 });
         }
 
-        // 2. Use CustomerService to search for customers in the external store
-        const customerResult = await CustomerService.searchCustomers(store, query, limit);
+        // Get customers from local database with server-side pagination, filtering, and sorting
+        const result = await CustomerService.getCustomersByStoreIdWithPagination(storeId, {
+            page,
+            perPage,
+            query,
+            sort
+        });
+        console.log('Service result:', {
+            customersLength: result.customers.length,
+            total: result.total,
+            totalPages: result.totalPages
+        });
 
-        if (!customerResult.success) {
-            return NextResponse.json({ error: customerResult.error }, { status: 400 });
+        // If the requested page is greater than total pages and there are customers, redirect to the last page
+        if (page > result.totalPages && result.totalPages > 0) {
+            const lastPageResult = await CustomerService.getCustomersByStoreIdWithPagination(storeId, {
+                page: result.totalPages,
+                perPage,
+                query,
+                sort
+            });
+
+            // console.log(`[API_SEARCH_CUSTOMERS] Redirecting from page ${page} to last page ${result.totalPages}`);
+
+            // Convert to CustomerData format for consistency
+            const formattedCustomers = lastPageResult.customers.map((customer: any) => {
+                // Parse courier_data if it exists
+                let parsedCourierData = null;
+                if (customer.courier_data) {
+                    try {
+                        const fullCourierData = JSON.parse(customer.courier_data);
+                        // Extract only the courierData part, remove the outer wrapper
+                        parsedCourierData = fullCourierData.courierData || fullCourierData;
+                    } catch (error) {
+                        console.error("[API_SEARCH_CUSTOMERS] Error parsing courier data:", error);
+                        parsedCourierData = null;
+                    }
+                }
+
+                return {
+                    id: customer.id,
+                    first_name: customer.first_name || '',
+                    last_name: customer.last_name || '',
+                    email: customer.email || '',
+                    phone: customer.phone || '',
+                    billing_address: customer.billing_address || '',
+                    billing_state: customer.billing_state || '',
+                    store_id: customer.store_id,
+                    date_created: customer.created_at?.toISOString() || new Date().toISOString(),
+                    last_order_date: customer.last_order_date?.toISOString() || null,
+                    total_spent: customer.total_spent?.toString() || '0',
+                    order_count: customer.total_orders || 0,
+                    courier_data: parsedCourierData,
+                };
+            });
+
+            return NextResponse.json({
+                success: true,
+                customers: formattedCustomers,
+                pagination: {
+                    current_page: result.totalPages,
+                    per_page: perPage,
+                    total: lastPageResult.total,
+                    total_pages: lastPageResult.totalPages,
+                    has_next: false,
+                    has_prev: result.totalPages > 1
+                },
+                filters: {
+                    query: query,
+                    sort: sort
+                },
+                total_customers: lastPageResult.total,
+                redirect_to_page: result.totalPages
+            });
         }
 
-        return NextResponse.json(customerResult);
+        // console.log(`[API_SEARCH_CUSTOMERS] Found ${result.customers.length} customers:`, result.customers.map((c: any) => ({ id: c.id, name: c.first_name, phone: c.phone })));
+
+        // Convert to CustomerData format for consistency
+        const formattedCustomers = result.customers.map((customer: any) => {
+            // Parse courier_data if it exists
+            let parsedCourierData = null;
+            if (customer.courier_data) {
+                try {
+                    const fullCourierData = JSON.parse(customer.courier_data);
+                    // Extract only the courierData part, remove the outer wrapper
+                    parsedCourierData = fullCourierData.courierData || fullCourierData;
+                } catch (error) {
+                    console.error("[API_SEARCH_CUSTOMERS] Error parsing courier data:", error);
+                    parsedCourierData = null;
+                }
+            }
+
+            return {
+                id: customer.id,
+                first_name: customer.first_name || '',
+                last_name: customer.last_name || '',
+                email: customer.email || '',
+                phone: customer.phone || '',
+                billing_address: customer.billing_address || '',
+                billing_state: customer.billing_state || '',
+                store_id: customer.store_id,
+                date_created: customer.created_at?.toISOString() || new Date().toISOString(),
+                last_order_date: customer.last_order_date?.toISOString() || null,
+                total_spent: customer.total_spent?.toString() || '0',
+                order_count: customer.total_orders || 0,
+                courier_data: parsedCourierData,
+            };
+        });
+
+        return NextResponse.json({
+            success: true,
+            customers: formattedCustomers,
+            pagination: {
+                current_page: page,
+                per_page: perPage,
+                total: result.total,
+                total_pages: result.totalPages,
+                has_next: page < result.totalPages,
+                has_prev: page > 1
+            },
+            filters: {
+                query: query,
+                sort: sort
+            },
+            total_customers: result.total
+        });
 
     } catch (error) {
-        console.error('[API_SEARCH_CUSTOMERS] Error:', error);
-        return NextResponse.json({ error: 'An unexpected error occurred.' }, { status: 500 });
+        // console.error('[API_SEARCH_CUSTOMERS] Error:', error);
+        return NextResponse.json({ 
+            success: false,
+            code: RESPONSE_CODE.CUSTOMER_FETCH_FAILED,
+            error: 'Failed to fetch customers.' 
+        }, { status: 500 });
     }
 }
 
@@ -54,20 +196,32 @@ export async function POST(
     try {
         const session = await auth();
         if (!session?.user?.id) {
-            return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                error: 'Authentication required.' 
+            }, { status: 401 });
         }
 
         const storeId = parseInt(params.id, 10);
         const ownerId = parseInt(session.user.id, 10);
 
         if (isNaN(storeId)) {
-            return NextResponse.json({ error: 'Invalid store ID.' }, { status: 400 });
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.STORE_INVALID_ID,
+                error: 'Invalid store ID.' 
+            }, { status: 400 });
         }
 
         // Verify store ownership
-        const store = await StoreService.getStoreById(storeId, ownerId);
+        const store = await StoreService.getStoreById(storeId);
         if (!store) {
-            return NextResponse.json({ error: 'Store not found or access denied.' }, { status: 404 });
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.STORE_NOT_FOUND,
+                error: 'Store not found or access denied.' 
+            }, { status: 404 });
         }
 
         const body = await request.json();
@@ -76,63 +230,65 @@ export async function POST(
         // Validate required fields
         if (!first_name || !phone || !address || !state) {
             return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
                 error: 'Missing required fields: first_name, phone, address, state' 
             }, { status: 400 });
         }
 
-        // Check if customer already exists with this phone number
-        const existingCustomer = await db.customers.findFirst({
-            where: {
-                phone: phone,
-                store_id: storeId
-            }
-        });
+        // Standardize phone number using CustomerService
+        const standardizedPhone = await CustomerService.extractPhoneNumber(phone);
 
-        if (existingCustomer) {
+        // Check if customer already exists with this phone number using CustomerService
+        const phoneExists = await CustomerService.checkPhoneNumberExists(phone, storeId);
+
+        if (phoneExists) {
             return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_ALREADY_EXISTS,
                 error: 'A customer with this phone number already exists.' 
             }, { status: 409 });
         }
 
-        // Create new customer
-        const newCustomer = await db.customers.create({
-            data: {
-                name: `${first_name} ${last_name || ''}`.trim(),
-                email: email || null,
-                phone: phone,
-                store_id: storeId,
-                billing_first_name: first_name,
-                billing_last_name: last_name || '',
-                billing_company: '',
-                billing_address: address,
-                billing_city: '',
-                billing_state: state,
-                billing_postcode: '',
-                billing_country: 'BD',
-                shipping_first_name: first_name,
-                shipping_last_name: last_name || '',
-                shipping_company: '',
-                shipping_address_1: address,
-                shipping_address_2: '',
-                shipping_city: '',
-                shipping_state: state,
-                shipping_postcode: '',
-                shipping_country: 'BD',
-                total_orders: 0,
-                total_spent: 0,
-                last_order_date: null,
-                courier_data: null,
-            },
-        });
+        // Create new customer using CustomerService
+        const customerData = {
+            first_name: first_name,
+            last_name: last_name || '',
+            email: email || '',
+            phone: standardizedPhone,
+            store_id: storeId,
+            billing_address: address,
+            billing_state: state,
+            date_created: new Date().toISOString(),
+            last_order_date: null,
+            total_spent: '0',
+            order_count: 0,
+            courier_data: null,
+        };
+
+        const result = await CustomerService.addCustomerByStoreId(customerData, storeId);
+
+        if (!result.success) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
+                error: result.error 
+            }, { status: 400 });
+        }
 
         return NextResponse.json({
             success: true,
+            code: RESPONSE_CODE.CUSTOMER_ADDED_SUCCESS,
             message: 'Customer created successfully',
-            customer: newCustomer
+            customer: result.customer
         });
 
     } catch (error) {
         console.error('[API_CREATE_CUSTOMER] Error:', error);
-        return NextResponse.json({ error: 'An unexpected error occurred.' }, { status: 500 });
+        return NextResponse.json({ 
+            success: false,
+            code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
+            error: 'An unexpected error occurred.' 
+        }, { status: 500 });
     }
 } 

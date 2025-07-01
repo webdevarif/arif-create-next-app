@@ -16,7 +16,7 @@ export interface CustomerData {
     last_order_date: string | null;
     total_spent?: string | null;
     order_count?: number | null;
-    courier_data?: string | null;
+    courier_data?: any | null;
 }
 
 export interface CustomerResult {
@@ -34,11 +34,14 @@ export interface CustomerResult {
 export const addCustomerFormSchema = z.object({
     first_name: z.string().min(1, "First name is required"),
     last_name: z.string().optional(),
-    email: z.string().email("Invalid email address"),
+    email: z.union([
+        z.string().email("Invalid email address"),
+        z.string().length(0)
+    ]).optional(),
     phone: z.string().min(1, "Phone number is required"),
     billing_address: z.string().min(1, "Billing address is required"),
     billing_state: z.string().min(1, "Billing state is required"),
-    store_id: z.number().min(1, "Store ID is required"),
+    store_id: z.number().min(1, "Store ID is required").optional(),
 });
 
 export type AddCustomerFormSchemaType = z.infer<typeof addCustomerFormSchema>;

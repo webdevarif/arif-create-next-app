@@ -52,6 +52,39 @@ export class OrderService {
         });
         return order ? OrderService.fromDatabase(order).toPublicFormat() : null;
     }
+    
+    // GET CUSTONMER ORDERS BY CUSTOMER ID AND STORE ID
+    static async getOrdersByCustomerIdAndStoreId(customerId: number, storeId: number, options: { page: number; limit: number; skip: number; search?: string }): Promise<Order[]> {
+        const { page, limit, skip, search } = options;
+
+        // Build where clause
+        const whereClause: any = { customer_id: customerId, store_id: storeId };
+
+        if (search) {
+            whereClause.OR = [
+                { order_id: { contains: search, mode: 'insensitive' } },
+                { billing_first_name: { contains: search, mode: 'insensitive' } },
+                { billing_last_name: { contains: search, mode: 'insensitive' } },
+                { billing_phone: { contains: search, mode: 'insensitive' } },
+                { billing_email: { contains: search, mode: 'insensitive' } },
+            ];
+        }
+        const orders = await db.orders.findMany({
+            where: whereClause,
+            skip,
+            take: limit,
+            orderBy: { created_at: 'desc' },
+            include: {
+                stores: {
+                    select: {
+                        name: true,
+                        url: true
+                    }
+                }
+            }
+        });
+        return orders.map(order => OrderService.fromDatabase(order).toPublicFormat());
+    }
 
     static async getOrdersByStoreId(storeId: number): Promise<Order[]> {
         const orders = await db.orders.findMany({
@@ -125,21 +158,21 @@ export class OrderService {
     /**
      * Fetches and saves courier data for a customer after order creation
      */
-    static async fetchAndSaveCourierData(phone: string, storeId: number): Promise<void> {
-        try {
-            console.log(`[OrderService] Fetching courier data for phone: ${phone}, store: ${storeId}`);
+    // static async fetchAndSaveCourierData(phone: string, storeId: number): Promise<void> {
+    //     try {
+    //         console.log(`[OrderService] Fetching courier data for phone: ${phone}, store: ${storeId}`);
             
-            const result = await CustomerService.fetchAndUpdateCourierData(phone, storeId);
+    //         const result = await CustomerService.fetchAndUpdateCourierData(phone, storeId);
             
-            if (result.success) {
-                console.log(`[OrderService] ✅ Customer courier data saved successfully for ${phone}:`, result.data);
-            } else {
-                console.log(`[OrderService] ❌ Failed to save customer courier data for ${phone}:`, result.error);
-            }
-        } catch (error) {
-            console.error(`[OrderService] Error fetching courier data for ${phone}:`, error);
-        }
-    }
+    //         if (result.success) {
+    //             console.log(`[OrderService] ✅ Customer courier data saved successfully for ${phone}:`, result.data);
+    //         } else {
+    //             console.log(`[OrderService] ❌ Failed to save customer courier data for ${phone}:`, result.error);
+    //         }
+    //     } catch (error) {
+    //         console.error(`[OrderService] Error fetching courier data for ${phone}:`, error);
+    //     }
+    // }
 
     // Static methods
     static async createOrder(data: any, storeId: number, request?: Request): Promise<OrderResult> {
@@ -262,13 +295,13 @@ export class OrderService {
                 },
             });
 
-            // Fetch and save courier data after order creation
-            if (data.billing_phone) {
-                // Run this asynchronously to not block the order creation
-                OrderService.fetchAndSaveCourierData(data.billing_phone, storeId).catch(error => {
-                    console.error('[OrderService] Background courier data fetch failed:', error);
-                });
-            }
+            // // Fetch and save courier data after order creation
+            // if (data.billing_phone) {
+            //     // Run this asynchronously to not block the order creation
+            //     OrderService.fetchAndSaveCourierData(data.billing_phone, storeId).catch(error => {
+            //         console.error('[OrderService] Background courier data fetch failed:', error);
+            //     });
+            // }
 
             return {
                 success: true,
