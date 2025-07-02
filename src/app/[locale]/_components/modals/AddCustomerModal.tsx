@@ -16,13 +16,13 @@ import { Textarea } from "@/components/ui/textarea"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { Icons } from "@/lib/icons"
+import { Icons } from "@/components/common/icons"
 import { useParams } from "next/navigation"
 import { useCustomers } from "@/hooks/useCustomer"
 import Loading from "@/components/common/loading"
 import Error from "@/components/common/error"
 import Success from "@/components/common/success"
-import { StateSelect } from "@/app/[locale]/_components/forms/orderForms/select-district"
+import { DistrictSelect } from '@/app/[locale]/_components/forms/orderForms/select-district';
 
 const customerFormSchema = z.object({
   first_name: z.string().min(1, "First name is required"),
@@ -53,6 +53,7 @@ export function AddCustomerModal({ trigger, onClose }: AddCustomerModalProps) {
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<CustomerFormData>({
     resolver: zodResolver(customerFormSchema),
@@ -251,11 +252,14 @@ export function AddCustomerModal({ trigger, onClose }: AddCustomerModalProps) {
           </div>
 
           <div className="space-y-2">
-            <StateSelect
-              store={{ id: storeId?.toString() || '', url: '', api_key: '' }}
-              onSelect={handleDistrictSelect}
-              value={selectedDistrict}
-            />
+            <DistrictSelect
+                                store={{ id: storeId?.toString() || '', url: '', api_key: '' }}
+                                onSelect={(district) => {
+                                    setValue("state", district.value);
+                                    // form.clearErrors("state"); // No form.clearErrors in this component
+                                }}
+                                value={watch("state")}
+                            />
             {errors.state && (
               <p className="text-sm text-red-500">{errors.state.message}</p>
             )}

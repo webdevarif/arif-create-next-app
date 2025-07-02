@@ -86,7 +86,7 @@ async function handleSingleOrder(orderData: any, ownerId: number, request: NextR
     }
 
     // Verify that the user owns the store
-    const store = await StoreService.getStoreById(storeId, ownerId);
+    const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
 
     if (!store) {
         return NextResponse.json({ error: 'Store not found or access denied.' }, { status: 404 });
@@ -139,7 +139,7 @@ async function handleBulkOrders(ordersData: any[], ownerId: number, request: Nex
         }
 
         // Verify that the user owns the store
-        const store = await StoreService.getStoreById(storeId, ownerId);
+        const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
 
         if (!store) {
             failedOrdersInfo.push({ 

@@ -21,7 +21,6 @@ const StoresPage = async () => {
   const stores = await StoreService.getStoresByOwner(ownerId);
   return (
     <DashLayout
-      sidebar={<Navbar menus={dashMenus} />}
       sidebarFooter={<MenuCard />}
       >
         <div className='space-y-10'>

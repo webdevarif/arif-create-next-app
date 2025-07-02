@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth';
 import { StoreService } from '@/services/StoreService';
 import { CustomerService } from '@/services/CustomerService';
 import RESPONSE_CODE from '@/lib/response-code';
+import { validateApiKey } from '@/lib/auth-api-key';
 
 export async function GET(
     request: NextRequest,
@@ -13,8 +14,33 @@ export async function GET(
     
     try {
         const session = await auth();
-        if (!session?.user?.id) {
-            console.log(`[API_SEARCH_CUSTOMERS] No session found`);
+        const apiKey = request.headers.get('x-api-key');
+
+        let ownerId;
+
+        const storeId = parseInt(params.id, 10);
+        if (isNaN(storeId)) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.STORE_INVALID_ID,
+                error: 'Invalid store ID.' 
+            }, { status: 400 });
+        }
+
+        if (session?.user?.id) {
+            ownerId = parseInt(session.user.id, 10);
+        } else if (apiKey) {
+            const validatedStore = await validateApiKey(apiKey);
+            if (validatedStore && validatedStore.id === storeId) {
+                ownerId = validatedStore.owner_id;
+            } else {
+                return NextResponse.json({ 
+                    success: false,
+                    code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                    error: 'Invalid API key for this store.' 
+                }, { status: 401 });
+            }
+        } else {
             return NextResponse.json({ 
                 success: false,
                 code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
@@ -22,15 +48,12 @@ export async function GET(
             }, { status: 401 });
         }
 
-        const storeId = parseInt(params.id, 10);
-        const ownerId = parseInt(session.user.id, 10);
-
-        if (isNaN(storeId)) {
+        if (!ownerId) {
             return NextResponse.json({ 
                 success: false,
-                code: RESPONSE_CODE.STORE_INVALID_ID,
-                error: 'Invalid store ID.' 
-            }, { status: 400 });
+                code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                error: 'Could not determine owner from session or API key.' 
+            }, { status: 401 });
         }
 
         // Get search query from URL
@@ -41,7 +64,7 @@ export async function GET(
         const sort = searchParams.get('sort') || '';
 
         // 1. Get store details to retrieve URL and API key
-        const store = await StoreService.getStoreById(storeId);
+        const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
         if (!store) {
             console.log(`[API_SEARCH_CUSTOMERS] Store not found for ID ${storeId}`);
             return NextResponse.json({ 
@@ -195,17 +218,11 @@ export async function POST(
 ) {
     try {
         const session = await auth();
-        if (!session?.user?.id) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
-                error: 'Authentication required.' 
-            }, { status: 401 });
-        }
+        const apiKey = request.headers.get('x-api-key');
+
+        let ownerId;
 
         const storeId = parseInt(params.id, 10);
-        const ownerId = parseInt(session.user.id, 10);
-
         if (isNaN(storeId)) {
             return NextResponse.json({ 
                 success: false,
@@ -214,8 +231,37 @@ export async function POST(
             }, { status: 400 });
         }
 
+        if (session?.user?.id) {
+            ownerId = parseInt(session.user.id, 10);
+        } else if (apiKey) {
+            const validatedStore = await validateApiKey(apiKey);
+            if (validatedStore && validatedStore.id === storeId) {
+                ownerId = validatedStore.owner_id;
+            } else {
+                return NextResponse.json({ 
+                    success: false,
+                    code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                    error: 'Invalid API key for this store.' 
+                }, { status: 401 });
+            }
+        } else {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                error: 'Authentication required.' 
+            }, { status: 401 });
+        }
+
+        if (!ownerId) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                error: 'Could not determine owner from session or API key.' 
+            }, { status: 401 });
+        }
+
         // Verify store ownership
-        const store = await StoreService.getStoreById(storeId);
+        const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
         if (!store) {
             return NextResponse.json({ 
                 success: false,
@@ -291,4 +337,4 @@ export async function POST(
             error: 'An unexpected error occurred.' 
         }, { status: 500 });
     }
-} 
+}

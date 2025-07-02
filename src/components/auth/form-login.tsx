@@ -21,7 +21,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import GoogleLogin from './socialLoginForm';
+import GoogleLogin from './form-social-login';
 import { login } from '@/utils/user-operations';
 import Error from '@/components/common/error';
 import Success from '@/components/common/success';

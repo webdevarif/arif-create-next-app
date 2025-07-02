@@ -1,7 +1,7 @@
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import { CourierData, CourierUpdateResult } from '@/types/customerTypes';
-import { CustomerService } from '@/services/CustomerService';
+
 import { CourierService } from '@/services/CourierService';
 import { SteadfastOrderRequest, SteadfastBulkOrderRequest } from '@/types/courierTypes';
 
@@ -36,7 +36,7 @@ const courierUpdateFetcher = async (url: string): Promise<CourierUpdateResult> =
 
 // Pure fetcher for external courier API (can be used with SWR directly)
 export const externalCourierFetcher = async (phone: string) => {
-  return CustomerService.fetchCourierData(phone);
+  return CourierService.fetchCourierData(phone);
 };
 
 // Fetcher for getting courier data from API
@@ -125,7 +125,7 @@ export const useCustomerCourierData = (phone: string | null, storeId: number | n
 export const useExternalCourierData = (phone: string, storeId: number | null) => {
   const { data, error, isLoading, mutate } = useSWR(
     phone && storeId ? `external-courier-${phone}-${storeId}` : null,
-    () => CustomerService.fetchAndUpdateCourierData(phone, storeId!),
+    () => CourierService.fetchAndUpdateCourierData(phone, storeId!),
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,

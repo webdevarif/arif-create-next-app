@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Icons } from '@/lib/icons';
+import { Icons } from '@/components/common/icons';
 import { Truck, RefreshCw, ChevronUp, ChevronDown } from 'lucide-react';
 import { useCourierData } from '@/hooks/useCourier';
 import { formatDate } from '@/lib/utils';

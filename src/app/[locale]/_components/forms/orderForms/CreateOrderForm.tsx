@@ -20,7 +20,7 @@ import { useStoreById, useDistricts } from "@/hooks/useStore"
 import { CustomerSelect } from './select-customer'
 import { ProductSelect } from './select-product'
 import { Label } from "@/components/ui/label"
-import { StateSelect } from './select-district'
+import { DistrictSelect } from './select-district';
 import type { District } from '@/types/storeTypes'
 import { generateOrderId } from '@/lib/utils'
 import { Switch } from '@/components/ui/switch'
@@ -588,13 +588,14 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
                         render={({ field }) => (
                           <FormItem>
                             <FormControl>
-                              <StateSelect
+                              <DistrictSelect
                                 store={storeForComponents}
-                                onSelect={district => {
-                                  form.setValue("billing_district", district ? district.label : "")
+                                onSelect={(district) => {
+                                    form.setValue("billing_city", district.value);
+                                    form.clearErrors("billing_city");
                                 }}
-                                value={field.value ? { label: field.value, value: field.value } : null}
-                              />
+                                value={form.watch("billing_city")}
+                            />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -911,7 +912,7 @@ export function CreateOrderForm({ onSuccess }: { onSuccess?: () => void }) {
                             render={({ field }) => (
                               <FormItem>
                                 <FormControl>
-                                  <StateSelect
+                                  <DistrictSelect
                                     store={storeForComponents}
                                     onSelect={district => {
                                       bulkForm.setValue(`orders.${orderIndex}.billing_district`, district ? district.label : "")

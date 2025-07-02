@@ -1,5 +1,5 @@
 'use client';
-import LoginForm from '@/app/[locale]/_components/forms/authForms/loginForm';
+import LoginForm from '@/components/auth/form-login';
 
 export default function Login() {
 

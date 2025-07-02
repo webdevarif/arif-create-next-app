@@ -26,7 +26,7 @@ export async function GET(
         const limit = parseInt(searchParams.get('limit') || '10', 10);
 
         // 1. Get store details to retrieve URL and API key
-        const store = await StoreService.getStoreById(storeId, ownerId);
+        const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
         if (!store) {
             return NextResponse.json({ error: 'Store not found or access denied.' }, { status: 404 });
         }

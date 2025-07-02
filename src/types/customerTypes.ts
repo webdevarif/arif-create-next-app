@@ -106,25 +106,25 @@ export type AddCustomerFormSchemaType = z.infer<typeof addCustomerFormSchema>;
 //     total?: number;
 // }
 
-// /**
-//  * Represents courier data structure from the external courier API.
-//  */
-// export interface CourierData {
-//     success: boolean;
-//     data?: any;
-//     lastUpdated?: string;
-//     error?: string;
-// }
+/**
+ * Represents courier data structure from the external courier API.
+ */
+export interface CourierData {
+    success: boolean;
+    data?: any;
+    lastUpdated?: string;
+    error?: string;
+}
 
-// /**
-//  * Represents the result of a courier data update operation.
-//  */
-// export interface CourierUpdateResult {
-//     success: boolean;
-//     data?: any;
-//     updated?: boolean;
-//     error?: string;
-// }
+/**
+ * Represents the result of a courier data update operation.
+ */
+export interface CourierUpdateResult {
+    success: boolean;
+    data?: any;
+    updated?: boolean;
+    error?: string;
+}
   
 // /**
 //  * Represents the schema for adding a customer.

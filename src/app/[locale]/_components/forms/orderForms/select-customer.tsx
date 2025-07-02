@@ -4,7 +4,7 @@ import CreatableSelect from 'react-select/creatable'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { CheckCircle2 } from 'lucide-react'
-import { useCustomers, useLocalCustomers } from '@/hooks/useCustomer'
+import { useCustomers } from '@/hooks/useCustomer'
 
 interface CustomerSelectProps {
   store: { id: string; url: string; api_key: string } | null
@@ -26,7 +26,7 @@ export function CustomerSelect({ store, onSelect }: CustomerSelectProps) {
   );
 
   // Fetch customers from local database
-  const { customers: localCustomers, isLoading: isLoadingLocal } = useLocalCustomers(storeId);
+  const { customers: localCustomers, isLoading: isLoadingLocal, setSearchQuery: setLocalSearchQuery, searchQuery: localSearchQuery } = useCustomers(storeId, '', true, 1, 10, '');
   
   // Merge and deduplicate the customer lists
   const mergedCustomers = useMemo(() => {

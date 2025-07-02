@@ -23,7 +23,7 @@ import { Link } from '@/lib/navigation';
 import Error from '@/components/common/error';
 import Success from '@/components/common/success';
 import Loading from '@/components/common/loading';
-import GoogleLogin from './socialLoginForm';
+import GoogleLogin from './form-social-login';
 
 const RegisterForm = () => {
     const [error, setError] = useState<string | undefined>("");
