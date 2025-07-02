@@ -6,6 +6,7 @@ import { OrderData } from '@/types/orderTypes';
 import { StoreService } from '@/services/StoreService';
 import { z } from "zod";
 import { generateOrderId } from "@/lib/utils";
+import { validateApiKey } from '@/lib/auth-api-key';
 
 // Schema for single order
 const singleOrderSchema = z.object({
@@ -39,11 +40,26 @@ const requestSchema = z.union([singleOrderSchema, bulkOrderSchema]);
 export async function POST(request: NextRequest) {
     try {
         const session = await auth();
-        if (!session?.user?.id) {
+        const apiKey = request.headers.get('x-api-key');
+
+        let ownerId: number | undefined;
+
+        if (session?.user?.id) {
+            ownerId = parseInt(session.user.id, 10);
+        } else if (apiKey) {
+            const validatedStore = await validateApiKey(apiKey);
+            if (validatedStore) {
+                ownerId = validatedStore.owner_id;
+            } else {
+                return NextResponse.json({ error: 'Invalid API key.' }, { status: 401 });
+            }
+        } else {
             return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
         }
 
-        const ownerId = parseInt(session.user.id, 10);
+        if (!ownerId) {
+            return NextResponse.json({ error: 'Could not determine owner from session or API key.' }, { status: 401 });
+        }
         const body = await request.json();
 
         // Validate the request body

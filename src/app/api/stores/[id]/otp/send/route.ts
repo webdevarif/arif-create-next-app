@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { OTPService } from '@/services/OTPService';
 import { z } from 'zod';
 import { StoreService } from '@/services/StoreService';
+import { auth } from '@/lib/auth';
+import { validateApiKey } from '@/lib/auth-api-key';
 
 const sendOTPRequestSchema = z.object({
   phone: z.string().min(11, "Phone number must be at least 11 digits"),
@@ -23,28 +25,50 @@ export async function POST(
       }, { status: 400 });
     }
 
-    // Get API key from headers
+    const session = await auth();
     const apiKey = request.headers.get("X-API-Key");
-    
-    if (!apiKey) {
-      return NextResponse.json({
-        success: false,
-        message: "API Key is required in X-API-Key header",
-        error: "MISSING_API_KEY"
-      }, { status: 401 });
+
+    let ownerId: number | undefined;
+
+    if (session?.user?.id) {
+        ownerId = parseInt(session.user.id, 10);
+    } else if (apiKey) {
+        const validatedStore = await validateApiKey(apiKey);
+        if (validatedStore && validatedStore.id === storeId) {
+            ownerId = validatedStore.owner_id;
+        } else {
+            return NextResponse.json({ 
+                success: false,
+                message: 'Invalid API key for this store.',
+                error: "INVALID_API_KEY"
+            }, { status: 401 });
+        }
+    } else {
+        return NextResponse.json({ 
+            success: false,
+            message: 'Authentication required.',
+            error: "AUTHENTICATION_REQUIRED"
+        }, { status: 401 });
     }
 
-    // Verify store and API key - check if store exists and api_key matches
-    const store = await StoreService.storeExistsByIdAndApiKey(storeId, apiKey);
+    if (!ownerId) {
+        return NextResponse.json({ 
+            success: false,
+            message: 'Could not determine owner from session or API key.',
+            error: "AUTHENTICATION_FAILED"
+        }, { status: 401 });
+    }
+
+    // Verify store ownership
+    const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
     
     if (!store) {
       return NextResponse.json({
         success: false,
         storeId: storeId,
-        apiKey: apiKey,
-        message: "Invalid API Key or Store not found",
-        error: "INVALID_API_KEY"
-      }, { status: 401 });
+        message: "Store not found or access denied",
+        error: "STORE_NOT_FOUND_OR_ACCESS_DENIED"
+      }, { status: 403 });
     }
 
     const body = await request.json();

@@ -3,6 +3,9 @@ import { db } from "@/lib/db";
 import { OrderService } from "@/services/OrderService";
 import { z } from "zod";
 import { generateOrderId } from "@/lib/utils";
+import { auth } from '@/lib/auth';
+import { validateApiKey } from '@/lib/auth-api-key';
+import { StoreService } from '@/services/StoreService';
 
 // Define the schema for a single order in the bulk request
 const orderSchema = z.object({
@@ -61,6 +64,36 @@ export async function POST(req: Request) {
         const failedOrdersInfo = [];
 
         for (const orderData of ordersData) {
+            const storeId = orderData.store_id;
+
+            if (!storeId) {
+                failedOrdersInfo.push({ 
+                    provided_order_id: orderData.order_id, 
+                    error: "Store ID is required for each order." 
+                });
+                continue;
+            }
+
+            // If authenticated by API key, ensure the storeId in the order matches the authenticated storeId
+            if (storeIdFromAuth && storeId !== storeIdFromAuth) {
+                failedOrdersInfo.push({ 
+                    provided_order_id: orderData.order_id, 
+                    error: "Store ID in order data does not match authenticated API key's store ID." 
+                });
+                continue;
+            }
+
+            // Verify that the user owns the store (if session-based) or the API key is valid for this store
+            const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
+
+            if (!store) {
+                failedOrdersInfo.push({ 
+                    provided_order_id: orderData.order_id, 
+                    error: "Store not found or access denied." 
+                });
+                continue;
+            }
+
             const payload = {
                 ...orderData,
                 order_id: orderData.order_id || generateOrderId(),

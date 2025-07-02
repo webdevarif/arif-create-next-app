@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import RESPONSE_CODE from "@/lib/response-code";
 import { CustomerData, CustomerResult } from '@/types/customerTypes';
 import { customers as DbCustomer } from "@prisma/client";
+import { validatePhoneNumber, normalizePhoneNumber } from "@/lib/phone-validation";
 
 /**
  * Store Class - OOP Style
@@ -202,34 +203,9 @@ export class CustomerService {
     }
 
     static async extractPhoneNumber(phone: string): Promise<string> {
-        // Remove all non-digit characters
-        const digitsOnly = phone.replace(/[^0-9]/g, '');
-        
-        // Handle Bangladesh phone numbers (remove country code if present)
-        if (digitsOnly.startsWith('880')) {
-            const withoutCountryCode = digitsOnly.substring(3); // Remove 880 country code
-            // Add leading 0 if it's a 10-digit number
-            return withoutCountryCode.length === 10 ? `0${withoutCountryCode}` : withoutCountryCode;
-        }
-        
-        // Handle numbers starting with +880
-        if (digitsOnly.startsWith('880') && phone.startsWith('+')) {
-            const withoutCountryCode = digitsOnly.substring(3); // Remove +880 country code
-            // Add leading 0 if it's a 10-digit number
-            return withoutCountryCode.length === 10 ? `0${withoutCountryCode}` : withoutCountryCode;
-        }
-        
-        // For local format numbers (starting with 0), keep the 0
-        if (digitsOnly.startsWith('0')) {
-            return digitsOnly; // Keep the leading 0
-        }
-        
-        // If it's a 10-digit number without leading 0, add it
-        if (digitsOnly.length === 10) {
-            return `0${digitsOnly}`;
-        }
-        
-        return digitsOnly;
+        // Use the new phone validation utility
+        const normalizedPhone = normalizePhoneNumber(phone);
+        return normalizedPhone || phone; // Fallback to original if normalization fails
     }
 
     static async checkPhoneNumberExists(phone: string, storeId: number): Promise<boolean> {
@@ -368,6 +344,16 @@ export class CustomerService {
                 success: false,
                 code: RESPONSE_CODE.CUSTOMER_BILLING_STATE_REQUIRED,
                 error: "Billing state is required",
+            };
+        }
+
+        // Validate phone number format
+        const phoneValidation = validatePhoneNumber(customer.phone);
+        if (!phoneValidation.isValid) {
+            return {
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_INVALID_PHONE,
+                error: phoneValidation.error || "Invalid phone number format",
             };
         }
 

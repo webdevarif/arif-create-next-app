@@ -1,15 +1,20 @@
 import { db } from "@/lib/db";
 import { z } from "zod";
+import { validatePhoneNumber } from "@/lib/phone-validation";
 
 // OTP validation schema
 const sendOTPSchema = z.object({
-  phone: z.string().min(11, "Phone number must be at least 11 digits"),
+  phone: z.string().refine((phone) => validatePhoneNumber(phone).isValid, {
+    message: "Invalid phone number format"
+  }),
   purpose: z.string().min(1, "Purpose is required"),
   storeId: z.number().optional(),
 });
 
 const verifyOTPSchema = z.object({
-  phone: z.string().min(11, "Phone number must be at least 11 digits"),
+  phone: z.string().refine((phone) => validatePhoneNumber(phone).isValid, {
+    message: "Invalid phone number format"
+  }),
   code: z.string().length(6, "OTP code must be 6 digits"),
   purpose: z.string().min(1, "Purpose is required"),
 });

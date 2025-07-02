@@ -288,7 +288,6 @@ export class StoreService {
         const store = await db.stores.findFirst({
         where: {
           api_key: apiKey,
-          is_active: true
         },
         include: {
           User: {

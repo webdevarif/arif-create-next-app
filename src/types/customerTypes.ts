@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validatePhoneNumber } from "@/lib/phone-validation";
 
 /**
  * Represents the billing or shipping address of a customer from the API.
@@ -38,7 +39,9 @@ export const addCustomerFormSchema = z.object({
         z.string().email("Invalid email address"),
         z.string().length(0)
     ]).optional(),
-    phone: z.string().min(1, "Phone number is required"),
+    phone: z.string().refine((phone) => validatePhoneNumber(phone).isValid, {
+        message: "Invalid phone number format"
+    }),
     billing_address: z.string().min(1, "Billing address is required"),
     billing_state: z.string().min(1, "Billing state is required"),
     store_id: z.number().min(1, "Store ID is required").optional(),

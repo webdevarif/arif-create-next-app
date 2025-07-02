@@ -4,6 +4,7 @@ import { StoreService } from '@/services/StoreService';
 import { CustomerService } from '@/services/CustomerService';
 import RESPONSE_CODE from '@/lib/response-code';
 import { validateApiKey } from '@/lib/auth-api-key';
+import { validatePhoneNumber } from '@/lib/phone-validation';
 
 export async function GET(
     request: NextRequest,
@@ -31,6 +32,7 @@ export async function GET(
             ownerId = parseInt(session.user.id, 10);
         } else if (apiKey) {
             const validatedStore = await validateApiKey(apiKey);
+            console.log(`[API_SEARCH_CUSTOMERS] API Key validatedStore.id: ${validatedStore?.id}, URL storeId: ${storeId}`);
             if (validatedStore && validatedStore.id === storeId) {
                 ownerId = validatedStore.owner_id;
             } else {
@@ -235,6 +237,7 @@ export async function POST(
             ownerId = parseInt(session.user.id, 10);
         } else if (apiKey) {
             const validatedStore = await validateApiKey(apiKey);
+            console.log(`[API_CREATE_CUSTOMER] API Key validatedStore.id: ${validatedStore?.id}, URL storeId: ${storeId}`);
             if (validatedStore && validatedStore.id === storeId) {
                 ownerId = validatedStore.owner_id;
             } else {
@@ -274,16 +277,103 @@ export async function POST(
         const { first_name, last_name, email, phone, address, state } = body;
 
         // Validate required fields
-        if (!first_name || !phone || !address || !state) {
+        if (!first_name || !first_name.trim()) {
             return NextResponse.json({ 
                 success: false,
                 code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
-                error: 'Missing required fields: first_name, phone, address, state' 
+                error: 'First name is required and cannot be empty' 
             }, { status: 400 });
         }
 
-        // Standardize phone number using CustomerService
-        const standardizedPhone = await CustomerService.extractPhoneNumber(phone);
+        if (first_name.trim().length > 255) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
+                error: 'First name is too long (maximum 255 characters)' 
+            }, { status: 400 });
+        }
+
+        if (!phone || !phone.trim()) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_PHONE_REQUIRED,
+                error: 'Phone number is required' 
+            }, { status: 400 });
+        }
+
+        if (!address || !address.trim()) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_BILLING_ADDRESS_REQUIRED,
+                error: 'Billing address is required' 
+            }, { status: 400 });
+        }
+
+        if (address.trim().length > 255) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
+                error: 'Billing address is too long (maximum 255 characters)' 
+            }, { status: 400 });
+        }
+
+        if (!state || !state.trim()) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_BILLING_STATE_REQUIRED,
+                error: 'Billing state is required' 
+            }, { status: 400 });
+        }
+
+        if (state.trim().length > 100) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
+                error: 'Billing state is too long (maximum 100 characters)' 
+            }, { status: 400 });
+        }
+
+        // Validate optional fields length
+        if (last_name && last_name.trim().length > 255) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
+                error: 'Last name is too long (maximum 255 characters)' 
+            }, { status: 400 });
+        }
+
+        if (email && email.trim().length > 255) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
+                error: 'Email is too long (maximum 255 characters)' 
+            }, { status: 400 });
+        }
+
+        // Validate phone number format
+        const phoneValidation = validatePhoneNumber(phone);
+        if (!phoneValidation.isValid) {
+            return NextResponse.json({ 
+                success: false,
+                code: RESPONSE_CODE.CUSTOMER_INVALID_PHONE,
+                error: phoneValidation.error 
+            }, { status: 400 });
+        }
+
+        // Validate email format if provided
+        if (email && email.trim()) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                return NextResponse.json({ 
+                    success: false,
+                    code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
+                    error: 'Invalid email format' 
+                }, { status: 400 });
+            }
+        }
+
+        // Use normalized phone number from validation
+        const standardizedPhone = phoneValidation.normalizedPhone || phone;
 
         // Check if customer already exists with this phone number using CustomerService
         const phoneExists = await CustomerService.checkPhoneNumberExists(phone, storeId);

@@ -32,9 +32,9 @@ export async function POST(
         if (!storeResult) {
             return NextResponse.json({ 
                 success: false,
-                code: RESPONSE_CODE.STORE_INVALID_API_KEY,
-                error: "Invalid API key." 
-            }, { status: 400 });
+                code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                error: "Invalid API key for this store." 
+            }, { status: 401 });
         }
 
         return NextResponse.json(storeResult);

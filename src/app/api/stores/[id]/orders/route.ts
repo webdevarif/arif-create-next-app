@@ -1,24 +1,40 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { StoreService } from '@/services/StoreService';
 import { auth } from '@/lib/auth';
+import { validateApiKey } from '@/lib/auth-api-key';
 
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
     try {
         const session = await auth();
-        if (!session?.user) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
+        const apiKey = request.headers.get('x-api-key');
+
+        let ownerId;
 
         const storeId = parseInt(params.id);
-        const userId = parseInt(session.user.id);
+        if (isNaN(storeId)) {
+            return NextResponse.json({ error: 'Invalid store ID.' }, { status: 400 });
+        }
+
+        if (session?.user?.id) {
+            ownerId = parseInt(session.user.id, 10);
+        } else if (apiKey) {
+            const validatedStore = await validateApiKey(apiKey);
+            if (validatedStore && validatedStore.id === storeId) {
+                ownerId = validatedStore.owner_id;
+            } else {
+                return NextResponse.json({ error: 'Invalid API key for this store.' }, { status: 401 });
+            }
+        } else {
+            return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+        }
+
+        if (!ownerId) {
+            return NextResponse.json({ error: 'Could not determine owner from session or API key.' }, { status: 401 });
+        }
 
         // Verify user owns the store
-        const store = await db.stores.findFirst({
-            where: {
-                id: storeId,
-                owner_id: userId,
-            },
-        });
+        const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
 
         if (!store) {
             return NextResponse.json({ error: 'Store not found or access denied' }, { status: 404 });
