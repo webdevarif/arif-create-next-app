@@ -5,6 +5,7 @@ import { auth } from '@/lib/auth';
 import { StoreService } from '@/services/StoreService';
 import RESPONSE_CODE from '@/lib/response-code';
 
+// POST
 export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }

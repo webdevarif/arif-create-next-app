@@ -17,6 +17,16 @@ export default {
 
     // ORDER
     ORDER_FETCH_FAILED: "ORDER_FETCH_FAILED",
+    ORDER_ADDED_SUCCESS: "ORDER_ADDED_SUCCESS", // order added successfully
+    ORDER_ADDED_FAILED: "ORDER_ADDED_FAILED", // failed to add order
+    ORDER_INVALID_ID: "ORDER_INVALID_ID", // invalid order id
+    ORDER_NOT_FOUND: "ORDER_NOT_FOUND", // order not found
+    ORDER_ALREADY_EXISTS: "ORDER_ALREADY_EXISTS", // order already exists with this order id
+    ORDER_INVALID_TOTAL_PRICE: "ORDER_INVALID_TOTAL_PRICE", // invalid total price must be a positive number
+    ORDER_UPDATED_SUCCESS: "ORDER_UPDATED_SUCCESS", // order updated successfully
+    ORDER_UPDATED_FAILED: "ORDER_UPDATED_FAILED", // failed to update order
+    ORDER_DELETED_SUCCESS: "ORDER_DELETED_SUCCESS", // order deleted successfully
+    ORDER_DELETED_FAILED: "ORDER_DELETED_FAILED", // failed to delete order
 
     // STORE
     STORE_CREATION_FAILED: "STORE_CREATION_FAILED", // failed to create store

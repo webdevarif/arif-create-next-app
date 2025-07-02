@@ -2,14 +2,24 @@
 import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Store } from '@/types/storeTypes';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Icons } from '@/components/common/icons';
+import AddOrderForm from '@/app/[locale]/_components/forms/orderForms/add-order-form';
 
 interface HeadingProps {
   className?: string;
   store: Store | null;
+  onCustomerAdded?: () => void;
 }
 
-const Heading = ({ className, store }: HeadingProps) => {
+const Heading = ({ className, store, onCustomerAdded }: HeadingProps) => {
+  const [isOpen, setIsOpen] = useState(false);
+  
+  const handleOrderAdded = () => {
+    setIsOpen(false); // Close the form
+    onCustomerAdded?.(); // Trigger table refresh
+  };
+  
   return (
     <div className={cn(`space-y-6`, className)}>
         {/* HEADING */}
@@ -20,7 +30,12 @@ const Heading = ({ className, store }: HeadingProps) => {
               View and manage orders for {store?.name}
             </p>
           </div>
+          <Button variant="primary" className="flex items-center gap-2" onClick={() => setIsOpen(!isOpen)}>
+              <Icons.plus className="h-4 w-4" />
+              <span>Add Order</span>
+          </Button>
         </div>
+        {isOpen && <AddOrderForm store={store || null} onSuccess={handleOrderAdded} />}
     </div>
   )
 }

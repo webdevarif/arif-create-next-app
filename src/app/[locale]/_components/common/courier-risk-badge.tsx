@@ -24,10 +24,9 @@ const getRiskLevel = (successRatio: number, activityCount: number): { level: str
 
 export interface CourierRiskBadgeProps {
   customer: CustomerData;
-  copyToClipboard?: (text: string) => void;
 }
 
-export const CourierRiskBadge: React.FC<CourierRiskBadgeProps> = ({ customer, copyToClipboard }) => {
+export const CourierRiskBadge: React.FC<CourierRiskBadgeProps> = ({ customer }) => {
   const courierData = customer.courier_data;
   const summary = courierData?.summary;
   const couriers = courierData ? Object.entries(courierData).filter(([k]) => k !== 'summary') : [];
@@ -43,10 +42,6 @@ export const CourierRiskBadge: React.FC<CourierRiskBadgeProps> = ({ customer, co
           variant="outline"
           size="sm"
           className={`rounded-full px-3 font-mono text-xs h-auto py-1 cursor-pointer border ${riskLevel.color}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (copyToClipboard) copyToClipboard(customer.phone!);
-          }}
         >
           {customer.phone}
         </Button>

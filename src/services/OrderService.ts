@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { OrderData } from "@/types/orderTypes";
 import { processOrderAttribution } from "@/lib/order-attribution";
 import { CustomerService } from "@/services/CustomerService";
+import RESPONSE_CODE from "@/lib/response-code";
 
 /**
  * Store Class - OOP Style
@@ -154,26 +155,6 @@ export class OrderService {
         });
         return order ? OrderService.fromDatabase(order).toPublicFormat() : null;
     }
-
-    /**
-     * Fetches and saves courier data for a customer after order creation
-     */
-    // static async fetchAndSaveCourierData(phone: string, storeId: number): Promise<void> {
-    //     try {
-    //         console.log(`[OrderService] Fetching courier data for phone: ${phone}, store: ${storeId}`);
-            
-    //         const result = await CustomerService.fetchAndUpdateCourierData(phone, storeId);
-            
-    //         if (result.success) {
-    //             console.log(`[OrderService] ✅ Customer courier data saved successfully for ${phone}:`, result.data);
-    //         } else {
-    //             console.log(`[OrderService] ❌ Failed to save customer courier data for ${phone}:`, result.error);
-    //         }
-    //     } catch (error) {
-    //         console.error(`[OrderService] Error fetching courier data for ${phone}:`, error);
-    //     }
-    // }
-
     // Static methods
     static async createOrder(data: any, storeId: number, request?: Request): Promise<OrderResult> {
         try {
@@ -183,6 +164,7 @@ export class OrderService {
             if (existingOrder) {
                 return {
                     success: false,
+                    code: RESPONSE_CODE.ORDER_ALREADY_EXISTS,
                     error: "An order with this ID already exists.",
                     order: existingOrder
                 };
@@ -209,6 +191,7 @@ export class OrderService {
             if (isNaN(totalPrice) || totalPrice <= 0) {
                 return {
                     success: false,
+                    code: RESPONSE_CODE.ORDER_INVALID_TOTAL_PRICE,
                     error: "Invalid total_price: must be a positive number"
                 };
             }
@@ -305,6 +288,7 @@ export class OrderService {
 
             return {
                 success: true,
+                code: RESPONSE_CODE.ORDER_ADDED_SUCCESS,
                 message: "Order created successfully!",
                 order: newOrder,
             };
@@ -320,6 +304,7 @@ export class OrderService {
                     if (existingOrder) {
                         return {
                             success: false,
+                            code: RESPONSE_CODE.ORDER_ALREADY_EXISTS,
                             error: "Order ID already exists",
                             order: existingOrder
                         };
@@ -331,6 +316,7 @@ export class OrderService {
             
             return {
                 success: false,
+                code: RESPONSE_CODE.ORDER_ADDED_FAILED,
                 error: "Failed to create order.",
             };
         }
@@ -353,6 +339,7 @@ export class OrderService {
                 if (existingOrder && existingOrder.id !== orderId) {
                     return {
                         success: false,
+                        code: RESPONSE_CODE.ORDER_ALREADY_EXISTS,
                         error: "An order with this ID already exists.",
                     };
                 }
@@ -368,6 +355,7 @@ export class OrderService {
 
             return {
                 success: true,
+                code: RESPONSE_CODE.ORDER_UPDATED_SUCCESS,
                 message: "Order updated successfully!",
                 order: updatedOrder,
             };
@@ -375,6 +363,7 @@ export class OrderService {
             console.error("[ORDER_SERVICE] Error updating order:", error);
             return {
                 success: false,
+                code: RESPONSE_CODE.ORDER_UPDATED_FAILED,
                 error: "Failed to update order.",
             };
         }
@@ -387,7 +376,7 @@ export class OrderService {
         try {
             const order = await this.getOrderById(orderId);
             if (!order) {
-                return { success: false, error: "Order not found or access denied." };
+                return { success: false, code: RESPONSE_CODE.ORDER_NOT_FOUND, error: "Order not found or access denied." };
             }
 
             await db.orders.delete({
@@ -396,12 +385,14 @@ export class OrderService {
 
             return {
                 success: true,
+                code: RESPONSE_CODE.ORDER_DELETED_SUCCESS,
                 message: "Order deleted successfully!",
             };
         } catch (error) {
             console.error("[ORDER_SERVICE] Error deleting order:", error);
             return {
                 success: false,
+                code: RESPONSE_CODE.ORDER_DELETED_FAILED,
                 error: "Failed to delete order.",
             };
         }

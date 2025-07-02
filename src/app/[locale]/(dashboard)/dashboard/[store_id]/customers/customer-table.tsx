@@ -1,23 +1,19 @@
 "use client";
 import { DataTable } from '@/components/common/data-table';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ColumnDef, Table } from '@tanstack/react-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Icons } from '@/components/common/icons';
 import { toast } from 'sonner';
 import { CustomerData } from '@/types/customerTypes'
 import React, { useEffect, useState } from 'react'
 import { useCustomers, useCustomer  } from '@/hooks/useCustomer';
 import { useRouter, useSearchParams } from 'next/navigation';
-import CourierRiskBadge from '@/app/[locale]/_components/common/CourierRiskBadge';
-import { Portal } from '@radix-ui/react-portal';
+import CourierRiskBadge from '@/app/[locale]/_components/common/courier-risk-badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { IconEye } from '@tabler/icons-react';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 interface CustomersTableProps {
   storeId: number;
@@ -188,9 +184,10 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
             {/* On mobile, show phone & risk badge below customer info */}
             <div className="block lg:hidden mt-1">
               <div className="flex items-center gap-2">
-                <Icons.phone className="h-4 w-4 text-muted-foreground" />
+                <Icons.copy className="h-4 w-4 text-muted-foreground cursor-pointer" onClick={() => copyToClipboard(row.original.phone)} />
+                
                 <div className="flex flex-col gap-1">
-                  <CourierRiskBadge customer={row.original} copyToClipboard={copyToClipboard} />
+                  <CourierRiskBadge customer={row.original} />
                 </div>
               </div>
             </div>
@@ -205,9 +202,9 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
       header: "Phone & Risk",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <Icons.phone className="h-4 w-4 text-muted-foreground" />
+          <Icons.copy className="h-4 w-4 text-muted-foreground cursor-pointer" onClick={() => copyToClipboard(row.original.phone)} />
           <div className="flex flex-col gap-1">
-            <CourierRiskBadge customer={row.original} copyToClipboard={copyToClipboard} />
+            <CourierRiskBadge customer={row.original} />
           </div>
         </div>
       ),
@@ -299,13 +296,13 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
   );
 
   const rightContent = (table: Table<CustomerData>) => (
-    <div className="relative">
-      <Icons.search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+    <div className="relative w-full sm:w-auto">
+      <Icons.search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         placeholder="Search customers..."
         value={searchInput}
         onChange={(event) => setSearchInput(event.target.value)}
-        className="h-9 pl-9"
+        className="h-9 pl-10 h-11 rounded-lg outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
       />
     </div>
   );
@@ -349,16 +346,6 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
               label: "View Orders",
               onClick: (row) => {
                 toast.info(`Viewing orders for ${row.first_name || 'customer'}`);
-              },
-            },
-            {
-              label: "Send Message",
-              onClick: (row) => {
-                toast.promise(new Promise((resolve) => setTimeout(resolve, 1500)), {
-                  loading: `Sending message to ${row.first_name || 'customer'}`,
-                  success: "Message sent successfully",
-                  error: "Failed to send message",
-                });
               },
             },
             {

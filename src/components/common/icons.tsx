@@ -11,7 +11,8 @@ import {
     Sun,
     Moon,
     Laptop,
-    MoreVertical
+    MoreVertical,
+    Copy
 } from "lucide-react";
 
 
@@ -31,7 +32,7 @@ export const Icons = {
     moon: Moon,
     laptop: Laptop,
     moreVertical: MoreVertical,
-
+    copy: Copy,
     // TABLER ICONS
     circleCheckFilled: IconCircleCheckFilled,
     search: IconSearch,

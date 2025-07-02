@@ -392,14 +392,14 @@ export function DataTable<TData>({
     <div className="w-full flex flex-col justify-start gap-6">
       {/* Header Section */}
       {(headerConfig.leftContent || headerConfig.rightContent) && (
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-y-3">
           {/* Left Content */}
           <div className="flex items-center gap-2 flex-wrap">
             {headerConfig.leftContent}
           </div>
 
           {/* Right Content */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             {typeof headerConfig.rightContent === "function"
               ? headerConfig.rightContent(table)
               : headerConfig.rightContent}
