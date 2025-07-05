@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { StoreService } from "@/services/StoreService";
+import { StoreService } from "@/services/main";
 import RESPONSE_CODE from "@/lib/response-code";
 
 // GET all stores for the authenticated user

@@ -1,28 +1,19 @@
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { Store, StoreResult, District, DistrictResult } from '@/types/storeTypes';
+import { StoreWithConnection, StoreResult, DistrictEntity, DistrictResult } from '@/types';
+import { API_ROUTES } from '@/lib/routes';
+import { useState, useEffect, useCallback } from 'react';
+import { ConnectionService, StoreConnectionStatus } from '@/services/main';
 
-export interface StoreConnectionStatus {
-  success: boolean;
-  code: string;
-  connected: boolean;
-  store_id: string;
-  store_url: string;
-  timestamp: string;
-  error?: string;
-  details?: string;
-}
-
-// SWR keys for different store operations
+// Store API keys using centralized routes
 const STORE_KEYS = {
-  all: '/api/stores',
-  byId: (id: number) => `/api/stores/${id}`,
-  add: '/api/stores/add',
-  update: (id: number) => `/api/stores/${id}`,
-  delete: (id: number) => `/api/stores/${id}`,
-  regenerateKey: (id: number) => `/api/stores/${id}/regenerate-key`,
-  checkConnection: '/api/stores/check-connection',
-} as const;
+    all: API_ROUTES.STORES.BASE,
+    byId: (id: number) => API_ROUTES.STORES.BY_ID(id),
+    add: API_ROUTES.STORES.ADD,
+    update: (id: number) => API_ROUTES.STORES.UPDATE(id),
+    delete: (id: number) => API_ROUTES.STORES.DELETE(id),
+    regenerateKey: (id: number) => API_ROUTES.STORES.REGENERATE_KEY(id),
+};
 
 // Fetcher function for useSWR
 const fetcher = async (url: string) => {
@@ -35,17 +26,6 @@ const fetcher = async (url: string) => {
 };
 
 // --- Mutation Fetchers ---
-
-// Fetcher for checking store connection
-async function checkConnection(url: string, { arg }: { arg: { storeId: number } }) {
-  const response = await fetch(`/api/stores/${arg.storeId}/check-connection`);
-  
-  if (!response.ok) {
-    const errorData = await response.json().catch(() => ({ error: 'Failed to check connection status.' }));
-    throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
-  }
-  return response.json();
-}
 
 // Fetcher for creating a store
 async function addStore(url: string, { arg }: { arg: { url: string; name?: string } }) {
@@ -64,7 +44,7 @@ async function addStore(url: string, { arg }: { arg: { url: string; name?: strin
 
 // Fetcher for deleting a store
 async function removeStore(_key: string, { arg }: { arg: { storeId: number } }) {
-  const response = await fetch(`/api/stores/${arg.storeId}`, {
+  const response = await fetch(API_ROUTES.STORES.DELETE(arg.storeId), {
     method: 'DELETE',
   });
   if (!response.ok) {
@@ -79,7 +59,7 @@ async function removeStore(_key: string, { arg }: { arg: { storeId: number } }) 
  */
 export const useStore = () => {
   // Fetch all stores
-  const { data: stores, error: storesError, isLoading: isLoadingStores, mutate: mutateStores } = useSWR<Store[]>(
+  const { data: stores, error: storesError, isLoading: isLoadingStores, mutate: mutateStores } = useSWR<StoreWithConnection[]>(
     STORE_KEYS.all,
     fetcher
   );
@@ -103,8 +83,6 @@ export const useStore = () => {
         throwOnError: false,
     }
   );
-
-  // NOTE: updateStore and regenerateApiKey can be refactored similarly
 
   return {
     // Data
@@ -133,7 +111,7 @@ export const useStore = () => {
  * Hook for managing a single store
  */
 export const useStoreById = (storeId: number | null) => {
-  const { data: store, error: storeError, isLoading: isLoadingStore, mutate: mutateStore } = useSWR<Store>(
+  const { data: store, error: storeError, isLoading: isLoadingStore, mutate: mutateStore } = useSWR<StoreWithConnection>(
     storeId ? STORE_KEYS.byId(storeId) : null,
     fetcher
   );
@@ -147,43 +125,80 @@ export const useStoreById = (storeId: number | null) => {
 };
 
 /**
- * Hook for checking a store's connection status on demand.
- */
-export const useStoreConnection = () => {
-  const { 
-    trigger: checkStoreConnection, 
-    data: connectionStatus, 
-    isMutating: isCheckingConnection, 
-    error: connectionError,
-    reset: resetCheckConnection,
-  } = useSWRMutation<StoreConnectionStatus, any, string, { storeId: number }>(
-    STORE_KEYS.checkConnection,
-    checkConnection,
-    { throwOnError: false }
-  );
-
-  return {
-    checkStoreConnection,
-    connectionStatus,
-    isCheckingConnection,
-    connectionError,
-    resetCheckConnection,
-  };
-};
-
-/**
  * Hook for fetching districts from a specific store
  */
 export const useDistricts = (storeId: number | null) => {
-  const { data, error, isLoading } = useSWR<DistrictResult>(
-    storeId ? `/api/stores/${storeId}/districts` : null,
-    fetcher
+  const { data, error, isLoading } = useSWR<{ success: boolean; data: { districts: any[]; total: number } }>(
+    storeId ? API_ROUTES.DISTRICTS.BY_STORE(storeId) : null,
+    fetcher,
+    {
+      // Cache districts for 10 minutes since they rarely change
+      dedupingInterval: 10 * 60 * 1000, // 10 minutes
+      revalidateOnFocus: false, // Don't revalidate when window gains focus
+      revalidateOnReconnect: false, // Don't revalidate on network reconnect
+      refreshInterval: 0, // Don't auto-refresh
+      // Keep data in cache even when component unmounts
+      keepPreviousData: true,
+    }
   );
 
   return {
-    districts: data?.districts || [],
-    total: data?.total || 0,
+    districts: data?.data?.districts || [],
+    total: data?.data?.total || 0,
     isLoading,
     error,
   };
 };
+
+/**
+ * Hook for managing store connection statuses
+ */
+export function useConnectionStatus(stores: StoreWithConnection[] | null) {
+  const [connectionStatuses, setConnectionStatuses] = useState<Record<number, StoreConnectionStatus>>({});
+
+  // Check connection for a single store
+  const checkStatus = useCallback(async (storeId: number, silent = false) => {
+    if (!stores) return;
+    
+    const store = stores.find(s => s.id === storeId);
+    if (!store) {
+      console.error(`[useConnectionStatus] Store with ID ${storeId} not found`);
+      return;
+    }
+
+    setConnectionStatuses(prev => ({ ...prev, [storeId]: 'checking' }));
+
+    try {
+      const result = await ConnectionService.checkStoreConnection(store, silent);
+      
+      if (result.success && result.data?.connected) {
+        setConnectionStatuses(prev => ({ ...prev, [storeId]: 'connected' }));
+      } else {
+        setConnectionStatuses(prev => ({ ...prev, [storeId]: 'disconnected' }));
+      }
+    } catch (error: any) {
+      console.error(`[useConnectionStatus] Error checking connection for store ID ${storeId}:`, error);
+      setConnectionStatuses(prev => ({ ...prev, [storeId]: 'error' }));
+    }
+  }, [stores]);
+
+  // Check all stores on mount
+  useEffect(() => {
+    if (stores && stores.length > 0) {
+      // Don't set initial statuses - let them be undefined/unknown initially
+      // Check all stores concurrently
+      const checkAllStores = async () => {
+        const statuses = await ConnectionService.checkMultipleStores(stores, true);
+        setConnectionStatuses(statuses);
+      };
+
+      checkAllStores();
+    }
+  }, [stores]);
+
+  return {
+    connectionStatuses,
+    checkStatus,
+    setConnectionStatuses
+  };
+}

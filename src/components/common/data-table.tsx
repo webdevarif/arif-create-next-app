@@ -113,6 +113,8 @@ export interface DataTableProps<TData> {
     showRowCount?: boolean
     enableSorting?: boolean
     enableColumnFilters?: boolean
+    total?: number
+    totalPages?: number
   }
   // Row actions configuration
   rowActions?: {
@@ -135,6 +137,12 @@ export interface DataTableProps<TData> {
   onRowSelectionChange?: (selectedRows: TData[]) => void
   onDragEnd?: (reorderedData: TData[]) => void
   onRowClick?: (row: TData) => void
+  // Pagination control
+  currentPage?: number
+  itemsPerPage?: number
+  onPageChange?: (page: number) => void
+  onPageSizeChange?: (size: number) => void
+  isLoading?: boolean
 }
 
 export function DataTable<TData>({
@@ -147,18 +155,24 @@ export function DataTable<TData>({
   onRowSelectionChange,
   onDragEnd,
   onRowClick,
+  currentPage,
+  itemsPerPage,
+  onPageChange,
+  onPageSizeChange,
+  isLoading = false,
 }: DataTableProps<TData>) {
-  const [data, setData] = React.useState(() => initialData)
+  // Use the data prop directly
+  const data = initialData;
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [globalFilter, setGlobalFilter] = React.useState("")
-  const [pagination, setPagination] = React.useState({
-    pageIndex: 0,
-    pageSize: tableConfig.pageSize || 10,
-  })
-  
+
+  // Use controlled pagination from props
+  const pageIndex = (currentPage ?? 1) - 1
+  const pageSize = itemsPerPage ?? (tableConfig.pageSize || 10)
+
   const sortableId = React.useId()
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
@@ -175,44 +189,44 @@ export function DataTable<TData>({
   const enhancedColumns = React.useMemo(() => {
     let enhancedCols = [...columns]
 
-    // Add drag handle column if enabled
-    if (tableConfig.enableDragAndDrop) {
-      enhancedCols.unshift({
-        id: "drag",
-        header: () => null,
-        cell: ({ row }) => <DragHandle id={(row.original as any).id || row.id} />,
-      })
-    }
+    // Add combined controls column as the very first column
+    enhancedCols.unshift({
+      id: "controls",
+      header: ({ table }) => (
+        <div className="flex items-center justify-start text-start w-[70px] min-w-[70px]">
+          <Checkbox
+            checked={
+              table.getIsAllPageRowsSelected() ||
+              (table.getIsSomePageRowsSelected() && "indeterminate")
+            }
+            onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+            aria-label="Select all"
+            className="me-auto mb-1"
+          />
+          <span className="font-mono text-muted-foreground font-normal leading-none">ID</span>
+        </div>
+      ),
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2 w-[70px] min-w-[70px]">
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label="Select row"
+          />
+          {tableConfig.enableDragAndDrop && (
+            <DragHandle id={(row.original as any).id || row.id} />
+          )}
+          <span className="font-mono text-xs text-muted-foreground">#{(row.original as any).id}</span>
+        </div>
+      ),
+      enableSorting: false,
+      enableHiding: false,
+    });
 
-    // Add selection column if enabled
-    if (tableConfig.enableRowSelection) {
-      enhancedCols.unshift({
-        id: "select",
-        header: ({ table }) => (
-          <div className="flex items-center justify-center">
-            <Checkbox
-              checked={
-                table.getIsAllPageRowsSelected() ||
-                (table.getIsSomePageRowsSelected() && "indeterminate")
-              }
-              onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-              aria-label="Select all"
-            />
-          </div>
-        ),
-        cell: ({ row }) => (
-          <div className="flex items-center justify-center">
-            <Checkbox
-              checked={row.getIsSelected()}
-              onCheckedChange={(value) => row.toggleSelected(!!value)}
-              aria-label="Select row"
-            />
-          </div>
-        ),
-        enableSorting: false,
-        enableHiding: false,
-      })
-    }
+    // Remove any old drag, select, or ID columns if present
+    enhancedCols = enhancedCols.filter(
+      col => col.id !== "drag" && col.id !== "id" && col.id !== "select" && col.id !== "drag_id"
+    );
 
     // Add actions column if enabled
     if (rowActions.enableActions) {
@@ -257,7 +271,6 @@ export function DataTable<TData>({
       columnVisibility,
       rowSelection,
       columnFilters,
-      pagination,
       globalFilter,
     },
     getRowId: (row) => (row as any).id?.toString() || Math.random().toString(),
@@ -266,14 +279,13 @@ export function DataTable<TData>({
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onPaginationChange: setPagination,
-    onGlobalFilterChange: setGlobalFilter,
+    manualPagination: true,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFacetedRowModel: getFacetedRowModel(),
     getFacetedUniqueValues: getFacetedUniqueValues(),
+    onGlobalFilterChange: setGlobalFilter,
   })
 
   // Handle row selection change
@@ -284,16 +296,12 @@ export function DataTable<TData>({
     }
   }, [rowSelection, onRowSelectionChange, table])
 
+  console.log('[DataTable] data:', data);
+
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
     if (active && over && active.id !== over.id) {
-      setData((data) => {
-        const oldIndex = dataIds.indexOf(active.id)
-        const newIndex = dataIds.indexOf(over.id)
-        const reorderedData = arrayMove(data, oldIndex, newIndex)
-        onDragEnd?.(reorderedData)
-        return reorderedData
-      })
+      onDragEnd?.(arrayMove(data, dataIds.indexOf(active.id), dataIds.indexOf(over.id)))
     }
   }
 
@@ -326,18 +334,20 @@ export function DataTable<TData>({
         data-state={row.getIsSelected() && "selected"}
         data-dragging={isDragging}
         ref={setNodeRef}
-        className="relative z-0 data-[dragging=true]:z-10 data-[dragging=true]:opacity-80 cursor-pointer"
+        className="relative z-0 data-[dragging=true]:z-10 data-[dragging=true]:opacity-80 cursor-pointer hover:z-[100] focus-within:z-[100]"
         style={{
           transform: CSS.Transform.toString(transform),
           transition: transition,
         }}
         onClick={handleRowClick}
       >
-        {row.getVisibleCells().map((cell) => (
-          <TableCell key={cell.id}>
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </TableCell>
-        ))}
+        {row.getVisibleCells().map((cell) => {
+          return (
+            <TableCell key={cell.id} className={(cell.column.columnDef.meta as any)?.className}>
+              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </TableCell>
+          );
+        })}
       </TableRow>
     )
   }
@@ -364,14 +374,16 @@ export function DataTable<TData>({
     return (
       <TableRow
         data-state={row.getIsSelected() && "selected"}
-        className="cursor-pointer"
+        className="cursor-pointer hover:z-[100] focus-within:z-[100]"
         onClick={handleRowClick}
       >
-        {row.getVisibleCells().map((cell) => (
-          <TableCell key={cell.id}>
-            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-          </TableCell>
-        ))}
+        {row.getVisibleCells().map((cell) => {
+          return (
+            <TableCell key={cell.id} className={(cell.column.columnDef.meta as any)?.className}>
+              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </TableCell>
+          );
+        })}
       </TableRow>
     )
   }
@@ -380,14 +392,14 @@ export function DataTable<TData>({
     <div className="w-full flex flex-col justify-start gap-6">
       {/* Header Section */}
       {(headerConfig.leftContent || headerConfig.rightContent) && (
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between flex-wrap gap-y-3">
           {/* Left Content */}
           <div className="flex items-center gap-2 flex-wrap">
             {headerConfig.leftContent}
           </div>
 
           {/* Right Content */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 w-full sm:w-auto">
             {typeof headerConfig.rightContent === "function"
               ? headerConfig.rightContent(table)
               : headerConfig.rightContent}
@@ -396,9 +408,7 @@ export function DataTable<TData>({
       )}
 
       {/* Table Content */}
-      <div
-        className="relative flex flex-col gap-4 overflow-auto"
-      >
+      <div className="relative flex flex-col gap-4 overflow-auto">
         <div className="overflow-hidden rounded-lg border">
           {tableConfig.enableDragAndDrop ? (
             <DndContext
@@ -414,7 +424,7 @@ export function DataTable<TData>({
                     <TableRow key={headerGroup.id}>
                       {headerGroup.headers.map((header) => {
                         return (
-                          <TableHead key={header.id} colSpan={header.colSpan}>
+                          <TableHead key={header.id} colSpan={header.colSpan} className={(header.column.columnDef.meta as any)?.className}>
                             {header.isPlaceholder
                               ? null
                               : flexRender(
@@ -428,24 +438,36 @@ export function DataTable<TData>({
                   ))}
                 </TableHeader>
                 <TableBody className="**:data-[slot=table-cell]:first:w-8 bg-white">
-                  {table.getRowModel().rows?.length ? (
-                    <SortableContext
-                      items={dataIds}
-                      strategy={verticalListSortingStrategy}
-                    >
-                      {table.getRowModel().rows.map((row) => (
-                        <DraggableRow key={row.id} row={row} />
-                      ))}
-                    </SortableContext>
+                  {isLoading ? (
+                    Array.from({ length: tableConfig.pageSize || 10 }).map((_, idx) => (
+                      <TableRow key={idx}>
+                        {enhancedColumns.map((col, colIdx) => (
+                          <TableCell key={colIdx} className={(col as any).meta?.className}>
+                            <div className="animate-pulse h-4 bg-muted rounded w-full" style={{ minHeight: 16 }} />
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
                   ) : (
-                    <TableRow>
-                      <TableCell
-                        colSpan={enhancedColumns.length}
-                        className="h-24 text-center"
+                    table.getRowModel().rows?.length ? (
+                      <SortableContext
+                        items={dataIds}
+                        strategy={verticalListSortingStrategy}
                       >
-                        No results.
-                      </TableCell>
-                    </TableRow>
+                        {table.getRowModel().rows.map((row) => (
+                          <DraggableRow key={row.id} row={row} />
+                        ))}
+                      </SortableContext>
+                    ) : (
+                      <TableRow>
+                        <TableCell
+                          colSpan={enhancedColumns.length}
+                          className="h-24 text-center"
+                        >
+                          No results.
+                        </TableCell>
+                      </TableRow>
+                    )
                   )}
                 </TableBody>
               </Table>
@@ -457,7 +479,7 @@ export function DataTable<TData>({
                   <TableRow key={headerGroup.id}>
                     {headerGroup.headers.map((header) => {
                       return (
-                        <TableHead key={header.id} colSpan={header.colSpan}>
+                        <TableHead key={header.id} colSpan={header.colSpan} className={(header.column.columnDef.meta as any)?.className}>
                           {header.isPlaceholder
                             ? null
                             : flexRender(
@@ -471,106 +493,94 @@ export function DataTable<TData>({
                 ))}
               </TableHeader>
               <TableBody className="bg-white">
-                {table.getRowModel().rows?.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <RegularRow key={row.id} row={row} />
+                {isLoading ? (
+                  Array.from({ length: tableConfig.pageSize || 10 }).map((_, idx) => (
+                    <TableRow key={idx}>
+                      {enhancedColumns.map((col, colIdx) => (
+                        <TableCell key={colIdx} className={(col as any).meta?.className}>
+                          <div className="animate-pulse h-4 bg-muted rounded w-full" style={{ minHeight: 16 }} />
+                        </TableCell>
+                      ))}
+                    </TableRow>
                   ))
                 ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={enhancedColumns.length}
-                      className="h-24 text-center"
-                    >
-                      No results.
-                    </TableCell>
-                  </TableRow>
+                  table.getRowModel().rows?.length ? (
+                    table.getRowModel().rows.map((row) => (
+                      <RegularRow key={row.id} row={row} />
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell
+                        colSpan={enhancedColumns.length}
+                        className="h-24 text-center"
+                      >
+                        No results.
+                      </TableCell>
+                    </TableRow>
+                  )
                 )}
               </TableBody>
             </Table>
           )}
         </div>
 
-        {/* Pagination */}
-        {tableConfig.enablePagination && (
-          <div className="flex items-center justify-between px-4">
-            <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-              {tableConfig.showRowCount && (
-                <>
-                  {table.getFilteredSelectedRowModel().rows.length} of{" "}
-                  {table.getFilteredRowModel().rows.length} row(s) selected.
-                </>
-              )}
+        {/* Custom Pagination Controls for Server-side Pagination */}
+        {typeof currentPage === 'number' && typeof itemsPerPage === 'number' && onPageChange && onPageSizeChange && (
+          <div className="flex items-center justify-between px-4 py-2">
+            <div className="flex items-center gap-2">
+              <span>Rows per page</span>
+              <Select
+                value={String(itemsPerPage)}
+                onValueChange={value => onPageSizeChange(Number(value))}
+              >
+                <SelectTrigger className="w-20">
+                  <SelectValue placeholder={itemsPerPage} />
+                </SelectTrigger>
+                <SelectContent side="top">
+                  {(tableConfig.pageSizeOptions || [5, 10, 20, 50]).map((pageSize) => (
+                    <SelectItem key={String(pageSize)} value={String(pageSize)}>
+                      {String(pageSize)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-            <div className="flex w-full items-center gap-8 lg:w-fit">
-              <div className="hidden items-center gap-2 lg:flex">
-                <Label htmlFor="rows-per-page" className="text-sm font-medium">
-                  Rows per page
-                </Label>
-                <Select
-                  value={`${table.getState().pagination.pageSize}`}
-                  onValueChange={(value) => {
-                    table.setPageSize(Number(value))
-                  }}
-                >
-                  <SelectTrigger className="w-20" id="rows-per-page">
-                    <SelectValue
-                      placeholder={table.getState().pagination.pageSize}
-                    />
-                  </SelectTrigger>
-                  <SelectContent side="top">
-                    {(tableConfig.pageSizeOptions || [10, 20, 30, 40, 50]).map((pageSize) => (
-                      <SelectItem key={pageSize} value={`${pageSize}`}>
-                        {pageSize}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex w-fit items-center justify-center text-sm font-medium">
-                Page {table.getState().pagination.pageIndex + 1} of{" "}
-                {table.getPageCount()}
-              </div>
-              <div className="ml-auto flex items-center gap-2 lg:ml-0">
-                <Button
-                  variant="outline"
-                  className="hidden h-8 w-8 p-0 lg:flex"
-                  onClick={() => table.setPageIndex(0)}
-                  disabled={!table.getCanPreviousPage()}
-                >
-                  <span className="sr-only">Go to first page</span>
-                  <IconChevronsLeft />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="size-8"
-                  size="icon"
-                  onClick={() => table.previousPage()}
-                  disabled={!table.getCanPreviousPage()}
-                >
-                  <span className="sr-only">Go to previous page</span>
-                  <IconChevronLeft />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="size-8"
-                  size="icon"
-                  onClick={() => table.nextPage()}
-                  disabled={!table.getCanNextPage()}
-                >
-                  <span className="sr-only">Go to next page</span>
-                  <IconChevronRight />
-                </Button>
-                <Button
-                  variant="outline"
-                  className="hidden size-8 lg:flex"
-                  size="icon"
-                  onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                  disabled={!table.getCanNextPage()}
-                >
-                  <span className="sr-only">Go to last page</span>
-                  <IconChevronsRight />
-                </Button>
-              </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => onPageChange(1)}
+                disabled={currentPage === 1}
+              >
+                <IconChevronsLeft />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => onPageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+              >
+                <IconChevronLeft />
+              </Button>
+              <span>
+                Page {currentPage} of {tableConfig.totalPages || Math.max(1, Math.ceil((tableConfig.total || 0) / itemsPerPage))}
+              </span>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => onPageChange(currentPage + 1)}
+                disabled={tableConfig.totalPages ? currentPage >= tableConfig.totalPages : false}
+              >
+                <IconChevronRight />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => onPageChange(tableConfig.totalPages || 1)}
+                disabled={tableConfig.totalPages ? currentPage >= tableConfig.totalPages : false}
+              >
+                <IconChevronsRight />
+              </Button>
             </div>
           </div>
         )}

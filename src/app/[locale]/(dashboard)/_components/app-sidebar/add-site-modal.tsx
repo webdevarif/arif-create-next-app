@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import React, { useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -7,6 +7,7 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -14,6 +15,8 @@ import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertCircle } from "lucide-react"
+import { Icons } from '@/components/common/icons'
+import { API_ROUTES } from '@/lib/routes'
 
 interface AddSiteModalProps {
   isOpen: boolean
@@ -33,7 +36,7 @@ export function AddSiteModal({ isOpen, onClose }: AddSiteModalProps) {
     setError(null)
 
     try {
-      const response = await fetch('/api/stores/register', {
+      const response = await fetch(API_ROUTES.STORES.REGISTER, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

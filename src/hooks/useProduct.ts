@@ -1,17 +1,17 @@
 import useSWR from 'swr';
-import { ProductData } from '@/types/productTypes';
-import { useState, useEffect } from 'react';
+import { ProductData } from '@/types';
+import { useState, useEffect, useCallback } from 'react';
+import { API_ROUTES, getProductSearchUrl } from '@/lib/routes';
 
 interface ProductSearchResult {
     products: ProductData[];
     total: number;
 }
 
-const fetcher = async (url: string) => {
+const fetcher = async (url: string): Promise<ProductSearchResult> => {
     const response = await fetch(url);
     if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: 'Failed to fetch products' }));
-        throw new Error(error.error || `HTTP error! status: ${response.status}`);
+        throw new Error('Failed to fetch products');
     }
     return response.json();
 };
@@ -22,9 +22,13 @@ const fetcher = async (url: string) => {
  * @param storeId The ID of the store to search in.
  * @param initialSearchQuery An optional initial search query.
  * @param loadInitial Whether to load products on initial mount (default: false).
- * @returns An object with the products, loading state, error state, and search query handlers.
+ * @returns An object with products, loading state, error state, and search query handlers.
  */
-export const useProduct = (storeId: number | null, initialSearchQuery: string = '', loadInitial: boolean = false) => {
+export const useProducts = (
+    storeId: number | null, 
+    initialSearchQuery: string = '', 
+    loadInitial: boolean = false
+) => {
     const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
     const [debouncedQuery, setDebouncedQuery] = useState(initialSearchQuery);
 
@@ -39,23 +43,28 @@ export const useProduct = (storeId: number | null, initialSearchQuery: string = 
         };
     }, [searchQuery]);
 
-    // Construct the SWR key. It will be null if storeId is missing.
-    // It fetches if the query is valid OR if initial loading is requested.
+    // Construct the SWR key with all parameters
     const hasValidQuery = debouncedQuery.trim().length > 0;
     const shouldFetch = storeId !== null && (hasValidQuery || loadInitial);
     
-    // According to WordPressAPI.md, an empty query will fetch all products, which is perfect for initial load.
     const searchKey = shouldFetch
-        ? `/api/stores/${storeId}/products?q=${encodeURIComponent(debouncedQuery)}`
+        ? getProductSearchUrl(storeId, debouncedQuery)
         : null;
 
-    const { data, error, isLoading } = useSWR<ProductSearchResult>(
+    const { data, error, isLoading, mutate } = useSWR<ProductSearchResult>(
         searchKey,
         fetcher,
         {
             keepPreviousData: true, // Show stale data while new data is loading
+            revalidateOnFocus: false, // Don't revalidate when window gains focus
+            revalidateOnReconnect: false, // Don't revalidate when reconnecting
         }
     );
+
+    // Function to refresh all product data
+    const mutateAll = useCallback(() => {
+        mutate(undefined, { revalidate: true });
+    }, [mutate]);
 
     return {
         products: data?.products || [],
@@ -64,5 +73,7 @@ export const useProduct = (storeId: number | null, initialSearchQuery: string = 
         error,
         searchQuery,
         setSearchQuery,
+        mutate,
+        mutateAll,
     };
 };

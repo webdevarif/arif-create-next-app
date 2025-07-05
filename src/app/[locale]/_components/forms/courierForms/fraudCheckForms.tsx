@@ -2,16 +2,20 @@
 
 "use client"
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { AlertTriangle, CheckCircle, UserPlus, Shield, TrendingUp, Package, Search, Loader2, BarChart3, UserCheck, Sparkles } from "lucide-react"
 import Image from "next/image"
 import { toast } from "sonner"
 import { Separator } from '@/components/ui/separator'
-import EmptyState from '@/components/common/empty-state'
+import { EmptyState } from '@/components/common/empty-state'
+import { StoreEntityData } from '@/types'
+import { API_ROUTES } from '@/lib/routes'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Icons } from '@/components/common/icons'
 
 interface CourierData {
   status: string;
@@ -140,7 +144,7 @@ export function FraudCheckForm({ storeId }: { storeId: number }) {
     setIsLoading(true)
     
     try {
-      const response = await fetch(`/api/stores/${storeId}/customers/${encodeURIComponent(normalizedPhone)}/courier`)
+      const response = await fetch(API_ROUTES.CUSTOMERS.COURIER_BY_PHONE(storeId, normalizedPhone))
 
       if (!response.ok) {
         if (response.status === 404) {
@@ -212,61 +216,56 @@ export function FraudCheckForm({ storeId }: { storeId: number }) {
       </div>
 
       <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+        <Icons.search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
         <form onSubmit={handleSubmit} className="flex items-center gap-2">
           <Input
-            id="phoneNumber"
             type="text"
+            placeholder="Enter phone number..."
             value={phoneNumber}
             onChange={(e) => setPhoneNumber(e.target.value)}
-            placeholder="Search by phone number... (e.g., 018... or +88018...)"
-            className="w-full text-lg pl-12 pr-48 py-6"
+            className="pl-12 pr-4 py-3 text-lg"
             disabled={isLoading}
           />
-          <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
-            <Button
-              type="submit"
-              size="lg"
-              disabled={isLoading || !phoneNumber.trim()}
-              className="flex items-center gap-2"
-            >
-              {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <Search className="w-5 h-5" />
-              )}
-              {isLoading ? 'Checking...' : 'Check'}
-            </Button>
-            {result && (
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                onClick={clearResult}
-                disabled={isLoading}
-              >
-                Clear
-              </Button>
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isLoading || !phoneNumber.trim()}
+            className="flex items-center gap-2"
+          >
+            {isLoading ? (
+              <Icons.loader className="w-5 h-5 animate-spin" />
+            ) : (
+              <Icons.search className="w-5 h-5" />
             )}
-          </div>
+            {isLoading ? 'Checking...' : 'Check'}
+          </Button>
+          {result && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={clearResult}
+              disabled={isLoading}
+            >
+              Clear
+            </Button>
+          )}
         </form>
       </div>
       
       {isLoading ? (
          <div className="flex justify-center items-center p-16">
-            <Loader2 className="w-12 h-12 animate-spin text-primary" />
+            <Icons.loader className="w-12 h-12 animate-spin text-primary" />
          </div>
       ) : result ? (
         <ResultCard result={result} />
       ) : (
         <div className="pt-8">
-            <EmptyState
-                showCard={false}
-                centered={true}
-                customImage="https://illustrations.popsy.co/gray/file-transfer.svg"
-                title="Check Fraud by Phone Number"
-                description="Enter a customer's phone number above to check their complete courier delivery history and risk profile instantly."
-            />
+            <div className="text-center py-12">
+                <Icons.search className="mx-auto w-16 h-16 text-gray-300 mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No Courier Data</h3>
+                <p className="text-gray-600">Enter a phone number to check courier fraud risk.</p>
+            </div>
         </div>
       )}
     </div>
@@ -288,25 +287,25 @@ function ResultCard({ result }: { result: FraudCheckResult }) {
     switch (riskLevel) {
       case 'low':
         return { 
-          icon: <CheckCircle className="w-4 h-4" />,
+          icon: <Icons.checkCircle className="w-4 h-4" />,
           badgeClass: "bg-green-100 text-green-800 hover:bg-green-200 border border-green-200",
           gradientClass: "from-green-50 to-emerald-50"
         };
       case 'medium':
         return { 
-          icon: <Shield className="w-4 h-4" />,
+          icon: <Icons.shield className="w-4 h-4" />,
           badgeClass: "bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-200",
           gradientClass: "from-yellow-50 to-amber-50"
         };
       case 'high':
         return { 
-          icon: <AlertTriangle className="w-4 h-4" />,
+          icon: <Icons.exclamationCircle className="w-4 h-4" />,
           badgeClass: "bg-red-100 text-red-800 hover:bg-red-200 border border-red-200",
           gradientClass: "from-red-50 to-rose-50"
         };
       default: // new customer
         return {
-          icon: <UserPlus className="w-4 h-4" />,
+          icon: <Icons.userPlus className="w-4 h-4" />,
           badgeClass: "bg-blue-100 text-blue-800 hover:bg-blue-200 border border-blue-200",
           gradientClass: "from-blue-50 to-sky-50"
         };
@@ -337,13 +336,13 @@ function ResultCard({ result }: { result: FraudCheckResult }) {
         {/* AI Summary Section */}
         <div>
             <h3 className="text-lg font-semibold text-gray-800 mb-2 flex items-center gap-2">
-                <Sparkles className="text-purple-500" />
+                <Icons.sparkles className="text-purple-500" />
                 AI Risk Analysis (Bangla)
             </h3>
             <div className="bg-purple-50 border border-purple-200 p-4 rounded-lg text-purple-900 min-h-[60px] flex items-center">
                 {isAiSummaryLoading ? (
                     <div className="flex items-center gap-2 text-sm">
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <Icons.loader className="w-4 h-4 animate-spin" />
                         <span>AI আপনার জন্য বিশ্লেষণ করছে...</span>
                     </div>
                 ) : (
@@ -356,9 +355,9 @@ function ResultCard({ result }: { result: FraudCheckResult }) {
 
         {/* Summary Section */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-          <StatDisplay icon={<TrendingUp className="text-green-500"/>} label="Success Rate" value={`${summary.success_ratio.toFixed(1)}%`} />
-          <StatDisplay icon={<Package className="text-blue-500"/>} label="Total Parcels" value={summary.total_parcel.toString()} />
-          <StatDisplay icon={<BarChart3 className="text-indigo-500"/>} label="Parcels (Success/Cancelled)" value={`${summary.success_parcel} / ${summary.cancelled_parcel}`} />
+          <StatDisplay icon={<Icons.trendingUp className="text-green-500"/>} label="Success Rate" value={`${summary.success_ratio.toFixed(1)}%`} />
+          <StatDisplay icon={<Icons.package className="text-blue-500"/>} label="Total Parcels" value={summary.total_parcel.toString()} />
+          <StatDisplay icon={<Icons.chartBar className="text-indigo-500"/>} label="Parcels (Success/Cancelled)" value={`${summary.success_parcel} / ${summary.cancelled_parcel}`} />
         </div>
         
         <Separator />
@@ -374,7 +373,7 @@ function ResultCard({ result }: { result: FraudCheckResult }) {
             </div>
           ) : (
             <div className="text-center py-8 bg-gray-50 rounded-lg">
-              <UserCheck className="mx-auto w-12 h-12 text-gray-400" />
+              <Icons.userCheck className="mx-auto w-12 h-12 text-gray-400" />
               <p className="mt-2 text-sm text-gray-600">No active courier history for this customer.</p>
             </div>
           )}

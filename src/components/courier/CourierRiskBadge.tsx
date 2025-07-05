@@ -66,7 +66,7 @@ export function CourierRiskBadge({ courierData, phone }: CourierRiskBadgeProps) 
               </div>
             </div>
             <div className="text-xs text-gray-600 bg-gray-50 p-2 rounded">
-              They may be a new customer or haven't used courier services yet.
+              They may be a new customer or haven&apos;t used courier services yet.
             </div>
           </div>
         </HoverCardContent>

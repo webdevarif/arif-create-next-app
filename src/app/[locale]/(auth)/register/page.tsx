@@ -1,5 +1,5 @@
 'use client';
-import RegisterForm from '@/app/[locale]/_components/forms/authForms/registerForm';
+import RegisterForm from '@/components/auth/form-register';
 
 export default function Register() {
 

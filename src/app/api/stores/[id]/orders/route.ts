@@ -1,63 +1,61 @@
+// src/app/api/stores/[id]/orders/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
-import { auth } from '@/lib/auth';
+import { addOrderFormSchema } from '@/types/schemas';
+import { OrderService, StoreService } from '@/services/main';
+import RESPONSE_CODE from '@/lib/response-code';
+import {
+  extractPaginationParams,
+  createErrorResponse,
+  createSuccessResponse,
+  handleApiError,
+  parseAndValidateRequest
+} from '@/lib/utils';
 
+// GET - List orders
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
     try {
-        const session = await auth();
-        if (!session?.user) {
-            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        const storeId = parseInt(params.id, 10);
+        if (isNaN(storeId)) {
+            return createErrorResponse(
+                'Invalid store ID',
+                'STORE_INVALID_ID',
+                400
+            );
         }
 
-        const storeId = parseInt(params.id);
-        const userId = parseInt(session.user.id);
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            return createErrorResponse(
+                'Authentication required',
+                'AUTHENTICATION_REQUIRED',
+                401
+            );
+        }
 
-        // Verify user owns the store
-        const store = await db.stores.findFirst({
-            where: {
-                id: storeId,
-                owner_id: userId,
-            },
+        // Extract pagination parameters
+        const { page, limit, search } = extractPaginationParams(request);
+
+        // Get orders using service
+        const result = await OrderService.getOrdersByStore(storeId, {
+            page,
+            limit,
+            search
         });
 
-        if (!store) {
-            return NextResponse.json({ error: 'Store not found or access denied' }, { status: 404 });
+        if (!result.success) {
+            return createErrorResponse(
+                result.error!,
+                result.code || RESPONSE_CODE.ORDER_FETCH_FAILED,
+                400
+            );
         }
 
-        const { searchParams } = new URL(request.url);
-        const page = parseInt(searchParams.get('page') || '1');
-        const limit = parseInt(searchParams.get('limit') || '20');
-        const search = searchParams.get('q') || '';
+        // Access the orders and total from the result
+        const orders = result.orders || [];
+        const total = result.total || orders.length;
 
-        const whereClause: any = {
-            store_id: storeId,
-        };
-
-        if (search) {
-            whereClause.OR = [
-                { billing_phone: { contains: search } },
-                { billing_first_name: { contains: search } },
-                { billing_last_name: { contains: search } },
-                { order_id: { contains: search } },
-            ];
-        }
-
-        const [orders, total] = await db.$transaction([
-            db.orders.findMany({
-                where: whereClause,
-                include: {
-                    customers: true, // Include the related customer data
-                },
-                orderBy: {
-                    order_date: 'desc',
-                },
-                skip: (page - 1) * limit,
-                take: limit,
-            }),
-            db.orders.count({ where: whereClause }),
-        ]);
-
-        return NextResponse.json({
+        return createSuccessResponse({
             orders,
             total,
             page,
@@ -65,7 +63,61 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         });
 
     } catch (error) {
-        console.error("Error fetching orders:", error);
-        return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+        return handleApiError(error, 'GET_ORDERS');
+    }
+}
+
+// POST - Create order
+export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+    try {
+        const storeId = parseInt(params.id, 10);
+        if (isNaN(storeId)) {
+            return createErrorResponse(
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
+            );
+        }
+
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            return createErrorResponse(
+                'Authentication required',
+                RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                401
+            );
+        }
+
+        // Parse and validate request body
+        const validationResult = await parseAndValidateRequest(request, addOrderFormSchema);
+        if (!validationResult.success) {
+            return createErrorResponse(
+                validationResult.error!,
+                RESPONSE_CODE.ORDER_ADDED_FAILED,
+                validationResult.status!,
+                validationResult.details
+            );
+        }
+        const values = validationResult.data!;
+
+        // Create order
+        const result = await OrderService.createOrder(values, storeId, request);
+        if (result.success) {
+            return createSuccessResponse(
+                { order: result.order },
+                RESPONSE_CODE.ORDER_ADDED_SUCCESS,
+                200,
+                result.message
+            );
+        } else {
+            return createErrorResponse(
+                result.error!,
+                RESPONSE_CODE.ORDER_ADDED_FAILED,
+                400
+            );
+        }
+    } catch (error) {
+        return handleApiError(error, 'ORDER_CREATION');
     }
 } 

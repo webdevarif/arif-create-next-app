@@ -32,17 +32,7 @@ const nextConfig = {
         BULKSMS_API_KEY: process.env.BULKSMS_API_KEY,
         BULKSMS_SENDER_ID: process.env.BULKSMS_SENDER_ID,
     },
-    experimental: {
-        turbo: {
-            rules: {
-                // Optimize SVG handling
-                '*.svg': {
-                    loaders: ['@svgr/webpack'],
-                    as: '*.js',
-                },
-            },
-        },
-    },
+    
     images: {
         remotePatterns: [
             {

@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { OrderService, StoreService } from '@/services/main';
+import RESPONSE_CODE from '@/lib/response-code';
+import { createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+
+// DELETE /api/stores/[id]/orders/bulk-actions
+export async function DELETE(
+    request: NextRequest,
+    { params }: { params: { id: string } }
+) {
+    try {
+        const storeId = parseInt(params.id, 10);
+        if (isNaN(storeId)) {
+            return createErrorResponse(
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
+            );
+        }
+
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            return createErrorResponse(
+                'Authentication required',
+                RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                401
+            );
+        }
+        
+        // Parse JSON body for order IDs
+        const body = await request.json();
+        const ids = Array.isArray(body.ids) ? body.ids : [];
+        if (!ids.length) {
+            return createErrorResponse(
+                'No order IDs provided',
+                RESPONSE_CODE.ORDER_BULK_IDS_REQUIRED,
+                400
+            );
+        }
+
+        // Bulk delete
+        const result = await OrderService.deleteOrdersBulkByStoreId(ids, storeId, authResult.userId);
+        
+        if (result.success) {
+            return createSuccessResponse(
+                { deletedCount: result.deletedCount },
+                RESPONSE_CODE.ORDER_BULK_DELETED_SUCCESS,
+                200,
+                `Successfully deleted ${result.deletedCount} orders`
+            );
+        } else {
+            return createErrorResponse(
+                result.error || 'Failed to delete orders',
+                RESPONSE_CODE.ORDER_BULK_DELETED_FAILED,
+                400
+            );
+        }
+    } catch (error) {
+        return handleApiError(error, 'BULK_DELETE_ORDERS');
+    }
+} 

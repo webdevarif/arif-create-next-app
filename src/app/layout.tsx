@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { SWRProvider } from "@/components/providers/swr-provider";
 import GsapProvider from "@/components/providers/gsap-provider";
 import { LenisProvider } from "@/components/providers/lenis-provider";
+import NProgressProvider from "@/components/providers/nprogress-provider";
 
 export const metadata: Metadata = {
   title: "Fast Courier | a Quickier Courier Management System",
@@ -33,7 +34,9 @@ export default function RootLayout({
           <ThemeProvider>
             <GsapProvider>
               <LenisProvider>
-                {children}
+                <NProgressProvider>
+                  {children}
+                </NProgressProvider>
               </LenisProvider>
             </GsapProvider>
           </ThemeProvider>

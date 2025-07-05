@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import React, { useState, useEffect } from "react"
 import { useForm } from "react-hook-form"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, CheckCircle, XCircle, Phone, Key, ArrowLeft, Check, RefreshCw } from "lucide-react"
+import { API_ROUTES } from '@/lib/routes'
 
 interface PhoneVerificationForm {
   phone: string
@@ -60,7 +61,7 @@ const TestOTPPage = () => {
     setMessage(null)
     
     try {
-      const response = await fetch('/api/stores/1/otp/send', {
+      const response = await fetch(API_ROUTES.OTP.SEND(1), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -105,7 +106,7 @@ const TestOTPPage = () => {
     }
     
     try {
-      const response = await fetch('/api/stores/1/otp/verify', {
+      const response = await fetch(API_ROUTES.OTP.VERIFY(1), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -144,7 +145,7 @@ const TestOTPPage = () => {
 
   const checkOTPStatus = async (phone: string, purpose: string) => {
     try {
-      const response = await fetch('/api/stores/1/otp/status', {
+      const response = await fetch(API_ROUTES.OTP.STATUS(1), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -244,7 +245,7 @@ const TestOTPPage = () => {
             </CardTitle>
             <CardDescription>
               {step === 'phone' 
-                ? 'We\'ll send a verification code to your phone number' 
+                ? 'We&apos;ll send a verification code to your phone number' 
                 : `Enter the 6-digit code sent to ${formatPhoneForDisplay(phoneNumber)}`
               }
             </CardDescription>
@@ -395,10 +396,10 @@ const TestOTPPage = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-2 text-sm text-gray-600">
-              <p>1. <strong>Enter your phone number</strong> and click "Send Verification Code"</p>
+              <p>1. <strong>Enter your phone number</strong> and click &quot;Send Verification Code&quot;</p>
               <p>2. <strong>Check your SMS</strong> for the 6-digit verification code</p>
               <p>3. <strong>Enter the code</strong> in the input boxes above (or paste the entire code)</p>
-              <p>4. <strong>Click "Verify"</strong> or wait for auto-verification</p>
+              <p>4. <strong>Click &quot;Verify&quot;</strong> or wait for auto-verification</p>
               <p className="text-orange-600">
                 <strong>Note:</strong> Make sure your BulkSMS API credentials are configured
               </p>

@@ -1,7 +1,7 @@
 import React from 'react'
 import { FraudCheckForm } from '@/app/[locale]/_components/forms/courierForms/fraudCheckForms'
 import { auth } from '@/lib/auth'
-import { StoreService } from '@/services/StoreService'
+import { StoreService } from '@/services/main'
 
 interface FraudCheckPageProps {
   searchParams: { store?: string }
@@ -18,7 +18,7 @@ const FraudCheckPage = async ({ searchParams }: FraudCheckPageProps) => {
   if (!selectedStoreId) {
     const stores = await StoreService.getStoresByOwner(userId)
     if (stores.length > 0) {
-      selectedStoreId = stores[0].id
+      selectedStoreId = stores[0].id || null
     }
   }
 

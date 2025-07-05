@@ -2,6 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Import NProgress styles */
+@import '../styles/nprogress.css';
+
 @layer base {
   :root {
     --background: 0 0% 100%;

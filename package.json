@@ -6,7 +6,6 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "seed": "npx prisma db seed",
     "lint": "next lint"
   },
   "dependencies": {
@@ -16,7 +15,9 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@gsap/react": "^2.1.2",
     "@hookform/resolvers": "^3.9.0",
+    "@hugeicons/react": "^1.0.5",
     "@prisma/client": "^5.17.0",
+    "@radix-ui/react-accordion": "^1.2.11",
     "@radix-ui/react-avatar": "^1.1.0",
     "@radix-ui/react-checkbox": "^1.3.2",
     "@radix-ui/react-dialog": "^1.1.14",
@@ -37,6 +38,7 @@
     "@tabler/icons-react": "^3.11.0",
     "@tanstack/react-table": "^8.21.3",
     "@types/bcryptjs": "^2.4.6",
+    "@types/nprogress": "^0.2.3",
     "@types/uuid": "^10.0.0",
     "bcrypt": "^5.1.1",
     "bcryptjs": "^2.4.3",
@@ -47,11 +49,13 @@
     "fetch-meta-tags": "^1.1.0",
     "gsap": "^3.13.0",
     "lenis": "^1.3.4",
+    "libphonenumber-js": "^1.12.9",
     "lucide-react": "^0.414.0",
     "next": "14.2.5",
     "next-auth": "^5.0.0-beta.19",
     "next-intl": "^3.17.2",
     "next-themes": "^0.4.6",
+    "nprogress": "^0.2.0",
     "react": "^18",
     "react-dom": "^18",
     "react-hook-form": "^7.52.1",
@@ -85,7 +89,6 @@
     "typescript": "^5.5.4"
   },
   "prisma": {
-    "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed/seed.ts",
     "schema": "prisma/schema.prisma"
   }
 }

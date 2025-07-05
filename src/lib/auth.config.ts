@@ -1,9 +1,11 @@
 // auth.config.ts
 import Credentials from "next-auth/providers/credentials";
-import { loginFormSchema } from "@/types/authTypes";
-import { AuthService } from "@/services/AuthService";
+import { loginFormSchema } from "@/types/schemas";
 import Google from "next-auth/providers/google";
-import { UserData } from "@/types/authTypes";
+import { UserEntity } from "@/types/core";
+import { PasswordUtils } from "@/lib/utils";
+import { db } from "@/lib/db";
+import { AuthService } from '@/services/external';
 
 const authConfig = {
     providers: [
@@ -12,11 +14,10 @@ const authConfig = {
             clientSecret: process.env.AUTH_GOOGLE_SECRET as string,
             async profile(profile) {
                 const username = profile.email?.split('@')[0];
-
+                
                 return {
                     id: profile.sub,
-                    first_name: profile.given_name,
-                    last_name: profile.family_name,
+                    name: profile.name,
                     email: profile.email,
                     image: profile.picture,
                     username,
@@ -35,29 +36,36 @@ const authConfig = {
                 const { username, password } = validatedFields.data;
                 
                 try {
-                    // Use AuthService to get user
-                    const user = await AuthService.create({} as UserData).getUserByUsernameOrEmail(username);
+                    // Get user from database
+                    let user = await AuthService.getUserByUsernameOrEmail(username);
 
-                    if (!user || !user.password) {
-                        console.log("[NEXTAUTH] User not found or no password");
+                    if (!user) {
+                        // User doesn't exist - this could be a registration attempt
+                        // For now, we'll just return null (user not found)
+                        // You can implement registration logic here if needed
+                        console.log("[NEXTAUTH] User not found:", username);
                         return null;
                     }
 
-                    console.log("[NEXTAUTH] Found user:", user.username, "Password exists:", !!user.password);
-                    console.log("[NEXTAUTH] Input password length:", password.length);
-                    console.log("[NEXTAUTH] Stored password hash:", user.password.substring(0, 20) + "...");
+                    if (!(user as any).password) {
+                        console.log("[NEXTAUTH] User found but no password (OAuth user)");
+                        return null;
+                    }
 
-                    // Verify password using AuthService
-                    const passwordsMatch = await AuthService.create({} as UserData).comparePassword(password, user.password);
+                    console.log("[NEXTAUTH] Found user:", user.username, "Password exists:", !!(user as any).password);
+                    console.log("[NEXTAUTH] Input password length:", password.length);
+                    console.log("[NEXTAUTH] Stored password hash:", (user as any).password.substring(0, 20) + "...");
+
+                    // Verify password using PasswordUtils
+                    const passwordsMatch = await PasswordUtils.comparePassword(password, (user as any).password);
 
                     console.log("[NEXTAUTH] Password match result:", passwordsMatch);
 
                     if (passwordsMatch) {
                         console.log("[NEXTAUTH] Login successful for user:", user.username);
                         return {
-                            id: user.id.toString(),
-                            first_name: user.first_name || "",
-                            last_name: user.last_name || "",
+                            id: user.id?.toString() || "",
+                            name: user.name || "",
                             username: user.username,
                             email: user.email,
                             role: user.role,

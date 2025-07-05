@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { usePathname } from "next/navigation"
 import {
   Sheet,
   SheetContent,
@@ -9,7 +10,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { CreateOrderForm } from "../forms/orderForms/CreateOrderForm"
+import AddOrderForm from "@/app/[locale]/_components/forms/orderForms/add-order-form"
+import { useStoreById } from "@/hooks/useStore"
 
 interface AddOrderModalProps {
   isOpen?: boolean
@@ -19,6 +21,14 @@ interface AddOrderModalProps {
 
 export function AddOrderModal({ isOpen, onClose, trigger }: AddOrderModalProps) {
   const [mounted, setMounted] = useState(false);
+  const pathname = usePathname();
+  
+  // Extract store ID from URL pattern /dashboard/[store_id]
+  const storeIdMatch = pathname.match(/\/dashboard\/(\d+)/);
+  const storeId = storeIdMatch ? parseInt(storeIdMatch[1], 10) : null;
+  
+  // Fetch store data using the hook
+  const { store, isLoadingStore } = useStoreById(storeId);
 
   useEffect(() => {
     setMounted(true);
@@ -39,7 +49,13 @@ export function AddOrderModal({ isOpen, onClose, trigger }: AddOrderModalProps) 
           </SheetDescription>
         </SheetHeader>
         <div className="mt-6 overflow-y-auto max-h-[calc(100vh-130px)]">
-          <CreateOrderForm onSuccess={onClose} />
+          {isLoadingStore ? (
+            <div className="flex justify-center items-center p-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            </div>
+          ) : (
+            <AddOrderForm store={store || null} onSuccess={onClose} />
+          )}
         </div>
       </SheetContent>
     </Sheet>

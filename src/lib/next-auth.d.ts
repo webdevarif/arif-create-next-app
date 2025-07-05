@@ -3,8 +3,7 @@ import { type DefaultSession } from "next-auth";
 
 export type ExtendedUser = DefaultSession["user"] & {
     id: string;
-    first_name: string;
-    last_name?: string;
+    name: string;
     username?: string;
     email?: string;
     role?: string;
@@ -19,8 +18,7 @@ declare module "next-auth" {
 
     interface User {
         id: string;
-        first_name: string;
-        last_name?: string;
+        name: string;
         username?: string;
         email?: string;
         role?: string;

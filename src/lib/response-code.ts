@@ -4,7 +4,8 @@ export default {
     // COMMON
     SUCCESS: "SUCCESS", // success
     ERROR: "ERROR", // error
-    UNEXPECTED_ERROR: "UNEXPECTED_ERROR", // unexpected error
+    UNEXPECTED_ERROR: "UNEXPECTED_ERROR", // unexpected error from the server
+    UNAUTHORIZED: "UNAUTHORIZED", // unauthorized
 
     // AUTHENTICATION
     AUTHENTICATION_REQUIRED: "AUTHENTICATION_REQUIRED", // authentication required
@@ -16,6 +17,22 @@ export default {
 
     // ORDER
     ORDER_FETCH_FAILED: "ORDER_FETCH_FAILED",
+    ORDER_ADDED_SUCCESS: "ORDER_ADDED_SUCCESS", // order added successfully
+    ORDER_ADDED_FAILED: "ORDER_ADDED_FAILED", // failed to add order
+    ORDER_INVALID_ID: "ORDER_INVALID_ID", // invalid order id
+    ORDER_NOT_FOUND: "ORDER_NOT_FOUND", // order not found
+    ORDER_ALREADY_EXISTS: "ORDER_ALREADY_EXISTS", // order already exists with this order id
+    ORDER_INVALID_TOTAL_PRICE: "ORDER_INVALID_TOTAL_PRICE", // invalid total price must be a positive number
+    ORDER_UPDATED_SUCCESS: "ORDER_UPDATED_SUCCESS", // order updated successfully
+    ORDER_UPDATED_FAILED: "ORDER_UPDATED_FAILED", // failed to update order
+    ORDER_DELETED_SUCCESS: "ORDER_DELETED_SUCCESS", // order deleted successfully
+    ORDER_DELETED_FAILED: "ORDER_DELETED_FAILED", // failed to delete order
+    ORDER_BULK_DELETED_SUCCESS: "ORDER_BULK_DELETED_SUCCESS", // order bulk deleted successfully
+    ORDER_BULK_DELETED_FAILED: "ORDER_BULK_DELETED_FAILED", // failed to delete order bulk
+    ORDER_BULK_IDS_REQUIRED: "ORDER_BULK_IDS_REQUIRED", // order bulk ids required
+    ORDER_INVALID_PHONE: "ORDER_INVALID_PHONE", // invalid phone number
+    ORDER_INVALID_NAME: "ORDER_INVALID_NAME", // invalid name
+    ORDER_INVALID_ALTERNATIVE_PHONE: "ORDER_INVALID_ALTERNATIVE_PHONE", // invalid alternative phone number
 
     // STORE
     STORE_CREATION_FAILED: "STORE_CREATION_FAILED", // failed to create store
@@ -37,6 +54,8 @@ export default {
     STORE_URL_OR_API_KEY_MISSING: "STORE_URL_OR_API_KEY_MISSING", // store url or api key missing
     STORE_INVALID_URL_OR_API_KEY: "STORE_INVALID_URL_OR_API_KEY", // store url or api key invalid
     STORE_NOT_VERIFIED: "STORE_NOT_VERIFIED", // store is not verified
+    STORE_NOT_OWNER: "STORE_NOT_OWNER", // you are not the owner of this store
+    STORE_OWNER_REQUIRED: "STORE_OWNER_REQUIRED", // store owner is required
     
     STORE_API_KEY_REGENERATION_SUCCESS: "STORE_API_KEY_REGENERATION_SUCCESS", // api key regenerated successfully
     STORE_API_KEY_REGENERATION_FAILED: "STORE_API_KEY_REGENERATION_FAILED", // failed to regenerate api key
@@ -45,7 +64,6 @@ export default {
     STORE_API_KEY_VERIFICATION_FAILED: "STORE_API_KEY_VERIFICATION_FAILED", // failed to verify api key
     STORE_API_KEY_VERIFIED: "STORE_API_KEY_VERIFIED", // api key verified
     STORE_API_KEY_VERIFICATION_REQUIRED: "STORE_API_KEY_VERIFICATION_REQUIRED", // api key verification required
-
 
     // CUSTOMER
     CUSTOMER_ADDED_SUCCESS: "CUSTOMER_ADDED_SUCCESS", // customer added successfully
@@ -61,5 +79,61 @@ export default {
     CUSTOMER_BILLING_ADDRESS_REQUIRED: "CUSTOMER_BILLING_ADDRESS_REQUIRED", // billing address is required
     CUSTOMER_BILLING_STATE_REQUIRED: "CUSTOMER_BILLING_STATE_REQUIRED", // billing state is required
     CUSTOMER_ALREADY_EXISTS: "CUSTOMER_ALREADY_EXISTS", // customer already exists
-    
+    CUSTOMER_DELETED_SUCCESS: "CUSTOMER_DELETED_SUCCESS", // customer deleted successfully
+    CUSTOMER_DELETED_FAILED: "CUSTOMER_DELETED_FAILED", // failed to delete customer
+    CUSTOMER_BULK_DELETED_SUCCESS: "CUSTOMER_BULK_DELETED_SUCCESS", // customers bulk deleted successfully
+    CUSTOMER_BULK_DELETED_FAILED: "CUSTOMER_BULK_DELETED_FAILED", // failed to delete customers bulk
+    CUSTOMER_UPDATED_SUCCESS: "CUSTOMER_UPDATED_SUCCESS", // customer updated successfully
+    CUSTOMER_UPDATED_FAILED: "CUSTOMER_UPDATED_FAILED", // failed to update customer
+
+    // OTP
+    OTP_SENT_SUCCESS: "OTP_SENT_SUCCESS", // OTP sent successfully
+    OTP_SENT_FAILED: "OTP_SENT_FAILED", // failed to send OTP
+    OTP_VERIFIED_SUCCESS: "OTP_VERIFIED_SUCCESS", // OTP verified successfully
+    OTP_VERIFIED_FAILED: "OTP_VERIFIED_FAILED", // failed to verify OTP
+    OTP_INVALID: "OTP_INVALID", // invalid OTP code
+    OTP_EXPIRED: "OTP_EXPIRED", // OTP expired
+    OTP_RATE_LIMITED: "OTP_RATE_LIMITED", // OTP rate limited
+    OTP_MAX_ATTEMPTS_EXCEEDED: "OTP_MAX_ATTEMPTS_EXCEEDED", // maximum OTP attempts exceeded
+    OTP_PHONE_REQUIRED: "OTP_PHONE_REQUIRED", // phone number required for OTP
+    OTP_PURPOSE_REQUIRED: "OTP_PURPOSE_REQUIRED", // purpose required for OTP
+    OTP_CODE_REQUIRED: "OTP_CODE_REQUIRED", // OTP code required
+
+    // COURIER
+    COURIER_ORDER_CREATED_SUCCESS: "COURIER_ORDER_CREATED_SUCCESS", // courier order created successfully
+    COURIER_ORDER_CREATED_FAILED: "COURIER_ORDER_CREATED_FAILED", // failed to create courier order
+    COURIER_BULK_ORDER_CREATED_SUCCESS: "COURIER_BULK_ORDER_CREATED_SUCCESS", // bulk courier orders created successfully
+    COURIER_BULK_ORDER_CREATED_FAILED: "COURIER_BULK_ORDER_CREATED_FAILED", // failed to create bulk courier orders
+    COURIER_TRACKING_FETCHED_SUCCESS: "COURIER_TRACKING_FETCHED_SUCCESS", // courier tracking fetched successfully
+    COURIER_TRACKING_FETCHED_FAILED: "COURIER_TRACKING_FETCHED_FAILED", // failed to fetch courier tracking
+    COURIER_DATA_UPDATED_SUCCESS: "COURIER_DATA_UPDATED_SUCCESS", // courier data updated successfully
+    COURIER_DATA_UPDATED_FAILED: "COURIER_DATA_UPDATED_FAILED", // failed to update courier data
+    COURIER_DATA_FETCHED_SUCCESS: "COURIER_DATA_FETCHED_SUCCESS", // courier data fetched successfully
+    COURIER_DATA_FETCHED_FAILED: "COURIER_DATA_FETCHED_FAILED", // failed to fetch courier data
+    COURIER_CUSTOMER_NOT_FOUND: "COURIER_CUSTOMER_NOT_FOUND", // customer not found for courier data
+
+    // AI
+    AI_RISK_ASSESSMENT_SUCCESS: "AI_RISK_ASSESSMENT_SUCCESS", // AI risk assessment completed successfully
+    AI_RISK_ASSESSMENT_FAILED: "AI_RISK_ASSESSMENT_FAILED", // failed to complete AI risk assessment
+    AI_SERVICE_NOT_CONFIGURED: "AI_SERVICE_NOT_CONFIGURED", // AI service not configured
+    AI_API_REQUEST_FAILED: "AI_API_REQUEST_FAILED", // AI API request failed
+
+    // PRODUCT
+    PRODUCT_SEARCH_SUCCESS: "PRODUCT_SEARCH_SUCCESS", // product search completed successfully
+    PRODUCT_SEARCH_FAILED: "PRODUCT_SEARCH_FAILED", // failed to search products
+    PRODUCT_STORE_NOT_CONFIGURED: "PRODUCT_STORE_NOT_CONFIGURED", // store not configured for product search
+    PRODUCT_STORE_TIMEOUT: "PRODUCT_STORE_TIMEOUT", // store request timeout
+    PRODUCT_STORE_ERROR: "PRODUCT_STORE_ERROR", // store returned error
+
+    // AUTH
+    AUTH_USER_CREATED_SUCCESS: "AUTH_USER_CREATED_SUCCESS", // user created successfully
+    AUTH_USER_CREATED_FAILED: "AUTH_USER_CREATED_FAILED", // failed to create user
+    AUTH_USER_EXISTS: "AUTH_USER_EXISTS", // user already exists
+    AUTH_USER_NOT_FOUND: "AUTH_USER_NOT_FOUND", // user not found
+    AUTH_PASSWORD_COMPARISON_FAILED: "AUTH_PASSWORD_COMPARISON_FAILED", // password comparison failed
+    AUTH_PASSWORD_HASH_FAILED: "AUTH_PASSWORD_HASH_FAILED", // password hashing failed
+
+    // CLIPBOARD
+    CLIPBOARD_COPY_SUCCESS: "CLIPBOARD_COPY_SUCCESS", // clipboard copy success
+    CLIPBOARD_COPY_FAILED: "CLIPBOARD_COPY_FAILED", // clipboard copy failed
 }

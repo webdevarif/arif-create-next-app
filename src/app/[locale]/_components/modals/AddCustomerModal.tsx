@@ -16,17 +16,19 @@ import { Textarea } from "@/components/ui/textarea"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { Icons } from "@/lib/icons"
+import { Icons } from "@/components/common/icons"
 import { useParams } from "next/navigation"
 import { useCustomers } from "@/hooks/useCustomer"
 import Loading from "@/components/common/loading"
 import Error from "@/components/common/error"
 import Success from "@/components/common/success"
-import { StateSelect } from "@/app/[locale]/_components/forms/orderForms/select-district"
+import { DistrictSelect } from '@/app/[locale]/_components/forms/orderForms/select-district';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { StoreEntityData } from '@/types';
+import { API_ROUTES } from '@/lib/routes';
 
 const customerFormSchema = z.object({
-  first_name: z.string().min(1, "First name is required"),
-  last_name: z.string().optional(),
+  name: z.string().min(1, "Name is required"),
   email: z.string().email("Invalid email address").optional().or(z.literal("")),
   phone: z.string().min(1, "Phone number is required"),
   address: z.string().min(1, "Address is required"),
@@ -53,6 +55,7 @@ export function AddCustomerModal({ trigger, onClose }: AddCustomerModalProps) {
     handleSubmit,
     reset,
     setValue,
+    watch,
     formState: { errors },
   } = useForm<CustomerFormData>({
     resolver: zodResolver(customerFormSchema),
@@ -70,7 +73,7 @@ export function AddCustomerModal({ trigger, onClose }: AddCustomerModalProps) {
 
     try {
       // Make API call to create customer
-      const response = await fetch(`/api/stores/${storeId}/customers`, {
+      const response = await fetch(API_ROUTES.CUSTOMERS.BY_STORE(storeId), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -189,25 +192,14 @@ export function AddCustomerModal({ trigger, onClose }: AddCustomerModalProps) {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 mt-6">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="first_name">First Name *</Label>
+              <Label htmlFor="name">Name *</Label>
               <Input
-                id="first_name"
-                {...register("first_name")}
-                placeholder="John"
+                id="name"
+                {...register("name")}
+                placeholder="John Doe"
               />
-              {errors.first_name && (
-                <p className="text-sm text-red-500">{errors.first_name.message}</p>
-              )}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="last_name">Last Name</Label>
-              <Input
-                id="last_name"
-                {...register("last_name")}
-                placeholder="Doe"
-              />
-              {errors.last_name && (
-                <p className="text-sm text-red-500">{errors.last_name.message}</p>
+              {errors.name && (
+                <p className="text-sm text-red-500">{errors.name.message}</p>
               )}
             </div>
           </div>
@@ -251,11 +243,14 @@ export function AddCustomerModal({ trigger, onClose }: AddCustomerModalProps) {
           </div>
 
           <div className="space-y-2">
-            <StateSelect
-              store={{ id: storeId?.toString() || '', url: '', api_key: '' }}
-              onSelect={handleDistrictSelect}
-              value={selectedDistrict}
-            />
+            <DistrictSelect
+                                store={{ id: storeId?.toString() || '', url: '', api_key: '' }}
+                                onSelect={(district) => {
+                                    setValue("state", district.value);
+                                    // form.clearErrors("state"); // No form.clearErrors in this component
+                                }}
+                                value={watch("state")}
+                            />
             {errors.state && (
               <p className="text-sm text-red-500">{errors.state.message}</p>
             )}
