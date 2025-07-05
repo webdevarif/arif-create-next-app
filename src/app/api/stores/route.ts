@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { StoreService } from "@/services/main";
 import RESPONSE_CODE from "@/lib/response-code";
 
+export const dynamic = 'force-dynamic'
 // GET all stores for the authenticated user
 export async function GET() {
     try {

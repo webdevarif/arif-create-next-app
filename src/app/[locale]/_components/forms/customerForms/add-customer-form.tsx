@@ -57,12 +57,13 @@ const AddCustomerForm = ({ store, onSuccess }: AddCustomerFormProps) => {
         form.watch('billing_state')?.trim() &&
         phoneValidation.isValid !== false;
 
+    const phoneValue = form.watch('phone');
+
     // Phone number validation using the new hook
     useEffect(() => {
-        const phone = form.watch('phone');
         const timeoutId = setTimeout(() => {
-            if (phone && phone.length >= 10) {
-                validatePhone(phone);
+            if (phoneValue && phoneValue.length >= 10) {
+                validatePhone(phoneValue);
             } else {
                 setPhoneValidation({
                     isValidating: false,
@@ -73,7 +74,7 @@ const AddCustomerForm = ({ store, onSuccess }: AddCustomerFormProps) => {
         }, 500);
 
         return () => clearTimeout(timeoutId);
-    }, [form.watch('phone'), validatePhone]);
+    }, [phoneValue, validatePhone]);
 
     // Update phone validation state when hook state changes
     useEffect(() => {

@@ -261,7 +261,7 @@ export function DataTable<TData>({
     }
 
     return enhancedCols
-  }, [columns, tableConfig.enableDragAndDrop, tableConfig.enableRowSelection, rowActions])
+  }, [columns, tableConfig.enableDragAndDrop, rowActions])
 
   const table = useReactTable({
     data,

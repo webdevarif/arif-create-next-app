@@ -107,7 +107,7 @@ export const CourierRiskBadge: React.FC<CourierRiskBadgeProps> = ({ customer }) 
                           <td className="py-2 ps-0 pe-4 border-r border-gray-300 bg-white text-left">
                             <div className="flex flex-row items-center gap-2">
                               <div className="bg-gray-100 rounded-full p-1">
-                                <img src={c.logo} alt={c.name} className="h-8 w-8 object-contain" />
+                                <Image src={c.logo} alt={c.name} width={32} height={32} className="object-contain" />
                               </div>
                               <span className="text-xs text-gray-700 font-semibold">{c.name}</span>
                             </div>
