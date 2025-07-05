@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import Image from 'next/image'
 import CreatableSelect from 'react-select/creatable'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -26,7 +27,7 @@ export function ProductSelect({ store, onSelect, value }: ProductSelectProps) {
     setSelectedOption(null);
     setManualFields({ price: '', quantity: '1' });
     onSelect(null);
-  }, [store?.id]);
+  }, [store?.id, onSelect]);
 
   // On select
   const handleChange = (option: any) => {
@@ -82,10 +83,12 @@ export function ProductSelect({ store, onSelect, value }: ProductSelectProps) {
     return (
       <div className="flex items-center gap-2">
         {option.value?.image_url && (
-          <img
+          <Image
             src={option.value.image_url}
             alt={option.label}
-            className="w-8 h-8 object-cover rounded"
+            width={32}
+            height={32}
+            className="object-cover rounded"
           />
         )}
         <div>

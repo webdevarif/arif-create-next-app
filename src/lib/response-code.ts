@@ -1,6 +1,6 @@
 // Response code for the API
 
-export default {
+const RESPONSE_CODE = {
     // COMMON
     SUCCESS: "SUCCESS", // success
     ERROR: "ERROR", // error
@@ -136,4 +136,6 @@ export default {
     // CLIPBOARD
     CLIPBOARD_COPY_SUCCESS: "CLIPBOARD_COPY_SUCCESS", // clipboard copy success
     CLIPBOARD_COPY_FAILED: "CLIPBOARD_COPY_FAILED", // clipboard copy failed
-}
+};
+
+export default RESPONSE_CODE;
