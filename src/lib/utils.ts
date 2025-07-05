@@ -763,4 +763,50 @@ export function validateStoreId(storeIdParam: string): { success: boolean; store
   }
 
   return { success: true, storeId };
+}
+
+/**
+ * Formats a date to a readable string
+ */
+export function formatDate(date: Date | string | number): string {
+  const dateObj = new Date(date);
+  
+  if (isNaN(dateObj.getTime())) {
+    return 'Invalid date';
+  }
+  
+  const now = new Date();
+  const diffInMs = now.getTime() - dateObj.getTime();
+  const diffInMinutes = Math.floor(diffInMs / (1000 * 60));
+  const diffInHours = Math.floor(diffInMinutes / 60);
+  const diffInDays = Math.floor(diffInHours / 24);
+  
+  // If it's within the last minute
+  if (diffInMinutes < 1) {
+    return 'just now';
+  }
+  
+  // If it's within the last hour
+  if (diffInMinutes < 60) {
+    return `${diffInMinutes}m ago`;
+  }
+  
+  // If it's within the last day
+  if (diffInHours < 24) {
+    return `${diffInHours}h ago`;
+  }
+  
+  // If it's within the last week
+  if (diffInDays < 7) {
+    return `${diffInDays}d ago`;
+  }
+  
+  // Otherwise, show the full date
+  return dateObj.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 } 

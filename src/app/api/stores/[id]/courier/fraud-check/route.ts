@@ -8,7 +8,6 @@ import {
   createErrorResponse, 
   createSuccessResponse, 
   handleApiError,
-  validateCourierCheckRequest,
   processCourierCheck,
   processBulkCourierCheck,
   getCourierApiConfig,

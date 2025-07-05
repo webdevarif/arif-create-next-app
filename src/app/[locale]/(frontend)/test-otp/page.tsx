@@ -245,7 +245,7 @@ const TestOTPPage = () => {
             </CardTitle>
             <CardDescription>
               {step === 'phone' 
-                ? 'We\'ll send a verification code to your phone number' 
+                ? 'We&apos;ll send a verification code to your phone number' 
                 : `Enter the 6-digit code sent to ${formatPhoneForDisplay(phoneNumber)}`
               }
             </CardDescription>
@@ -396,10 +396,10 @@ const TestOTPPage = () => {
           </CardHeader>
           <CardContent>
             <div className="space-y-2 text-sm text-gray-600">
-              <p>1. <strong>Enter your phone number</strong> and click "Send Verification Code"</p>
+              <p>1. <strong>Enter your phone number</strong> and click &quot;Send Verification Code&quot;</p>
               <p>2. <strong>Check your SMS</strong> for the 6-digit verification code</p>
               <p>3. <strong>Enter the code</strong> in the input boxes above (or paste the entire code)</p>
-              <p>4. <strong>Click "Verify"</strong> or wait for auto-verification</p>
+              <p>4. <strong>Click &quot;Verify&quot;</strong> or wait for auto-verification</p>
               <p className="text-orange-600">
                 <strong>Note:</strong> Make sure your BulkSMS API credentials are configured
               </p>

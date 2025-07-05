@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import CreatableSelect from 'react-select/creatable'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useProduct } from '@/hooks/useProduct'
+import { useProducts } from '@/hooks/useProduct'
 
 interface ProductSelectProps {
   store: { id: string; url: string; api_key: string } | null
@@ -15,7 +15,7 @@ export function ProductSelect({ store, onSelect, value }: ProductSelectProps) {
   const [manualFields, setManualFields] = useState({ price: '', quantity: '1' })
   
   // Use our new hook with store ID as number and load initial products
-  const { products, isLoading, searchQuery, setSearchQuery } = useProduct(
+  const { products, isLoading, searchQuery, setSearchQuery } = useProducts(
     store?.id ? Number(store.id) : null, 
     '',
     true // Load products on initial mount

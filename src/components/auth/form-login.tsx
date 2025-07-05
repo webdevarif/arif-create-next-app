@@ -179,7 +179,7 @@ const LoginForm = () => {
 
             {/* MORE INFO */}
             <div className='text-center text-foreground'>
-                Don't have an account? <Link href={`/${locale}/register`}>Sign up</Link>
+                Don&apos;t have an account? <Link href={`/${locale}/register`}>Sign up</Link>
             </div>
         </div>
     )

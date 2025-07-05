@@ -695,7 +695,7 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
           <div className="flex flex-col gap-1">
             <span className="text-sm">{row.original.item_description || 'No description'}</span>
             {row.original.order_notes && (
-              <span className="text-xs text-muted-foreground italic">"{row.original.order_notes}"</span>
+              <span className="text-xs text-muted-foreground italic">&quot;{row.original.order_notes}&quot;</span>
             )}
           </div>
         </div>
