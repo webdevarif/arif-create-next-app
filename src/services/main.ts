@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import https from 'https';
 import { auth } from '@/lib/auth';
 import { db } from '@/lib/db';
 import { 
@@ -1453,6 +1454,9 @@ export class ConnectionService {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 5000);
           
+          const isLocalDomain = store.url.includes('localhost') || store.url.includes('.local');
+          const agent = isLocalDomain && apiUrl.startsWith('https') ? new https.Agent({ rejectUnauthorized: false }) : undefined;
+
           const response = await fetch(apiUrl, {
             method: 'POST',
             headers: {
@@ -1464,6 +1468,8 @@ export class ConnectionService {
               api_key: store.api_key,
             }),
             signal: controller.signal,
+            // @ts-ignore
+            agent,
           });
 
           clearTimeout(timeoutId);
