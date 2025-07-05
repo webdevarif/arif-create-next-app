@@ -3,10 +3,12 @@
 import React, { useTransition } from 'react'
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { RegisterFormSchemaType, registerFormSchema } from '@/types/authTypes';
+import { RegisterFormSchemaType, registerFormSchema } from '@/types';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
+import { signIn } from 'next-auth/react';
+import { useRegistration } from '@/hooks/useAuth';
 
 import {
     Form,
@@ -18,7 +20,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { register } from '@/utils/user-operations';
 import { Link } from '@/lib/navigation';
 import Error from '@/components/common/error';
 import Success from '@/components/common/success';
@@ -30,15 +31,16 @@ const RegisterForm = () => {
     const [success, setSuccess] = useState<string | undefined>("");
     const [isPending, startTransition] = useTransition();
     const router = useRouter();
+    const { register, isLoading: isRegistering, error: registerError } = useRegistration();
 
     const form = useForm<RegisterFormSchemaType>({
         resolver: zodResolver(registerFormSchema),
         defaultValues: {
-            "first_name": "",
-            "last_name": "",
+            "name": "",
             "username": "",
             "email": "",
             "password": "",
+            "confirmPassword": "",
             "phone": "",
         }
     });
@@ -49,17 +51,33 @@ const RegisterForm = () => {
         setError("");
         setSuccess("");
         
-        const result = await register(values);
-        
-        if (result.error) {
-            setError(result.error);
-        }
-        if (result.success) {
-            setSuccess(result.message || "Registration successful!");
-            form.reset();
-            setTimeout(() => {
-                router.push('/login');
-            }, 1000);
+        try {
+            // Use the useRegistration hook
+            const result = await register(values);
+
+            if (!result.success) {
+                setError(result.error || 'Registration failed');
+                return;
+            }
+
+            // User created successfully, now sign them in
+            const signInResult = await signIn('credentials', {
+                username: values.username,
+                password: values.password,
+                redirect: false,
+            });
+            
+            if (signInResult?.error) {
+                setError(signInResult.error);
+            } else if (signInResult?.ok) {
+                setSuccess("Registration successful! Redirecting...");
+                setTimeout(() => {
+                    router.push('/dashboard');
+                }, 1000);
+            }
+        } catch (error: any) {
+            console.error('Registration error:', error);
+            setError('Registration failed. Please try again.');
         }
     }
     return (
@@ -106,42 +124,23 @@ const RegisterForm = () => {
                 className="space-y-6"
                 >
                     <div className="space-y-4">
-                        <div className="grid grid-cols-2 gap-x-4">
-                            <FormField
-                                control={form.control}
-                                name="first_name"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>First Name</FormLabel>
-                                        <FormControl>
-                                            <Input
-                                            {...field}
-                                            disabled={isPending}
-                                            placeholder='John'
-                                            />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="last_name"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Last Name</FormLabel>
-                                        <FormControl>
-                                            <Input
-                                            {...field}
-                                            disabled={isPending}
-                                            placeholder='Doe'
-                                            />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                        </div>
+                        <FormField
+                            control={form.control}
+                            name="name"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>First Name</FormLabel>
+                                    <FormControl>
+                                        <Input
+                                        {...field}
+                                        disabled={isPending}
+                                        placeholder='John'
+                                        />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
                         <div className="grid grid-cols-2 gap-x-4">
                             <FormField
                                 control={form.control}

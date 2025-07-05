@@ -5,7 +5,7 @@ import {
   } from "@/components/ui/sidebar";
 import Header from "@/app/[locale]/(dashboard)/_components/header";
 import AppSidebar from "@/components/app-sidebar";
-import Navbar from '../app-sidebar/navbar';
+import Navbar from '@/components/app-sidebar/navbar';
 import { getDashboardMenusByKeys } from '@/lib/routes';
 
 type Props = {

@@ -6,7 +6,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import AddStoreForm from "../forms/storeForms/AddStoreForm";
+import AddStoreForm from "@/app/[locale]/_components/forms/storeForms/AddStoreForm";
 
 interface AddStoreModalProps {
   isOpen: boolean;

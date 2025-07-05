@@ -1,13 +1,15 @@
-"use client"
+"use client";
 
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Icons } from '@/components/common/icons';
 import { Truck, RefreshCw, ChevronUp, ChevronDown } from 'lucide-react';
 import { useCourierData } from '@/hooks/useCourier';
 import { formatDate } from '@/lib/utils';
+import Loading from '@/components/common/loading';
+import { ErrorState } from '@/components/common/error-state';
+import { EmptyState } from '@/components/common/empty-state';
 
 interface CourierDataCardProps {
   storeId: string;
@@ -22,92 +24,41 @@ export function CourierDataCard({ storeId, phone, customerName }: CourierDataCar
   const handleRefresh = async () => {
     try {
       await updateCourierData();
-    } catch (error) {
-      console.error('Failed to refresh courier data:', error);
+    } catch (err) {
+      console.error('Failed to refresh courier data:', err);
     }
   };
 
-  // Show loading state when initially loading or validating
   if (isLoading || isValidating) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Truck className="h-5 w-5" />
-            Courier Data
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-center p-4">
-            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-gray-900"></div>
-            <span className="ml-2">
-              {isValidating ? 'Refreshing courier data...' : 'Loading courier data...'}
-            </span>
-          </div>
-        </CardContent>
-      </Card>
+      <Loading
+        title="Courier Data"
+        message={isValidating ? 'Refreshing courier data...' : 'Loading courier data...'}
+        showCard={true}
+      />
     );
   }
 
   if (error) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Truck className="h-5 w-5" />
-            Courier Data
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center p-4">
-            <p className="text-red-600 mb-4">{error}</p>
-            <Button onClick={handleRefresh} disabled={isUpdating}>
-              {isUpdating ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
-                  Refreshing...
-                </>
-              ) : (
-                <>
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Refresh Data
-                </>
-              )}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <ErrorState
+        title="Courier Data"
+        errorMessage={error}
+        onRetry={handleRefresh}
+        isRetrying={isUpdating}
+      />
     );
   }
 
   if (!courierData) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Truck className="h-5 w-5" />
-            Courier Data
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-center p-4">
-            <p className="text-gray-600 mb-4">No courier data available</p>
-            <Button onClick={handleRefresh} disabled={isUpdating}>
-              {isUpdating ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-current mr-2"></div>
-                  Fetching...
-                </>
-              ) : (
-                <>
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Fetch Courier Data
-                </>
-              )}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <EmptyState
+        title="Courier Data"
+        message="No courier data available"
+        onAction={handleRefresh}
+        actionText="Fetch Courier Data"
+        isActionInProgress={isUpdating}
+      />
     );
   }
 
@@ -200,4 +151,4 @@ export function CourierDataCard({ storeId, phone, customerName }: CourierDataCar
       </CardContent>
     </Card>
   );
-} 
+}

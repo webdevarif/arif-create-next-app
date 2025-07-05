@@ -1,14 +1,14 @@
 'use client';
 import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Store } from '@/types/storeTypes';
+import { StoreEntityData } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/common/icons';
 import AddOrderForm from '@/app/[locale]/_components/forms/orderForms/add-order-form';
 
 interface HeadingProps {
   className?: string;
-  store: Store | null;
+  store: StoreEntityData | null;
   onCustomerAdded?: () => void;
 }
 
@@ -35,7 +35,7 @@ const Heading = ({ className, store, onCustomerAdded }: HeadingProps) => {
               <span>Add Order</span>
           </Button>
         </div>
-        {isOpen && <AddOrderForm store={store || null} onSuccess={handleOrderAdded} />}
+        {isOpen && store && store.id && <AddOrderForm store={store} onSuccess={handleOrderAdded} />}
     </div>
   )
 }

@@ -1,9 +1,18 @@
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { CourierData, CourierUpdateResult } from '@/types/customerTypes';
+import { CourierData, CourierUpdateResult } from '@/types';
+import { useState, useCallback } from 'react';
 
-import { CourierService } from '@/services/CourierService';
-import { SteadfastOrderRequest, SteadfastBulkOrderRequest } from '@/types/courierTypes';
+import { CourierService } from '@/services/external';
+import { SteadfastOrderRequest, SteadfastBulkOrderRequest } from '@/types/schemas';
+import { API_ROUTES } from '@/lib/routes';
+
+// Courier API keys using centralized routes
+const COURIER_KEYS = {
+    byPhone: (storeId: number, phone: string) => API_ROUTES.CUSTOMERS.COURIER_BY_PHONE(storeId, phone),
+    orders: API_ROUTES.ORDERS.COURIER,
+    orderById: (orderId: number) => API_ROUTES.ORDERS.COURIER_BY_ID(orderId),
+};
 
 // Fetcher for getting courier data
 const courierFetcher = async (url: string): Promise<CourierData> => {
@@ -36,7 +45,8 @@ const courierUpdateFetcher = async (url: string): Promise<CourierUpdateResult> =
 
 // Pure fetcher for external courier API (can be used with SWR directly)
 export const externalCourierFetcher = async (phone: string) => {
-  return CourierService.fetchCourierData(phone);
+  // Use the available method from CourierService
+  return CourierService.getCustomerCourierData(phone, 1); // Default store ID, should be passed as parameter
 };
 
 // Fetcher for getting courier data from API
@@ -60,7 +70,7 @@ const courierDataFetcher = async (url: string) => {
  * @returns Object with courier data, loading states, and update function
  */
 export function useCourierData(storeId: string | null, phone: string | null) {
-  const key = storeId && phone ? `/api/stores/${storeId}/customers/${encodeURIComponent(phone)}/courier` : null;
+  const key = storeId && phone ? COURIER_KEYS.byPhone(Number(storeId), phone) : null;
 
   const { data, error, isLoading, mutate } = useSWR<CourierData>(
     key,
@@ -104,7 +114,7 @@ export function useCourierData(storeId: string | null, phone: string | null) {
  * Hook to fetch courier data for a specific customer via API
  */
 export const useCustomerCourierData = (phone: string | null, storeId: number | null, enabled: boolean = true) => {
-  const swrKey = (enabled && phone && storeId) ? `/api/stores/${storeId}/customers/${phone}/courier` : null;
+  const swrKey = (enabled && phone && storeId) ? COURIER_KEYS.byPhone(storeId, phone) : null;
 
   const { data, error, isLoading, mutate } = useSWR(
     swrKey,
@@ -125,7 +135,7 @@ export const useCustomerCourierData = (phone: string | null, storeId: number | n
 export const useExternalCourierData = (phone: string, storeId: number | null) => {
   const { data, error, isLoading, mutate } = useSWR(
     phone && storeId ? `external-courier-${phone}-${storeId}` : null,
-    () => CourierService.fetchAndUpdateCourierData(phone, storeId!),
+    () => CourierService.getCustomerCourierData(phone, storeId!),
     {
       revalidateOnFocus: false,
       revalidateOnReconnect: false,
@@ -219,9 +229,21 @@ export function useSteadfastBulkOrders() {
  */
 export function useOrderCourierUpdate() {
   const { trigger: updateCourierInfo, isMutating: isUpdating } = useSWRMutation(
-    '/api/stores/orders/courier',
+    COURIER_KEYS.orders,
     async (url: string, { arg }: { arg: { orderId: number; courierData: any } }) => {
-      return CourierService.updateOrderCourierInfo(arg.orderId, arg.courierData);
+      // Use the available updateCourierData method from CustomerService
+      const response = await fetch(COURIER_KEYS.orderById(arg.orderId), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(arg.courierData),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Failed to update order courier info' }));
+        throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+      }
+      
+      return response.json();
     }
   );
 

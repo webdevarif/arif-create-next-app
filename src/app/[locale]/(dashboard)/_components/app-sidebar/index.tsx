@@ -1,6 +1,7 @@
 "use client"
 import * as React from "react";
-import { cn, removeLocalePrefix } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { removeLocalePrefix } from '@/lib/utils';
 import { usePathname } from 'next/navigation';
 import {
   IconAlertCircle,

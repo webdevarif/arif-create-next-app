@@ -1,9 +1,9 @@
 import MenuCard from '@/components/app-sidebar/menu-card';
-import { allPagesMetadata } from '@/utils/seo';
+import { allPagesMetadata } from '@/lib/seo';
 import Heading from './heading';
 import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
-import { StoreService } from '@/services/StoreService';
+import { StoreService } from '@/services/main';
 import StoreLayout from '@/components/layouts/StoreLayout';
 
 export const metadata = allPagesMetadata.stores;
@@ -23,7 +23,7 @@ const StoreDetailPage = async ({ params }: { params: Promise<{ store_id: string 
       sidebarFooter={<MenuCard />}
       >
         <div className='space-y-10'>
-          <Heading store={store}/>
+          {store && store.id && <Heading store={store}/>}
         </div>
     </StoreLayout> 
   );

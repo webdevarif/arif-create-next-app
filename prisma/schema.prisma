@@ -9,8 +9,7 @@ datasource db {
 
 model customers {
     id                   Int       @id @default(autoincrement())
-    first_name           String   @db.VarChar(255)
-    last_name            String?   @db.VarChar(255)
+    name                 String    @db.VarChar(255)
     email                String?   @db.VarChar(255)
     phone                String    @unique @db.VarChar(20)
 
@@ -43,10 +42,23 @@ model customers {
 
 model orders {
     id                   Int       @id @default(autoincrement())
-    order_id             String    @unique @db.VarChar(50)
-    invoice_id           String?   @unique(map: "invoice_id") @db.VarChar(50)
+    
+    // Basic Order Information
+    name                 String    @db.VarChar(255) // Customer name from customers model
+    phone                String    @db.VarChar(20)  // Customer phone from customers model
+    address              String    @db.VarChar(255) // Delivery address
+    district             String    @db.VarChar(100) // District
+    alternative_phone    String?   @db.VarChar(20)  // Alternative phone (optional)
+    email                String?   @db.VarChar(255) // Customer email from customers model
+    invoice              String?   @db.VarChar(50)  // Invoice number (optional)
+    item_description     String    @db.Text         // Item description (required)
+    order_notes          String?   @db.Text         // Order notes (optional)
+    
+    // Order Status and Date
+    order_status         String    @default("processing") @db.VarChar(50)
     order_date           DateTime  @db.DateTime(0)
-    order_status         String    @default("processing") @db.VarChar(50) // processing, completed, cancelled, failed, on-hold
+    
+    // Courier Information
     steadfast_status     String?   @db.VarChar(50)
     steadfast_consignment_id String? @db.VarChar(100)
     steadfast_tracking_code String? @db.VarChar(100)
@@ -55,84 +67,33 @@ model orders {
     pathao_tracking_code String? @db.VarChar(100)
     
     // Visitor/Origin Information
-    origin               String?   @db.VarChar(50)  // Where the order came from (e.g., 'website', 'mobile_app', 'api')
-    device_type          String?   @db.VarChar(50)  // Device type (e.g., 'mobile', 'desktop', 'tablet')
-    browser              String?   @db.VarChar(50)  // Browser information
-    os                   String?   @db.VarChar(50)  // Operating system
-    ip_address           String?   @db.VarChar(45)  // IP address
-    user_agent           String?   @db.Text         // Full user agent string
-    referrer            String?   @db.VarChar(255) // Where the user came from
-    utm_source          String?   @db.VarChar(100) // UTM tracking parameters
-    utm_medium          String?   @db.VarChar(100)
-    utm_campaign        String?   @db.VarChar(100)
-    utm_term            String?   @db.VarChar(100)
-    utm_content         String?   @db.VarChar(100)
-    
-    // Customer Information (Reference to customers table)
-    customer_id          Int?
-    
-    // Billing Information (for order-specific billing)
-    billing_first_name   String?   @db.VarChar(100)
-    billing_last_name    String?   @db.VarChar(100)
-    billing_company      String?   @db.VarChar(100)
-    billing_address      String    @db.VarChar(255) @map("billing_address")
-    billing_city         String    @db.VarChar(100) @map("billing_city")
-    billing_state        String?   @db.VarChar(100)
-    billing_postcode     String?   @db.VarChar(20)
-    billing_country      String?   @db.VarChar(100)
-    billing_email        String?   @db.VarChar(255)
-    billing_phone        String    @db.VarChar(20)
-    
-    // Shipping Information (for order-specific shipping)
-    shipping_first_name  String?   @db.VarChar(100)
-    shipping_last_name   String?   @db.VarChar(100)
-    shipping_company     String?   @db.VarChar(100)
-    shipping_address_1   String?   @db.VarChar(255)
-    shipping_address_2   String?   @db.VarChar(255)
-    shipping_city        String?   @db.VarChar(100)
-    shipping_state       String?   @db.VarChar(100)
-    shipping_postcode    String?   @db.VarChar(20)
-    shipping_country     String?   @db.VarChar(100)
-    
-    // Order Items
-    order_items          String?   @db.LongText
+    origin               String?   @db.VarChar(50)
+    visitor_info         String?   @db.Text         // JSON string for visitor information
     
     // Payment Information
     payment_method       String?   @db.VarChar(100)
-    payment_method_title String?   @db.VarChar(100)
     transaction_id       String?   @db.VarChar(100)
     payment_status       String?   @db.VarChar(50)
     
-    // Shipping Information
-    shipping_method      String?   @db.VarChar(100)
-    shipping_total       Float?    @db.Float
-    
-    // Order Totals
-    subtotal            Float?    @db.Float
-    total_price         Float     @db.Float
-    tax_total           Float?    @db.Float
-    discount_total      Float?    @db.Float
-    coupon_codes        String?   @db.LongText
-    
-    // Additional Information
-    order_notes         String?   @db.Text
-    customer_note       String?   @db.Text
-    meta_data           String?   @db.LongText
+    // Pricing Information
+    coupon_codes         String?   @db.LongText
+    discount_total       Float?    @db.Float
+    tax_total            Float?    @db.Float
+    total_amount         Float?    @db.Float
     
     // Store Information
-    store_id            Int
-    created_at          DateTime? @default(now()) @db.DateTime(0)
-    updated_at          DateTime? @db.DateTime(0)
+    store_id             Int
+    created_at           DateTime? @default(now()) @db.DateTime(0)
+    updated_at           DateTime? @db.DateTime(0)
     
     // Relations
-    stores              stores     @relation(fields: [store_id], references: [id], onUpdate: Restrict, map: "orders_ibfk_1")
-    customers           customers? @relation(fields: [customer_id], references: [id])
+    stores               stores     @relation(fields: [store_id], references: [id], onUpdate: Restrict, map: "orders_ibfk_1")
+    customer             customers? @relation(fields: [customer_id], references: [id])
+    customer_id          Int?
 
     @@index([store_id], map: "store_id")
-    @@index([customer_id], map: "idx_customer_id")
     @@index([order_date], map: "idx_order_date")
     @@index([origin], map: "idx_origin")
-    @@index([device_type], map: "idx_device_type")
 }
 
 model stores {
@@ -145,6 +106,17 @@ model stores {
     api_key     String   @unique
     created_at  DateTime @default(now()) @db.DateTime(0)
     updated_at  DateTime @default(now()) @db.DateTime(0)
+    
+    // Steadfast Configuration
+    steadfast_apikey     String?   @db.VarChar(255)
+    steadfast_secretkey  String?   @db.VarChar(255)
+    
+    // Pathao Configuration
+    pathao_client_id     String?   @db.VarChar(255)
+    pathao_client_secret String?   @db.VarChar(255)
+    pathao_grant_type    String?   @db.VarChar(50)
+    pathao_username      String?   @db.VarChar(255)
+    pathao_password      String?   @db.VarChar(255)
     
     // Relations
     orders      orders[]
@@ -159,8 +131,7 @@ model stores {
 
 model User {
     id              Int      @id @default(autoincrement())
-    first_name      String
-    last_name       String?
+    name            String   @db.VarChar(255) 
     username        String   @unique
     email           String?  @unique
     emailVerified   DateTime? @map("email_verified")

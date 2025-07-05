@@ -1,19 +1,27 @@
 'use client';
-import { Store } from '@/types/storeTypes';
+import { StoreEntityData } from '@/types';
+import { useOrders } from '@/hooks/useOrder';
 import Heading from './heading';
 import OrdersTable from './order-table';
 
 interface WrapperProps {
-  store: Store | null;
+  store: StoreEntityData | null;
   storeId: number;
 }
 
 const PageWrapper = ({ store, storeId }: WrapperProps) => {
+  // Use the orders hook to get the mutate function for refreshing the table
+  const { mutate } = useOrders(storeId.toString(), 1, 20);
+
+  const handleOrderAdded = () => {
+    // Refresh the orders table after a new order is added
+    mutate();
+  };
 
   return (
     <div className='space-y-10'>
-      <Heading store={store} />
-      <OrdersTable storeId={storeId} />
+      <Heading store={store} onCustomerAdded={handleOrderAdded} />
+      <OrdersTable storeId={storeId} store={store} />
     </div>
   );
 };

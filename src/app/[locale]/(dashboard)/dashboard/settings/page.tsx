@@ -1,33 +1,52 @@
 "use client";
 
 import React from 'react';
+import DashLayout from '@/components/layouts/DashLayout';
+import MenuCard from '@/components/app-sidebar/menu-card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Label } from '@radix-ui/react-label';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import FormChangePassword from '@/components/auth/form-change-password';
+import FormAccountInfo from '@/components/auth/form-account-info';
 
 const Settings = () => {
     return (
-        <div>
-            <h2 className="text-lg font-semibold md:text-2xl mb-6">Settings</h2>
+        <DashLayout
+            sidebarFooter={<MenuCard />}
+        >
+            <div className="space-y-6">
+                <div>
+                    <h2 className="text-lg font-semibold md:text-2xl mb-2">Settings</h2>
+                    <p className="text-muted-foreground">Manage your account settings and preferences.</p>
+                </div>
 
-            <div>
-                <Tabs defaultValue="account" className="w-[400px]">
-                    <TabsList className='w-full'>
-                        <TabsTrigger className='flex-grow' value="account">Account Info</TabsTrigger>
-                        <TabsTrigger className='flex-grow' value="account-2">Account Info</TabsTrigger>
-                        <TabsTrigger className='flex-grow' value="change-password">Change Password</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="account">Make changes to your account here.</TabsContent>
-                    <TabsContent value="account-2">Make changes to your account here.</TabsContent>
-                    <TabsContent value="change-password">
-                        <FormChangePassword />
-                    </TabsContent>
-                </Tabs>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Account Settings</CardTitle>
+                        <CardDescription>
+                            Update your account information and security settings.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <Tabs defaultValue="account" className="w-full">
+                            <TabsList className="grid w-full grid-cols-2">
+                                <TabsTrigger value="account">Account Information</TabsTrigger>
+                                <TabsTrigger value="change-password">Change Password</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="account" className="mt-6">
+                                <div className="max-w-md">
+                                    <FormAccountInfo />
+                                </div>
+                            </TabsContent>
+                            <TabsContent value="change-password" className="mt-6">
+                                <div className="max-w-md">
+                                    <FormChangePassword />
+                                </div>
+                            </TabsContent>
+                        </Tabs>
+                    </CardContent>
+                </Card>
             </div>
-        </div>
+        </DashLayout>
     )
 }
 

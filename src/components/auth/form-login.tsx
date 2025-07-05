@@ -3,12 +3,13 @@
 import React, { useTransition } from 'react'
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { LoginFormSchemaType, loginFormSchema } from '@/types/authTypes';
+import { LoginFormSchemaType, loginFormSchema } from '@/types';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { FaFacebook } from "react-icons/fa";
 import { useSearchParams, useRouter } from "next/navigation";
 import { toast } from 'sonner';
+import { signIn } from 'next-auth/react';
 
 import {
     Form,
@@ -22,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import GoogleLogin from './form-social-login';
-import { login } from '@/utils/user-operations';
+import { login } from '@/hooks/useAuth';
 import Error from '@/components/common/error';
 import Success from '@/components/common/success';
 import Loading from '@/components/common/loading';

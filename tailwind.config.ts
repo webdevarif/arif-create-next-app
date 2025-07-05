@@ -13,7 +13,7 @@ const config = {
   theme: {
   	fontFamily: {
   		'sofia-pro': 'var(--font-sofia-pro)',
-		'poppins': 'var(--font-poppins)'
+  		poppins: 'var(--font-poppins)'
   	},
   	container: {
   		center: true,
@@ -77,7 +77,7 @@ const config = {
   			}
   		},
   		backgroundImage: {
-  			'primary-gradient': 'linear-gradient(90deg, rgba(32,90,82,0.5) 3.05%, rgba(32,90,82,0.67) 32.27%, rgba(32,90,82,0.04) 100%)',
+  			'primary-gradient': 'linear-gradient(90deg, rgba(32,90,82,0.5) 3.05%, rgba(32,90,82,0.67) 32.27%, rgba(32,90,82,0.04) 100%)'
   		},
   		borderRadius: {
   			lg: 'var(--radius)',

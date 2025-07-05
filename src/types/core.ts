@@ -1,0 +1,404 @@
+import { z } from "zod";
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
+
+// ===== VALIDATION UTILITIES =====
+
+/**
+ * Validates Bangladeshi phone number using libphonenumber-js
+ */
+function validatePhoneNumber(phone: string): { isValid: boolean; error?: string; normalizedPhone?: string } {
+  if (!phone || typeof phone !== 'string') {
+    return { isValid: false, error: 'Phone number is required' };
+  }
+  const parsed = parsePhoneNumberFromString(phone, 'BD');
+  if (parsed && parsed.isValid() && parsed.country === 'BD') {
+    // Return normalized in local format (01XXXXXXXXX)
+    let normalized = String(parsed.nationalNumber);
+    if (!normalized.startsWith('0')) {
+      normalized = '0' + normalized;
+    }
+    return { isValid: true, normalizedPhone: normalized };
+  }
+  return {
+    isValid: false,
+    error: 'Invalid Bangladesh phone number format. Use: 01XXXXXXXXX or +8801XXXXXXXXX'
+  };
+}
+
+// ===== PRISMA RE-EXPORTS =====
+// Using interface definitions instead of Prisma generated types to avoid import issues
+export interface Customer {
+  id: number;
+  name: string;
+  email?: string;
+  phone: string;
+  billing_address: string;
+  billing_state: string;
+  store_id: number;
+  total_orders: number;
+  total_spent: number;
+  last_order_date?: Date;
+  courier_data?: string | null;
+  created_at?: Date;
+  updated_at?: Date;
+}
+
+export interface Order {
+  id: number;
+  name: string;
+  phone: string;
+  address: string;
+  district: string;
+  alternative_phone?: string;
+  email?: string;
+  invoice?: string;
+  item_description: string;
+  order_notes?: string;
+  order_status: string;
+  order_date: Date;
+  steadfast_status?: string;
+  steadfast_consignment_id?: string;
+  steadfast_tracking_code?: string;
+  pathao_status?: string;
+  pathao_consignment_id?: string;
+  pathao_tracking_code?: string;
+  origin?: string;
+  visitor_info?: string;
+  payment_method?: string;
+  transaction_id?: string;
+  payment_status?: string;
+  coupon_codes?: string;
+  discount_total?: number;
+  tax_total?: number;
+  store_id: number;
+  customer_id?: number;
+  created_at?: Date;
+  updated_at?: Date;
+}
+
+export interface Store {
+  id: number;
+  name: string;
+  url: string;
+  is_verified: boolean | null;
+  is_active: boolean | null;
+  owner_id: number;
+  api_key: string;
+  created_at?: Date;
+  updated_at?: Date;
+}
+
+export interface User {
+  id: number;
+  name: string;
+  username: string;
+  email?: string | null;
+  phone: string;
+  is_active: boolean | null;
+  is_superuser: boolean | null;
+  plan: string;
+  role: string;
+  created_at?: Date;
+  updated_at?: Date;
+}
+
+// ===== TYPE ALIASES FOR BACKWARD COMPATIBILITY =====
+export type CustomerData = Customer;
+export type StoreData = Store;
+export type OrderData = Order;
+export type UserData = User;
+
+// ===== BASE INTERFACES =====
+
+export interface BaseResult {
+  success: boolean;
+  message?: string;
+  error?: string;
+  code?: string;
+}
+
+export interface PaginationInfo {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
+
+export interface PaginatedResult<T> extends BaseResult {
+  data: T[];
+  pagination: PaginationInfo;
+}
+
+export interface SingleResult<T> extends BaseResult {
+  data: T;
+}
+
+export interface ListResult<T> extends BaseResult {
+  data: T[];
+  total?: number;
+}
+
+export interface BaseEntity {
+  id?: number;
+  created_at?: Date;
+  updated_at?: Date;
+}
+
+export interface StoreEntity extends BaseEntity {
+  store_id: number;
+}
+
+// ===== ENTITY INTERFACES =====
+
+export interface CustomerEntity extends StoreEntity {
+  name: string;
+  email?: string;
+  phone: string;
+  billing_address: string;
+  billing_state: string;
+  total_orders: number;
+  total_spent: number;
+  last_order_date?: Date;
+  courier_data?: string | null; // JSON string
+}
+
+export interface OrderEntity {
+  id: number;
+  
+  // Basic Order Information
+  name: string;
+  phone: string;
+  address: string;
+  district: string;
+  alternative_phone?: string;
+  email?: string;
+  invoice?: string;
+  item_description: string;
+  order_notes?: string;
+  
+  // Order Status and Date
+  order_status: string;
+  order_date: Date;
+  
+  // Courier Information
+  steadfast_status?: string;
+  steadfast_consignment_id?: string;
+  steadfast_tracking_code?: string;
+  pathao_status?: string;
+  pathao_consignment_id?: string;
+  pathao_tracking_code?: string;
+  
+  // Visitor/Origin Information
+  origin?: string;
+  visitor_info?: string;
+  
+  // Payment Information
+  payment_method?: string;
+  transaction_id?: string;
+  payment_status?: string;
+  
+  // Pricing Information
+  coupon_codes?: string;
+  discount_total?: number;
+  tax_total?: number;
+  total_amount?: number;
+  
+  // Store Information
+  store_id: number;
+  created_at?: Date;
+  updated_at?: Date;
+}
+
+export interface StoreEntityData extends BaseEntity {
+  name: string;
+  url: string;
+  is_verified: boolean | null;
+  is_active: boolean | null;
+  owner_id: number;
+  api_key: string;
+  
+  // Steadfast Configuration
+  steadfast_apikey?: string | null;
+  steadfast_secretkey?: string | null;
+  
+  // Pathao Configuration
+  pathao_client_id?: string | null;
+  pathao_client_secret?: string | null;
+  pathao_grant_type?: string | null;
+  pathao_username?: string | null;
+  pathao_password?: string | null;
+}
+
+// Main Store interface used throughout the application (extends StoreEntityData)
+export interface StoreWithConnection extends StoreEntityData {
+  // Additional properties that might be needed for the frontend
+  connection_status?: 'connected' | 'disconnected' | 'error' | 'checking' | 'unknown';
+  last_connection_check?: string;
+}
+
+export interface UserEntity extends BaseEntity {
+  name: string;
+  username: string;
+  email?: string | null;
+  phone: string;
+  is_active: boolean | null;
+  is_superuser: boolean | null;
+  plan: string;
+  role: string;
+}
+
+export interface ProductEntity {
+  id: number;
+  name: string;
+  slug: string;
+  sku: string;
+  price: string;
+  regular_price: string;
+  sale_price: string;
+  stock_status: 'instock' | 'outofstock' | 'onbackorder';
+  stock_quantity: number | null;
+  image_url: string;
+  categories: string[];
+  permalink: string;
+}
+
+export interface DistrictEntity {
+  value: string;
+  label: string;
+}
+
+// ===== COMMON UTILITY INTERFACES =====
+
+export interface Address {
+  name?: string;
+  company?: string;
+  address_1: string;
+  address_2?: string;
+  city: string;
+  state?: string;
+  postcode?: string;
+  country?: string;
+  email?: string;
+  phone?: string;
+}
+
+export interface Contact {
+  name: string;
+  email?: string;
+  phone: string;
+}
+
+export interface CourierData {
+  success: boolean;
+  data?: any;
+  lastUpdated?: string;
+  error?: string;
+}
+
+export interface CourierUpdateResult {
+  success: boolean;
+  data?: any;
+  updated?: boolean;
+  error?: string;
+}
+
+export interface FormError {
+  field: string;
+  message: string;
+}
+
+export interface FormValidationResult {
+  isValid: boolean;
+  errors: FormError[];
+}
+
+export interface ApiResponse<T = any> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  error?: string;
+  code?: string;
+  status?: number;
+}
+
+// ===== COMMON VALIDATION SCHEMAS =====
+
+export const commonSchemas = {
+  // Phone number validation using proper Bangladesh phone validation
+  phone: z.string().refine(
+    (phone) => {
+      const validation = validatePhoneNumber(phone);
+      return validation.isValid;
+    },
+    (phone) => {
+      const validation = validatePhoneNumber(phone);
+      return { message: validation.error || 'Invalid phone number format' };
+    }
+  ),
+  
+  // Optional phone number validation - allows empty strings
+  optionalPhone: z.string().refine(
+    (phone) => {
+      if (!phone || phone.trim() === '') return true; // Allow empty strings
+      const validation = validatePhoneNumber(phone);
+      return validation.isValid;
+    },
+    (phone) => {
+      const validation = validatePhoneNumber(phone);
+      return { message: validation.error || 'Invalid phone number format' };
+    }
+  ),
+  
+  // Email validation
+  email: z.string().email('Invalid email address').optional().or(z.literal('')),
+  
+  // Store ID validation
+  storeId: z.string().min(1, 'Store ID is required').transform(val => parseInt(val)),
+  
+  // Positive number validation
+  positiveNumber: z.number().positive('Value must be positive'),
+  
+  // Non-negative number validation
+  nonNegativeNumber: z.number().min(0, 'Value cannot be negative'),
+  
+  // URL validation
+  url: z.string().url('Invalid URL format'),
+  
+  // Date validation
+  date: z.string().datetime('Invalid date format').optional(),
+  
+  // Required string validation
+  requiredString: z.string().min(1, 'This field is required'),
+  
+  // Optional string validation
+  optionalString: z.string().optional(),
+  
+  // Boolean validation
+  boolean: z.boolean(),
+  
+  // Array validation
+  array: z.array(z.any()).min(1, 'At least one item is required'),
+};
+
+export interface CourierSummary {
+  total_parcel: number;
+  success_parcel: number;
+  cancelled_parcel: number;
+  success_ratio: number;
+}
+
+export interface CourierInfo {
+  name: string;
+  total_parcel: number;
+  success_ratio: number;
+}
+
+export interface OpenAiPayload {
+  summary: CourierSummary;
+  couriers: CourierInfo[];
+}
+
+export type ProductData = ProductEntity;
+export type District = DistrictEntity; 

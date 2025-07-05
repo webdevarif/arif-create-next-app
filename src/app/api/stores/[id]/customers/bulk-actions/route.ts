@@ -1,11 +1,8 @@
 // /api/stores/[id]/customers/bulk-actions
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { StoreService } from '@/services/StoreService';
-import { CustomerService } from '@/services/CustomerService';
+import { CustomerService } from '@/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
-import { validateApiKey } from '@/lib/auth-api-key';
-
+import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
 
 // DELETE /api/stores/[id]/customers/bulk-actions
 export async function DELETE(
@@ -13,79 +10,54 @@ export async function DELETE(
     { params }: { params: { id: string } }
 ) {
     try {
-        const session = await auth();
-        const apiKey = request.headers.get('x-api-key');
-
-        let ownerId;
-
         const storeId = parseInt(params.id, 10);
         if (isNaN(storeId)) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.STORE_INVALID_ID,
-                error: 'Invalid store ID.' 
-            }, { status: 400 });
+            return createErrorResponse(
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
+            );
         }
 
-        if (session?.user?.id) {
-            ownerId = parseInt(session.user.id, 10);
-        } else if (apiKey) {
-            const validatedStore = await validateApiKey(apiKey);
-            if (validatedStore && validatedStore.id === storeId) {
-                ownerId = validatedStore.owner_id;
-            } else {
-                return NextResponse.json({ 
-                    success: false,
-                    code: RESPONSE_CODE.UNAUTHORIZED,
-                    error: 'Invalid API key for this store.' 
-                }, { status: 401 });
-            }
-        } else {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.UNAUTHORIZED,
-                error: 'Authentication required.' 
-            }, { status: 401 });
-        }
-
-        if (!ownerId) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.UNAUTHORIZED,
-                error: 'Could not determine owner from session or API key.' 
-            }, { status: 401 });
-        }
-
-        // Verify store ownership
-        const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
-        if (!store) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.STORE_NOT_OWNER,
-                error: 'Store not found or access denied.' 
-            }, { status: 403 });
+        // Use the comprehensive authentication middleware
+        const authResult = await authenticateApiRequest(request, storeId);
+        if (!authResult.success) {
+            return createErrorResponse(
+                authResult.error || 'Authentication failed', 
+                authResult.code || RESPONSE_CODE.AUTHENTICATION_REQUIRED, 
+                authResult.status || 401
+            );
         }
         
         // Parse JSON body for customer IDs
         const body = await request.json();
         const ids = Array.isArray(body.ids) ? body.ids : [];
         if (!ids.length) {
-            return NextResponse.json({
-                success: false,
-                code: RESPONSE_CODE.CUSTOMER_BULK_DELETED_FAILED,
-                error: 'No customer IDs provided.'
-            }, { status: 400 });
+            return createErrorResponse(
+                'No customer IDs provided',
+                RESPONSE_CODE.CUSTOMER_BULK_DELETED_FAILED,
+                400
+            );
         }
 
         // Bulk delete
         const result = await CustomerService.deleteCustomersBulkByStoreId(ids, storeId);
-        return NextResponse.json(result);
+        
+        if (result.success) {
+            return createSuccessResponse(
+                { deletedCount: result.deletedCount },
+                RESPONSE_CODE.CUSTOMER_BULK_DELETED_SUCCESS,
+                200,
+                `Successfully deleted ${result.deletedCount} customers`
+            );
+        } else {
+            return createErrorResponse(
+                result.error || 'Failed to delete customers',
+                RESPONSE_CODE.CUSTOMER_BULK_DELETED_FAILED,
+                400
+            );
+        }
     } catch (error) {
-        console.error('Error bulk deleting customers:', error);
-        return NextResponse.json({ 
-            success: false,
-            code: RESPONSE_CODE.CUSTOMER_BULK_DELETED_FAILED,
-            error: 'An internal error occurred.' 
-        }, { status: 500 });
+        return handleApiError(error, 'BULK_DELETE_CUSTOMERS');
     }
 }

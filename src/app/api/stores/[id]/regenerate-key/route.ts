@@ -1,50 +1,53 @@
-import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { StoreService } from "@/services/StoreService";
-import { validateApiKey } from '@/lib/auth-api-key';
+import { NextRequest } from 'next/server';
+import { StoreService } from '@/services/main';
+import RESPONSE_CODE from '@/lib/response-code';
+import {
+  createErrorResponse,
+  createSuccessResponse,
+  handleApiError
+} from '@/lib/utils';
 
-// POST regenerate API key
 export async function POST(
-    request: Request,
-    { params }: { params: { id: string } }
+  request: NextRequest,
+  { params }: { params: { id: string } }
 ) {
-    try {
-        const session = await auth();
-        const apiKey = request.headers.get('x-api-key');
-
-        let ownerId;
-
-        const storeId = parseInt(params.id, 10);
-        if (isNaN(storeId)) {
-            return NextResponse.json({ error: "Invalid store ID." }, { status: 400 });
-        }
-
-        if (session?.user?.id) {
-            ownerId = parseInt(session.user.id, 10);
-        } else if (apiKey) {
-            const validatedStore = await validateApiKey(apiKey);
-            if (validatedStore && validatedStore.id === storeId) {
-                ownerId = validatedStore.owner_id;
-            } else {
-                return NextResponse.json({ error: 'Invalid API key for this store.' }, { status: 401 });
-            }
-        } else {
-            return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
-        }
-
-        if (!ownerId) {
-            return NextResponse.json({ error: 'Could not determine owner from session or API key.' }, { status: 401 });
-        }
-
-        const result = await StoreService.regenerateApiKey(storeId, ownerId);
-
-        if (!result.success) {
-            return NextResponse.json({ error: result.error }, { status: 400 });
-        }
-
-        return NextResponse.json(result.store);
-    } catch (error) {
-        console.error("[API_REGENERATE_KEY] Error:", error);
-        return NextResponse.json({ error: "Failed to regenerate API key." }, { status: 500 });
+  try {
+    const storeId = parseInt(params.id, 10);
+    if (isNaN(storeId)) {
+      return createErrorResponse(
+        'Invalid store ID',
+        RESPONSE_CODE.STORE_INVALID_ID,
+        400
+      );
     }
+
+    // Authenticate request
+    const authResult = await StoreService.authenticateRequest(request, storeId);
+    if (!authResult) {
+      return createErrorResponse(
+        'Authentication required',
+        RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+        401
+      );
+    }
+
+    // Regenerate API key
+    const result = await StoreService.regenerateApiKey(storeId, authResult.userId);
+    if (!result.success) {
+      return createErrorResponse(
+        result.error!,
+        RESPONSE_CODE.STORE_UPDATE_FAILED,
+        400
+      );
+    }
+
+    return createSuccessResponse(
+      { api_key: result.store?.api_key },
+      RESPONSE_CODE.STORE_UPDATE_SUCCESS,
+      200,
+      result.message
+    );
+  } catch (error) {
+    return handleApiError(error, 'REGENERATE_API_KEY');
+  }
 } 

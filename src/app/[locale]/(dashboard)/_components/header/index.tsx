@@ -28,9 +28,8 @@ const Header = () => {
     
     const getInitials = () => {
         if (!user) return 'U';
-        const first = user.first_name?.charAt(0) || '';
-        const last = user.last_name?.charAt(0) || '';
-        return (first + last).toUpperCase();
+        const initials = user.name?.split(' ').map(name => name.charAt(0)).join('').toUpperCase() || 'U';
+        return initials;
     };
 
     return (

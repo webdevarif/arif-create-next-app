@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { addCustomerFormSchema } from '@/types/customerTypes';
-import { CustomerService } from '@/services/CustomerService';
-import { auth } from '@/lib/auth';
-import { StoreService } from '@/services/StoreService';
+import { addCustomerFormSchema } from '@/types/schemas';
+import { CustomerService } from '@/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
-import { validateApiKey } from '@/lib/auth-api-key';
+import {
+  authenticateApiRequest,
+  parseAndValidateRequest,
+  createErrorResponse,
+  createSuccessResponse,
+  handleApiError
+} from '@/lib/utils';
 
 // POST
 export async function POST(
@@ -12,103 +16,70 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await auth();
-    const apiKey = request.headers.get('x-api-key');
-
-    let ownerId;
-
-    const storeId = parseInt(params.id);
+    const storeId = parseInt(params.id, 10);
     if (isNaN(storeId)) {
-      return NextResponse.json({ 
-        success: false, 
-        code: RESPONSE_CODE.STORE_INVALID_ID, 
-        error: 'Invalid store ID' 
-      }, { status: 400 });
+      return createErrorResponse(
+        'Invalid store ID',
+        RESPONSE_CODE.STORE_INVALID_ID,
+        400
+      );
     }
 
-    if (session?.user?.id) {
-        ownerId = parseInt(session.user.id, 10);
-    } else if (apiKey) {
-        const validatedStore = await validateApiKey(apiKey);
-        if (validatedStore && validatedStore.id === storeId) {
-            ownerId = validatedStore.owner_id;
-        } else {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.UNAUTHORIZED,
-                error: 'Invalid API key for this store.' 
-            }, { status: 401 });
-        }
-    } else {
-        return NextResponse.json({ 
-            success: false,
-            code: RESPONSE_CODE.UNAUTHORIZED,
-            error: 'Authentication required.' 
-        }, { status: 401 });
+    // Use the comprehensive authentication middleware
+    const authResult = await authenticateApiRequest(request, storeId);
+    if (!authResult.success) {
+      return createErrorResponse(
+        authResult.error || 'Authentication failed', 
+        authResult.code || RESPONSE_CODE.AUTHENTICATION_REQUIRED, 
+        authResult.status || 401
+      );
     }
 
-    if (!ownerId) {
-        return NextResponse.json({ 
-            success: false,
-            code: RESPONSE_CODE.UNAUTHORIZED,
-            error: 'Could not determine owner from session or API key.' 
-        }, { status: 401 });
+    // Parse and validate request body
+    const validationResult = await parseAndValidateRequest<typeof addCustomerFormSchema._type>(request, addCustomerFormSchema);
+    if (!validationResult.success) {
+      // Extract the first error message for better user experience
+      const firstError = validationResult.details?.[0];
+      const errorMessage = firstError?.message || 'Validation failed';
+      
+      return createErrorResponse(
+        errorMessage,
+        RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
+        validationResult.status!
+      );
     }
+    const values = validationResult.data!;
 
-    // Verify store ownership
-    const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
-    if (!store) {
-      return NextResponse.json({ 
-        success: false, 
-        code: RESPONSE_CODE.STORE_NOT_OWNER, 
-        error: 'Store not found or access denied.' 
-      }, { status: 404 });
-    }
-
-    const data = await request.json();
-    // Validate input using your Zod schema
-    const parsed = addCustomerFormSchema.safeParse(data);
-    if (!parsed.success) {
-      return NextResponse.json({ 
-        success: false, 
-        code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED, 
-        error: parsed.error.errors 
-      }, { status: 400 });
-    }
-    const values = parsed.data;
-
-    // Use CustomerService to add the customer with the store ID from URL
+    // Add customer
     const now = new Date().toISOString();
-    const result = await CustomerService.addCustomerByStoreId({
-      ...values,
-      last_name: values.last_name ?? "",
-      store_id: storeId, // Use store ID from URL path
+    const customerData = {
+      name: values.name,
+      email: values.email,
+      phone: values.phone,
+      billing_address: values.billing_address,
+      billing_state: values.billing_state,
+      store_id: storeId,
       date_created: now,
       last_order_date: null,
-    }, storeId);
+    };
+
+    const result = await CustomerService.addCustomerByStoreId(customerData, storeId);
+
     if (result.success) {
-      return NextResponse.json({ 
-        success: true, 
-        code: RESPONSE_CODE.CUSTOMER_ADDED_SUCCESS, 
-        message: result.message, 
-        customer: result.customer 
-      });
+      return createSuccessResponse(
+        { customer: result.customer },
+        RESPONSE_CODE.CUSTOMER_ADDED_SUCCESS,
+        200,
+        result.message
+      );
     } else {
-      return NextResponse.json({ 
-        success: false, 
-        code: result.code, 
-        error: result.error 
-      }, { 
-        status: 400 
-      });
+      return createErrorResponse(
+        result.error!,
+        result.code || RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
+        400
+      );
     }
   } catch (error) {
-    return NextResponse.json({ 
-      success: false, 
-      code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED, 
-      error: 'Failed to add customer.' 
-    }, { 
-      status: 500 
-    });
+    return handleApiError(error, 'CUSTOMER_CREATION');
   }
 } 

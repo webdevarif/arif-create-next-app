@@ -1,19 +1,22 @@
 "use client";
+import React, { useState, useCallback, useEffect } from 'react';
 import { DataTable } from '@/components/common/data-table';
 import { ColumnDef, Table } from '@tanstack/react-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Icons } from '@/components/common/icons';
-import { toast } from 'sonner';
-import { CustomerData } from '@/types/customerTypes'
-import React, { useEffect, useState } from 'react'
-import { useCustomers, useCustomer  } from '@/hooks/useCustomer';
+import { IconSearch, IconEdit, IconTrash, IconEye, IconPhone, IconMail, IconMapPin, IconCalendar } from '@tabler/icons-react';
+import { CustomerData } from '@/types';
 import { useRouter, useSearchParams } from 'next/navigation';
-import CourierRiskBadge from '@/app/[locale]/_components/common/courier-risk-badge';
+import { useCustomers, useCustomer } from '@/hooks/useCustomer';
+import { toast } from 'sonner';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { CourierRiskBadge } from '@/app/[locale]/_components/common/courier-risk-badge';
+import { AddCustomerModal } from '@/app/[locale]/_components/modals/AddCustomerModal';
+import { DistrictSelect } from '@/app/[locale]/_components/forms/orderForms/select-district';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { IconEye } from '@tabler/icons-react';
 
 interface CustomersTableProps {
   storeId: number;
@@ -156,20 +159,19 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
   // Define columns for the customers table
   const columns: ColumnDef<CustomerData>[] = [
     {
-      accessorKey: "first_name",
+      accessorKey: "name",
       header: "Customer Name",
       cell: ({ row }) => {
         const customer = row.original;
-        const fullName = `${customer.first_name} ${customer.last_name || ''}`.trim();
         return (
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between w-full">
               <div>
                 <Button variant="link" className="text-foreground w-fit px-0 text-left h-auto p-0">
-                  {fullName || 'Unnamed Customer'}
+                  {customer.name || 'Unnamed Customer'}
                 </Button>
                 <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Icons.mail className="h-3 w-3" />
+                  <IconMail className="h-3 w-3" />
                   <span className="truncate max-w-40">{customer.email || 'No email'}</span>
                 </div>
               </div>
@@ -184,8 +186,7 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
             {/* On mobile, show phone & risk badge below customer info */}
             <div className="block lg:hidden mt-1">
               <div className="flex items-center gap-2">
-                <Icons.copy className="h-4 w-4 text-muted-foreground cursor-pointer" onClick={() => copyToClipboard(row.original.phone)} />
-                
+                <IconPhone className="h-4 w-4 text-muted-foreground cursor-pointer" onClick={() => copyToClipboard(row.original.phone)} />
                 <div className="flex flex-col gap-1">
                   <CourierRiskBadge customer={row.original} />
                 </div>
@@ -195,14 +196,14 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
         )
       },
       enableHiding: false,
-      meta: { className: "" }, // always visible
+      meta: { className: "" },
     },
     {
       accessorKey: "phone",
       header: "Phone & Risk",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <Icons.copy className="h-4 w-4 text-muted-foreground cursor-pointer" onClick={() => copyToClipboard(row.original.phone)} />
+          <IconPhone className="h-4 w-4 text-muted-foreground cursor-pointer" onClick={() => copyToClipboard(row.original.phone)} />
           <div className="flex flex-col gap-1">
             <CourierRiskBadge customer={row.original} />
           </div>
@@ -211,16 +212,16 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
       meta: { className: "hidden lg:table-cell" }, // show on lg and up only
     },
     {
-      accessorKey: "order_count",
+      accessorKey: "total_orders",
       header: "Orders",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
           <Badge variant="outline" className="text-muted-foreground px-1.5">
-            {row.original.order_count || 0} orders
+            {row.original.total_orders || 0} orders
           </Badge>
           {row.original.total_spent && (
             <Badge variant="secondary" className="px-1.5">
-              ৳{parseFloat(row.original.total_spent).toFixed(2)}
+              ৳{Number(row.original.total_spent).toFixed(2)}
             </Badge>
           )}
         </div>
@@ -232,7 +233,7 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
       header: "Address",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <Icons.mapPin className="h-4 w-4 text-muted-foreground" />
+          <IconMapPin className="h-4 w-4 text-muted-foreground" />
           <div className="flex flex-col gap-1">
             <span className="text-sm truncate max-w-40">{row.original.billing_address || 'No address'}</span>
             <span className="text-xs text-muted-foreground">{row.original.billing_state || 'No state'}</span>
@@ -242,12 +243,12 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
       meta: { className: "hidden lg:table-cell" }, // show on lg and up only
     },
     {
-      accessorKey: "date_created",
+      accessorKey: "created_at",
       header: "Created",
       cell: ({ row }) => (
         <div className="flex items-center gap-1 text-sm text-muted-foreground">
-          <Icons.calendar className="h-3 w-3" />
-          {row.original.date_created ? new Date(row.original.date_created).toLocaleDateString() : 'N/A'}
+          <IconCalendar className="h-3 w-3" />
+          {row.original.created_at ? new Date(row.original.created_at).toLocaleDateString() : 'N/A'}
         </div>
       ),
       meta: { className: "hidden lg:table-cell" }, // show on lg and up only
@@ -297,7 +298,7 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
 
   const rightContent = (table: Table<CustomerData>) => (
     <div className="relative w-full sm:w-auto">
-      <Icons.search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <IconSearch className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         placeholder="Search customers..."
         value={searchInput}
@@ -336,7 +337,7 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
               label: "Edit",
               onClick: (row) => {
                 toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-                  loading: `Editing ${row.first_name || 'customer'}`,
+                  loading: `Editing ${row.name || 'customer'}`,
                   success: "Customer updated successfully",
                   error: "Failed to update customer",
                 });
@@ -345,7 +346,7 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
             {
               label: "View Orders",
               onClick: (row) => {
-                toast.info(`Viewing orders for ${row.first_name || 'customer'}`);
+                toast.info(`Viewing orders for ${row.name || 'customer'}`);
               },
             },
             {
@@ -383,14 +384,14 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
             <DialogDescription>
               {selectedCustomer && (
                 <div className="space-y-2 mt-2 text-sm">
-                  <div><span className="font-semibold">Name:</span> {selectedCustomer.first_name} {selectedCustomer.last_name}</div>
+                  <div><span className="font-semibold">Name:</span> {selectedCustomer.name}</div>
                   <div><span className="font-semibold">Email:</span> {selectedCustomer.email || 'N/A'}</div>
                   <div><span className="font-semibold">Phone:</span> {selectedCustomer.phone}</div>
                   <div><span className="font-semibold">Address:</span> {selectedCustomer.billing_address || 'N/A'}</div>
                   <div><span className="font-semibold">State:</span> {selectedCustomer.billing_state || 'N/A'}</div>
-                  <div><span className="font-semibold">Orders:</span> {selectedCustomer.order_count || 0}</div>
+                  <div><span className="font-semibold">Orders:</span> {selectedCustomer.total_orders || 0}</div>
                   <div><span className="font-semibold">Total Spent:</span> {selectedCustomer.total_spent || 0}</div>
-                  <div><span className="font-semibold">Created:</span> {selectedCustomer.date_created ? new Date(selectedCustomer.date_created).toLocaleDateString() : 'N/A'}</div>
+                  <div><span className="font-semibold">Created:</span> {selectedCustomer.created_at ? new Date(selectedCustomer.created_at).toLocaleDateString() : 'N/A'}</div>
                   {/* Add more fields as needed */}
                 </div>
               )}

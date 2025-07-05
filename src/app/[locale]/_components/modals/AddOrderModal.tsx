@@ -9,7 +9,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
-import { CreateOrderForm } from "../forms/orderForms/CreateOrderForm"
+import { CreateOrderForm } from "@/app/[locale]/_components/forms/orderForms/CreateOrderForm"
 
 interface AddOrderModalProps {
   isOpen?: boolean

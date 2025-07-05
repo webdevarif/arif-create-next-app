@@ -1,14 +1,14 @@
 'use client';
 import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { Store } from '@/types/storeTypes';
+import { StoreEntityData } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/common/icons';
 import AddCustomerForm from '@/app/[locale]/_components/forms/customerForms/add-customer-form';
 
 interface HeadingProps {
   className?: string;
-  store: Store | null;
+  store: StoreEntityData | null;
   onCustomerAdded?: () => void;
 }
 
@@ -21,7 +21,7 @@ const Heading = ({ className, store, onCustomerAdded }: HeadingProps) => {
   };
   
   return (
-    <div className={cn(`space-y-6`, className)}>
+    <div className={cn(`space-y-6 relative z-10`, className)}>
         {/* HEADING */}
         <div className={cn(`flex justify-between items-center`)}>
           <div className="">

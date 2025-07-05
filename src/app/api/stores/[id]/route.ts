@@ -1,115 +1,156 @@
 // src/app/api/stores/[id]/route.ts
 
-import { NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { StoreService } from "@/services/StoreService";
-import { validateApiKey } from '@/lib/auth-api-key';
+import { NextRequest, NextResponse } from "next/server";
+import { StoreService } from "@/services/main";
+import RESPONSE_CODE from '@/lib/response-code';
+import {
+  createErrorResponse,
+  createSuccessResponse,
+  handleApiError,
+  parseAndValidateRequest
+} from '@/lib/utils';
 
 // GET store by ID
 export async function GET(
-    request: Request,
+    request: NextRequest,
     { params }: { params: { id: string } }
 ) {
     try {
-        const session = await auth();
-        if (!session?.user?.id) {
-            return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-        }
-
         const storeId = parseInt(params.id, 10);
-        const ownerId = parseInt(session.user.id, 10);
-
         if (isNaN(storeId)) {
-            return NextResponse.json({ error: "Invalid store ID." }, { status: 400 });
+            return createErrorResponse('Invalid store ID', RESPONSE_CODE.STORE_INVALID_ID, 400);
         }
 
-        const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
-        
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            return createErrorResponse(
+                'Authentication required',
+                RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                401
+            );
+        }
+
+        // Get store details
+        const store = await StoreService.getStoreById(storeId);
         if (!store) {
-            return NextResponse.json({ error: "Store not found." }, { status: 404 });
+            return createErrorResponse(
+                'Store not found',
+                RESPONSE_CODE.STORE_NOT_FOUND,
+                404
+            );
         }
 
-        return NextResponse.json(store);
+        return createSuccessResponse({ store });
     } catch (error) {
-        console.error("[API_GET_STORE] Error:", error);
-        return NextResponse.json({ error: "Failed to fetch store." }, { status: 500 });
+        return handleApiError(error, 'GET_STORE');
     }
 }
 
 // PUT update store
 export async function PUT(
-    request: Request,
+    request: NextRequest,
     { params }: { params: { id: string } }
 ) {
     try {
-        const session = await auth();
-        if (!session?.user?.id) {
-            return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-        }
-
         const storeId = parseInt(params.id, 10);
-        const ownerId = parseInt(session.user.id, 10);
-        const body = await request.json();
-
         if (isNaN(storeId)) {
-            return NextResponse.json({ error: "Invalid store ID." }, { status: 400 });
+            return createErrorResponse('Invalid store ID', RESPONSE_CODE.STORE_INVALID_ID, 400);
         }
 
-        const result = await StoreService.updateStore(storeId, body, ownerId);
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            return createErrorResponse(
+                'Authentication required',
+                RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                401
+            );
+        }
 
+        // Parse request body
+        let body;
+        try {
+            body = await request.json();
+        } catch (error) {
+            return createErrorResponse('Invalid JSON in request body.', RESPONSE_CODE.ERROR, 400);
+        }
+
+        // Validate allowed fields for update
+        const allowedFields = [
+            'name', 'url', 'is_verified', 'is_active',
+            // Steadfast Configuration
+            'steadfast_apikey', 'steadfast_secretkey',
+            // Pathao Configuration
+            'pathao_client_id', 'pathao_client_secret', 'pathao_grant_type', 
+            'pathao_username', 'pathao_password'
+        ];
+
+        const filteredBody: any = {};
+        for (const field of allowedFields) {
+            if (body.hasOwnProperty(field)) {
+                filteredBody[field] = body[field];
+            }
+        }
+
+        // Update store
+        const result = await StoreService.updateStore(storeId, filteredBody, authResult.userId);
         if (!result.success) {
-            return NextResponse.json({ error: result.error }, { status: 400 });
+            return createErrorResponse(
+                result.error!,
+                RESPONSE_CODE.STORE_UPDATE_FAILED,
+                400
+            );
         }
 
-        return NextResponse.json(result.store);
+        return createSuccessResponse(
+            { store: result.store },
+            RESPONSE_CODE.STORE_UPDATE_SUCCESS,
+            200,
+            result.message
+        );
     } catch (error) {
-        console.error("[API_UPDATE_STORE] Error:", error);
-        return NextResponse.json({ error: "Failed to update store." }, { status: 500 });
+        return handleApiError(error, 'UPDATE_STORE');
     }
 }
 
 // DELETE store
 export async function DELETE(
-    request: Request,
+    request: NextRequest,
     { params }: { params: { id: string } }
 ) {
     try {
-        const session = await auth();
-        const apiKey = request.headers.get('x-api-key');
-
-        let ownerId;
-
         const storeId = parseInt(params.id, 10);
         if (isNaN(storeId)) {
-            return NextResponse.json({ error: "Invalid store ID." }, { status: 400 });
+            return createErrorResponse('Invalid store ID', RESPONSE_CODE.STORE_INVALID_ID, 400);
         }
 
-        if (session?.user?.id) {
-            ownerId = parseInt(session.user.id, 10);
-        } else if (apiKey) {
-            const validatedStore = await validateApiKey(apiKey);
-            if (validatedStore && validatedStore.id === storeId) {
-                ownerId = validatedStore.owner_id;
-            } else {
-                return NextResponse.json({ error: 'Invalid API key for this store.' }, { status: 401 });
-            }
-        } else {
-            return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            return createErrorResponse(
+                'Authentication required',
+                RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                401
+            );
         }
 
-        if (!ownerId) {
-            return NextResponse.json({ error: 'Could not determine owner from session or API key.' }, { status: 401 });
-        }
-
-        const result = await StoreService.deleteStore(storeId, ownerId);
-
+        // Delete store
+        const result = await StoreService.deleteStore(storeId, authResult.userId);
         if (!result.success) {
-            return NextResponse.json({ error: result.error }, { status: 400 });
+            return createErrorResponse(
+                result.error!,
+                RESPONSE_CODE.STORE_DELETION_FAILED,
+                400
+            );
         }
 
-        return NextResponse.json({ message: result.message });
+        return createSuccessResponse(
+            { message: result.message },
+            RESPONSE_CODE.STORE_DELETION_SUCCESS,
+            200
+        );
     } catch (error) {
-        console.error("[API_DELETE_STORE] Error:", error);
-        return NextResponse.json({ error: "Failed to delete store." }, { status: 500 });
+        return handleApiError(error, 'DELETE_STORE');
     }
 }

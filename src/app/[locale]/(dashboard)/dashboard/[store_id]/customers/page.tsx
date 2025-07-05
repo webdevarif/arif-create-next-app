@@ -1,10 +1,13 @@
 import MenuCard from '@/components/app-sidebar/menu-card';
-import { allPagesMetadata } from '@/utils/seo';
+import { Metadata } from 'next';
+import { allPagesMetadata } from '@/lib/seo';
 import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
-import { StoreService } from '@/services/StoreService';
+import { StoreService } from '@/services/main';
 import StoreLayout from '@/components/layouts/StoreLayout';
 import PageWrapper from './page-wrapper';
+import CustomerTable from './customer-table';
+import Heading from './heading';
 
 export const metadata = allPagesMetadata.stores;
 
@@ -22,7 +25,7 @@ const StoreDetailPage = async ({ params }: { params: Promise<{ store_id: string 
       storeId={parseInt(store_id, 10)}
       sidebarFooter={<MenuCard />}
       >
-        <PageWrapper store={store} storeId={parseInt(store_id, 10)} />
+        {store && store.id && <PageWrapper store={store} storeId={parseInt(store_id, 10)} />}
     </StoreLayout> 
   );
 };

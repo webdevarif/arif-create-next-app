@@ -6,38 +6,35 @@ import { Form, FormControl, FormItem, FormField, FormMessage } from '@/component
 import { Input } from '@/components/ui/input';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { addCustomerFormSchema, AddCustomerFormSchemaType, CustomerData } from '@/types/customerTypes';
+import { addCustomerFormSchema, AddCustomerFormSchemaType, CustomerData, StoreEntityData } from '@/types';
 import { Button } from '@/components/ui/button';
-import { useCustomer } from '@/hooks/useCustomer';
+import { useCustomer, usePhoneValidation } from '@/hooks/useCustomer';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { IconAlertCircle, IconLoader, IconCheck, IconX } from '@tabler/icons-react';
-import { Store } from '@/types/storeTypes';
 import { Textarea } from '@/components/ui/textarea';
-import { DistrictSelect } from '../orderForms/select-district';
+import { DistrictSelect } from '@/app/[locale]/_components/forms/orderForms/select-district';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
-const AddCustomerForm = ({ store, onSuccess }: { store: Store | null; onSuccess?: () => void }) => {
+interface AddCustomerFormProps {
+    store: StoreEntityData | null;
+    onSuccess?: () => void;
+}
+
+const AddCustomerForm = ({ store, onSuccess }: AddCustomerFormProps) => {
     const [isPending, startTransition] = useTransition();
-    const { createCustomer, isCreating, createError, resetCreate } = useCustomer(store?.id);
-    
-    // Phone validation states
-    const [phoneValidation, setPhoneValidation] = useState<{
-        isValidating: boolean;
-        isValid: boolean | null;
-        message: string;
-    }>({
-        isValidating: false,
-        isValid: null,
-        message: ''
-    });
+    const storeId = store?.id ? Number(store.id) : null;
+
+    // Use the new phone validation hook
+    const { validatePhone, isValidating, isValid, isAvailable, error: validationError } = usePhoneValidation(storeId);
+
+    const { createCustomer, isCreating, createError, resetCreate } = useCustomer(storeId || undefined);
 
     const form = useForm<AddCustomerFormSchemaType>({
         resolver: zodResolver(addCustomerFormSchema),
         mode: "onChange",
         defaultValues: {
-            first_name: "",
-            last_name: "",
+            name: "",
             phone: "",
             email: "",
             billing_address: "",
@@ -45,55 +42,27 @@ const AddCustomerForm = ({ store, onSuccess }: { store: Store | null; onSuccess?
         },
     });
 
-    // Check if form is valid for submit button
+    // Phone validation state
+    const [phoneValidation, setPhoneValidation] = useState({
+        isValidating: false,
+        isValid: null as boolean | null,
+        message: ''
+    });
+
+    // Don't allow submit if phone is invalid
     const isFormValid = form.formState.isValid && 
-                       form.watch('first_name')?.trim() && 
-                       form.watch('phone')?.trim() && 
-                       form.watch('billing_address')?.trim() && 
-                       form.watch('billing_state')?.trim() &&
-                       phoneValidation.isValid !== false; // Don't allow submit if phone is invalid
+        form.watch('name')?.trim() && 
+        form.watch('phone')?.trim() && 
+        form.watch('billing_address')?.trim() && 
+        form.watch('billing_state')?.trim() &&
+        phoneValidation.isValid !== false;
 
-    // Phone number validation function
-    const validatePhoneNumber = async (phone: string) => {
-        if (!phone.trim() || !store?.id) {
-            setPhoneValidation({
-                isValidating: false,
-                isValid: null,
-                message: ''
-            });
-            return;
-        }
-
-        setPhoneValidation({
-            isValidating: true,
-            isValid: null,
-            message: ''
-        });
-
-        try {
-            const response = await fetch(`/api/stores/${store.id}/customers/validate-phone?phone=${encodeURIComponent(phone)}`);
-            const data = await response.json();
-            
-            setPhoneValidation({
-                isValidating: false,
-                isValid: data.available,
-                message: data.available ? 'Can add customer' : 'Customer with this phone number already exists'
-            });
-        } catch (error) {
-            setPhoneValidation({
-                isValidating: false,
-                isValid: null,
-                message: 'Error validating phone number'
-            });
-        }
-    };
-
-    // Debounced phone validation
+    // Phone number validation using the new hook
     useEffect(() => {
         const phone = form.watch('phone');
         const timeoutId = setTimeout(() => {
             if (phone && phone.length >= 10) {
-                validatePhoneNumber(phone);
+                validatePhone(phone);
             } else {
                 setPhoneValidation({
                     isValidating: false,
@@ -104,7 +73,16 @@ const AddCustomerForm = ({ store, onSuccess }: { store: Store | null; onSuccess?
         }, 500);
 
         return () => clearTimeout(timeoutId);
-    }, [form.watch('phone'), store?.id]);
+    }, [form.watch('phone'), validatePhone]);
+
+    // Update phone validation state when hook state changes
+    useEffect(() => {
+        setPhoneValidation({
+            isValidating,
+            isValid: isValid && isAvailable,
+            message: validationError || (isValid && isAvailable ? 'Can add customer' : 'Customer with this phone number already exists')
+        });
+    }, [isValidating, isValid, isAvailable, validationError]);
 
     const onSubmit = async (values: AddCustomerFormSchemaType) => {
         resetCreate();
@@ -228,7 +206,7 @@ const AddCustomerForm = ({ store, onSuccess }: { store: Store | null; onSuccess?
                         <div className="col-span-1">
                             <FormField
                                 control={form.control}
-                                name="first_name"
+                                name="name"
                                 render={({ field }) => (
                                     <FormItem className='w-full'>
                                         <FormControl>
@@ -237,26 +215,6 @@ const AddCustomerForm = ({ store, onSuccess }: { store: Store | null; onSuccess?
                                                 disabled={isPending}
                                                 type='text'
                                                 placeholder='First Name'
-                                                className='w-full text-black bg-white'
-                                            />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                        </div>
-                        <div className="col-span-1">
-                            <FormField
-                                control={form.control}
-                                name="last_name"
-                                render={({ field }) => (
-                                    <FormItem className='w-full'>
-                                        <FormControl>
-                                            <Input
-                                                {...field}
-                                                disabled={isPending}
-                                                type='text'
-                                                placeholder='Last Name'
                                                 className='w-full text-black bg-white'
                                             />
                                         </FormControl>
@@ -309,7 +267,7 @@ const AddCustomerForm = ({ store, onSuccess }: { store: Store | null; onSuccess?
                             <FormItem className='w-full'>
                                 <FormControl>
                                     <DistrictSelect
-                                        store={store ? { id: store.id.toString(), url: store.url, api_key: store.api_key } : null}
+                                        store={store && store.id ? { id: store.id.toString(), url: store.url, api_key: store.api_key } : null}
                                         onSelect={state => {
                                             form.setValue(`billing_state`, state ? state.label : "")
                                         }}

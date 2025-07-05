@@ -1,102 +1,88 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { StoreService } from '@/services/StoreService';
+import { StoreService } from '@/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
-import { validateApiKey } from '@/lib/auth-api-key';
+import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
 
 export async function GET(
     request: NextRequest,
     { params }: { params: { id: string } }
 ) {
     try {
-        const session = await auth();
-        const apiKey = request.headers.get('x-api-key');
-
-        let ownerId;
-
+        console.log('[DISTRICTS_API] Request received for store ID:', params?.id);
+        
         const storeId = params?.id ? parseInt(params.id) : NaN;
         if (!params?.id || isNaN(storeId)) {
-            return NextResponse.json(
-                { 
-                    success: false,
-                    code: RESPONSE_CODE.STORE_INVALID_ID,
-                    error: 'Invalid store ID' 
-                },
-                { status: 400 }
+            console.log('[DISTRICTS_API] Invalid store ID:', params?.id);
+            return createErrorResponse(
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
             );
         }
 
-        if (session?.user?.id) {
-            ownerId = parseInt(session.user.id, 10);
-        } else if (apiKey) {
-            const validatedStore = await validateApiKey(apiKey);
-            if (validatedStore && validatedStore.id === storeId) {
-                ownerId = validatedStore.owner_id;
-            } else {
-                return NextResponse.json({ 
-                    success: false,
-                    code: RESPONSE_CODE.UNAUTHORIZED,
-                    error: 'Invalid API key for this store.' 
-                }, { status: 401 });
-            }
-        } else {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.UNAUTHORIZED,
-                error: 'Authentication required.' 
-            }, { status: 401 });
+        console.log('[DISTRICTS_API] Authenticating request for store ID:', storeId);
+        
+        // Use the comprehensive authentication middleware
+        const authResult = await authenticateApiRequest(request, storeId);
+        if (!authResult.success) {
+            console.log('[DISTRICTS_API] Authentication failed:', authResult.error);
+            return createErrorResponse(
+                authResult.error || 'Authentication failed', 
+                authResult.code || RESPONSE_CODE.AUTHENTICATION_REQUIRED, 
+                authResult.status || 401
+            );
         }
 
-        if (!ownerId) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.UNAUTHORIZED,
-                error: 'Could not determine owner from session or API key.' 
-            }, { status: 401 });
-        }
-
-        // Get the store from database
-        const store = await StoreService.getStoreById(storeId);
-
+        const store = authResult.store;
         if (!store) {
-            return NextResponse.json(
-                { 
-                    success: false,
-                    code: RESPONSE_CODE.STORE_NOT_FOUND,
-                    error: 'Store not found' 
-                },
-                { status: 404 }
+            console.log('[DISTRICTS_API] Store not found after authentication');
+            return createErrorResponse(
+                'Store not found',
+                RESPONSE_CODE.STORE_NOT_FOUND,
+                404
             );
         }
+
+        console.log('[DISTRICTS_API] Store found:', { id: store.id, name: store.name, url: store.url });
 
         // Fetch districts from the store's API
-        const result = await StoreService.getDistricts(store, request);
+        console.log('[DISTRICTS_API] Fetching districts from store API...');
+        const result = await StoreService.getDistricts(store);
+
+        console.log('[DISTRICTS_API] Districts result:', { 
+            success: result.success, 
+            districtsCount: result.districts?.length || 0,
+            total: result.total,
+            error: result.error 
+        });
 
         if (!result.success) {
-            return NextResponse.json(
-                { 
-                    success: false,
-                    code: RESPONSE_CODE.DISTRICT_FETCH_FAILED,
-                    error: result.error || 'Failed to fetch districts' 
-                },
-                { status: 500 }
+            console.log('[DISTRICTS_API] Failed to fetch districts:', result.error);
+            return createErrorResponse(
+                result.error || 'Failed to fetch districts',
+                RESPONSE_CODE.DISTRICT_FETCH_FAILED,
+                500
             );
         }
 
-        return NextResponse.json({
-            districts: result.districts || [],
-            total: result.total || 0,
-        });
+        // Extract districts from the result
+        const districts = result.districts || [];
+        const total = result.total || districts.length;
+
+        console.log('[DISTRICTS_API] Returning districts:', { districtsCount: districts.length, total });
+
+        return createSuccessResponse(
+            {
+                districts: districts,
+                total: total,
+            },
+            RESPONSE_CODE.DISTRICT_FETCHED,
+            200,
+            'Districts fetched successfully'
+        );
 
     } catch (error) {
-        console.error('[DISTRICTS_API] Error:', error);
-        return NextResponse.json(
-            { 
-                success: false,
-                code: RESPONSE_CODE.UNEXPECTED_ERROR,
-                error: 'Internal server error' 
-            },
-            { status: 500 }
-        );
+        console.error('[DISTRICTS_API] Unexpected error:', error);
+        return handleApiError(error, 'DISTRICTS_API');
     }
 } 

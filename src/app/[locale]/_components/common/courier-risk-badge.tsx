@@ -1,10 +1,12 @@
+'use client';
+import React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Icons } from '@/components/common/icons';
-import { CustomerData } from '@/types/customerTypes';
-import React from 'react';
+import { CustomerData } from '@/types';
 import Image from 'next/image';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 // Utility functions for courier risk calculation
 const getRiskLevel = (successRatio: number, activityCount: number): { level: string; color: string; label: string } => {
@@ -27,12 +29,19 @@ export interface CourierRiskBadgeProps {
 }
 
 export const CourierRiskBadge: React.FC<CourierRiskBadgeProps> = ({ customer }) => {
-  const courierData = customer.courier_data;
+  let courierData: any = customer.courier_data;
+  if (typeof courierData === 'string') {
+    try {
+      courierData = JSON.parse(courierData);
+    } catch {
+      courierData = null;
+    }
+  }
   const summary = courierData?.summary;
   const couriers = courierData ? Object.entries(courierData).filter(([k]) => k !== 'summary') : [];
   const successRatio = summary ? Math.round(summary.success_ratio) : 0;
-  // Use the max of order_count and total_parcel for risk level
-  const activityCount = Math.max(customer.order_count || 0, summary?.total_parcel || 0);
+  // Use the max of total_orders and total_parcel for risk level
+  const activityCount = Math.max(customer.total_orders || 0, summary?.total_parcel || 0);
   const riskLevel = getRiskLevel(successRatio, activityCount);
 
   return (
@@ -52,7 +61,7 @@ export const CourierRiskBadge: React.FC<CourierRiskBadgeProps> = ({ customer }) 
         </SheetHeader>
         <div className="space-y-3 mt-4">
           <div className="flex items-center justify-between">
-            <span className="font-semibold text-sm">{customer.first_name} {customer.last_name}</span>
+            <span className="font-semibold text-sm">{customer.name}</span>
             <Badge variant="outline" className={riskLevel.color}>
               {summary ? `${successRatio}% Success` : 'No Data'}
             </Badge>
@@ -60,7 +69,7 @@ export const CourierRiskBadge: React.FC<CourierRiskBadgeProps> = ({ customer }) 
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Orders:</span>
-              <span className="font-medium">{customer.order_count || 0}</span>
+              <span className="font-medium">{customer.total_orders || 0}</span>
             </div>
             {summary && (
               <>

@@ -1,11 +1,12 @@
 'use client';
 import { useState } from 'react';
-import { Store } from '@/types/storeTypes';
+import { StoreEntityData } from '@/types';
+import { ProductData } from '@/types';
 import Heading from './heading';
 import CustomersTable from './customer-table';
 
 interface WrapperProps {
-  store: Store | null;
+  store: StoreEntityData | null;
   storeId: number;
 }
 
@@ -25,7 +26,9 @@ const PageWrapper = ({ store, storeId }: WrapperProps) => {
   return (
     <div className='space-y-10'>
       <Heading store={store} onCustomerAdded={handleCustomerAdded} />
-      <CustomersTable storeId={storeId} onCustomerAdded={customerAdded} />
+      <div className='relative z-0'>
+        <CustomersTable storeId={storeId} onCustomerAdded={customerAdded} />
+      </div>
     </div>
   );
 };

@@ -1,7 +1,9 @@
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { CustomerData, AddCustomerFormSchemaType } from '@/types/customerTypes';
+import { CustomerData, AddCustomerFormSchemaType } from '@/types';
 import { useState, useEffect, useCallback } from 'react';
+import { CustomerService } from '@/services/main';
+import { API_ROUTES, getCustomerSearchUrl } from '@/lib/routes';
 
 interface CustomerSearchResult {
     customers: CustomerData[];
@@ -18,6 +20,13 @@ interface CustomerSearchResult {
         sort: string;
     };
     total_customers: number;
+}
+
+interface PhoneValidationResult {
+    isValid: boolean;
+    isAvailable: boolean;
+    error?: string;
+    normalizedPhone?: string;
 }
 
 const fetcher = async (url: string) => {
@@ -71,10 +80,7 @@ async function deleteCustomerMutation(url: string, { arg }: { arg: { customerId:
     return response.json();
 }
 
-const CUSTOMER_KEYS = {
-    all: '/api/customers',
-    add: '/api/customers/add',
-};
+// CUSTOMER_KEYS is now handled by API_ROUTES in lib/routes.ts
 
 /**
  * A hook to search for customers within a specific store.
@@ -131,7 +137,7 @@ export const useCustomers = (
     const shouldFetch = storeId !== null && (hasValidQuery || loadInitial);
     
     const searchKey = shouldFetch
-        ? `/api/stores/${storeId}/customers?q=${encodeURIComponent(debouncedQuery)}&page=${currentPage}&per-page=${itemsPerPage}&sort=${sortOption}`
+        ? getCustomerSearchUrl(storeId, debouncedQuery, currentPage, itemsPerPage, sortOption)
         : null;
 
     console.log('[useCustomers] Debug:', {
@@ -209,43 +215,112 @@ export const useCustomers = (
 };
 
 /**
- * Hook for creating a customer (mutation)
+ * A hook for phone number validation using CustomerService
+ * This eliminates the need for separate API calls for phone validation
+ */
+export const usePhoneValidation = (storeId: number | null) => {
+    const [validationState, setValidationState] = useState<{
+        isValidating: boolean;
+        isValid: boolean | null;
+        isAvailable: boolean | null;
+        error?: string;
+        normalizedPhone?: string;
+    }>({
+        isValidating: false,
+        isValid: null,
+        isAvailable: null
+    });
+
+    const validatePhone = useCallback(async (phone: string) => {
+        if (!phone.trim() || !storeId) {
+            setValidationState({
+                isValidating: false,
+                isValid: null,
+                isAvailable: null
+            });
+            return;
+        }
+
+        setValidationState(prev => ({
+            ...prev,
+            isValidating: true,
+            isValid: null,
+            isAvailable: null,
+            error: undefined
+        }));
+
+        try {
+            const result = await CustomerService.validatePhoneNumber(phone, storeId);
+            
+            setValidationState({
+                isValidating: false,
+                isValid: result.isValid,
+                isAvailable: result.isAvailable,
+                error: result.error,
+                normalizedPhone: result.normalizedPhone
+            });
+        } catch (error) {
+            setValidationState({
+                isValidating: false,
+                isValid: false,
+                isAvailable: false,
+                error: 'Error validating phone number'
+            });
+        }
+    }, [storeId]);
+
+    const resetValidation = useCallback(() => {
+        setValidationState({
+            isValidating: false,
+            isValid: null,
+            isAvailable: null
+        });
+    }, []);
+
+    return {
+        ...validationState,
+        validatePhone,
+        resetValidation
+    };
+};
+
+/**
+ * A hook for customer operations (create, delete, etc.)
  */
 export const useCustomer = (storeId?: number) => {
-    // Create a new customer mutation
+    // Create customer mutation
     const { trigger: createCustomer, isMutating: isCreating, error: createError, reset: resetCreate } = useSWRMutation(
-        storeId ? `/api/stores/${storeId}/customers/add` : null,
-        addCustomer,
-        {
-            throwOnError: false,
-        }
+        storeId ? API_ROUTES.CUSTOMERS.ADD(storeId) : null,
+        addCustomer
     );
 
     // Delete customer mutation
-    const { trigger: deleteCustomer, isMutating: isDeleting, error: deleteError, reset: resetDelete } = useSWRMutation(
-        storeId ? `/api/stores/${storeId}/customers` : null,
-        deleteCustomerMutation,
-        {
-            throwOnError: false,
-        }
-    );
-
-    // Mutate customers list after operations
-    const { mutate: mutateCustomers } = useSWR(
-        storeId ? `/api/stores/${storeId}/customers` : null, 
-        fetcher
+    const { trigger: deleteCustomer, isMutating: isDeleting } = useSWRMutation(
+        storeId ? API_ROUTES.CUSTOMERS.BY_STORE(storeId) : null,
+        deleteCustomerMutation
     );
 
     // Bulk delete customers
     const bulkDeleteCustomers = async (ids: number[]) => {
-        if (!storeId) throw new Error('No storeId provided');
-        const res = await fetch(`/api/stores/${storeId}/customers/bulk-actions`, {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ids }),
-        });
-        const result = await res.json();
-        return result;
+        if (!storeId) return;
+        
+        try {
+            const res = await fetch(API_ROUTES.CUSTOMERS.BULK_ACTIONS(storeId), {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids })
+            });
+            
+            if (!res.ok) {
+                const errorData = await res.json().catch(() => ({ error: 'Failed to delete customers.' }));
+                throw new Error(errorData.error || errorData.message || `HTTP error! status: ${res.status}`);
+            }
+            
+            return await res.json();
+        } catch (error) {
+            console.error('Error bulk deleting customers:', error);
+            throw error;
+        }
     };
 
     return {
@@ -255,9 +330,6 @@ export const useCustomer = (storeId?: number) => {
         resetCreate,
         deleteCustomer,
         isDeleting,
-        deleteError,
-        resetDelete,
-        mutateCustomers,
         bulkDeleteCustomers,
     };
 };

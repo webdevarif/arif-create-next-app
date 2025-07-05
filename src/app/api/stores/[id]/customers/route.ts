@@ -1,10 +1,7 @@
 import { NextResponse, NextRequest } from 'next/server';
-import { auth } from '@/lib/auth';
-import { StoreService } from '@/services/StoreService';
-import { CustomerService } from '@/services/CustomerService';
+import { CustomerService } from '@/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
-import { validateApiKey } from '@/lib/auth-api-key';
-import { validatePhoneNumber } from '@/lib/phone-validation';
+import { authenticateApiRequest, validatePhoneNumber, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
 
 export async function GET(
     request: NextRequest,
@@ -14,48 +11,23 @@ export async function GET(
     console.log(`[API_SEARCH_CUSTOMERS] Request URL:`, request.url);
     
     try {
-        const session = await auth();
-        const apiKey = request.headers.get('x-api-key');
-
-        let ownerId;
-
         const storeId = parseInt(params.id, 10);
         if (isNaN(storeId)) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.STORE_INVALID_ID,
-                error: 'Invalid store ID.' 
-            }, { status: 400 });
+            return createErrorResponse(
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
+            );
         }
 
-        if (session?.user?.id) {
-            ownerId = parseInt(session.user.id, 10);
-        } else if (apiKey) {
-            const validatedStore = await validateApiKey(apiKey);
-            console.log(`[API_SEARCH_CUSTOMERS] API Key validatedStore.id: ${validatedStore?.id}, URL storeId: ${storeId}`);
-            if (validatedStore && validatedStore.id === storeId) {
-                ownerId = validatedStore.owner_id;
-            } else {
-                return NextResponse.json({ 
-                    success: false,
-                    code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
-                    error: 'Invalid API key for this store.' 
-                }, { status: 401 });
-            }
-        } else {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
-                error: 'Authentication required.' 
-            }, { status: 401 });
-        }
-
-        if (!ownerId) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
-                error: 'Could not determine owner from session or API key.' 
-            }, { status: 401 });
+        // Use the comprehensive authentication middleware
+        const authResult = await authenticateApiRequest(request, storeId);
+        if (!authResult.success) {
+            return createErrorResponse(
+                authResult.error || 'Authentication failed', 
+                authResult.code || RESPONSE_CODE.AUTHENTICATION_REQUIRED, 
+                authResult.status || 401
+            );
         }
 
         // Get search query from URL
@@ -65,28 +37,12 @@ export async function GET(
         const perPage = parseInt(searchParams.get('per-page') || '10', 10);
         const sort = searchParams.get('sort') || '';
 
-        // 1. Get store details to retrieve URL and API key
-        const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
-        if (!store) {
-            console.log(`[API_SEARCH_CUSTOMERS] Store not found for ID ${storeId}`);
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.STORE_NOT_FOUND,
-                error: 'Store not found or access denied.' 
-            }, { status: 404 });
-        }
-
         // Get customers from local database with server-side pagination, filtering, and sorting
         const result = await CustomerService.getCustomersByStoreIdWithPagination(storeId, {
             page,
             perPage,
             query,
             sort
-        });
-        console.log('Service result:', {
-            customersLength: result.customers.length,
-            total: result.total,
-            totalPages: result.totalPages
         });
 
         // If the requested page is greater than total pages and there are customers, redirect to the last page
@@ -117,8 +73,7 @@ export async function GET(
 
                 return {
                     id: customer.id,
-                    first_name: customer.first_name || '',
-                    last_name: customer.last_name || '',
+                    name: customer.name || '',
                     email: customer.email || '',
                     phone: customer.phone || '',
                     billing_address: customer.billing_address || '',
@@ -152,7 +107,7 @@ export async function GET(
             });
         }
 
-        // console.log(`[API_SEARCH_CUSTOMERS] Found ${result.customers.length} customers:`, result.customers.map((c: any) => ({ id: c.id, name: c.first_name, phone: c.phone })));
+        // console.log(`[API_SEARCH_CUSTOMERS] Found ${result.customers.length} customers:`, result.customers.map((c: any) => ({ id: c.id, name: c.name, phone: c.phone })));
 
         // Convert to CustomerData format for consistency
         const formattedCustomers = result.customers.map((customer: any) => {
@@ -171,8 +126,7 @@ export async function GET(
 
             return {
                 id: customer.id,
-                first_name: customer.first_name || '',
-                last_name: customer.last_name || '',
+                name: customer.name || '',
                 email: customer.email || '',
                 phone: customer.phone || '',
                 billing_address: customer.billing_address || '',
@@ -219,77 +173,42 @@ export async function POST(
     { params }: { params: { id: string } }
 ) {
     try {
-        const session = await auth();
-        const apiKey = request.headers.get('x-api-key');
-
-        let ownerId;
-
         const storeId = parseInt(params.id, 10);
         if (isNaN(storeId)) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.STORE_INVALID_ID,
-                error: 'Invalid store ID.' 
-            }, { status: 400 });
+            return createErrorResponse(
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
+            );
         }
 
-        if (session?.user?.id) {
-            ownerId = parseInt(session.user.id, 10);
-        } else if (apiKey) {
-            const validatedStore = await validateApiKey(apiKey);
-            console.log(`[API_CREATE_CUSTOMER] API Key validatedStore.id: ${validatedStore?.id}, URL storeId: ${storeId}`);
-            if (validatedStore && validatedStore.id === storeId) {
-                ownerId = validatedStore.owner_id;
-            } else {
-                return NextResponse.json({ 
-                    success: false,
-                    code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
-                    error: 'Invalid API key for this store.' 
-                }, { status: 401 });
-            }
-        } else {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
-                error: 'Authentication required.' 
-            }, { status: 401 });
-        }
-
-        if (!ownerId) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.AUTHENTICATION_REQUIRED,
-                error: 'Could not determine owner from session or API key.' 
-            }, { status: 401 });
-        }
-
-        // Verify store ownership
-        const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
-        if (!store) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.STORE_NOT_FOUND,
-                error: 'Store not found or access denied.' 
-            }, { status: 404 });
+        // Use the comprehensive authentication middleware
+        const authResult = await authenticateApiRequest(request, storeId);
+        if (!authResult.success) {
+            return createErrorResponse(
+                authResult.error || 'Authentication failed', 
+                authResult.code || RESPONSE_CODE.AUTHENTICATION_REQUIRED, 
+                authResult.status || 401
+            );
         }
 
         const body = await request.json();
-        const { first_name, last_name, email, phone, address, state } = body;
+        const { name, email, phone, address, state } = body;
 
         // Validate required fields
-        if (!first_name || !first_name.trim()) {
+        if (!name || !name.trim()) {
             return NextResponse.json({ 
                 success: false,
                 code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
-                error: 'First name is required and cannot be empty' 
+                error: 'Name is required and cannot be empty' 
             }, { status: 400 });
         }
 
-        if (first_name.trim().length > 255) {
+        if (name.trim().length > 255) {
             return NextResponse.json({ 
                 success: false,
                 code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
-                error: 'First name is too long (maximum 255 characters)' 
+                error: 'Name is too long (maximum 255 characters)' 
             }, { status: 400 });
         }
 
@@ -333,23 +252,6 @@ export async function POST(
             }, { status: 400 });
         }
 
-        // Validate optional fields length
-        if (last_name && last_name.trim().length > 255) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
-                error: 'Last name is too long (maximum 255 characters)' 
-            }, { status: 400 });
-        }
-
-        if (email && email.trim().length > 255) {
-            return NextResponse.json({ 
-                success: false,
-                code: RESPONSE_CODE.CUSTOMER_ADDED_FAILED,
-                error: 'Email is too long (maximum 255 characters)' 
-            }, { status: 400 });
-        }
-
         // Validate phone number format
         const phoneValidation = validatePhoneNumber(phone);
         if (!phoneValidation.isValid) {
@@ -388,8 +290,7 @@ export async function POST(
 
         // Create new customer using CustomerService
         const customerData = {
-            first_name: first_name,
-            last_name: last_name || '',
+            name: name,
             email: email || '',
             phone: standardizedPhone,
             store_id: storeId,

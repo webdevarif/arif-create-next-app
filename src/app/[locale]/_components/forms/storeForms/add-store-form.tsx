@@ -5,7 +5,7 @@ import { Form, FormControl, FormItem, FormField, FormMessage } from '@/component
 import { Input } from '@/components/ui/input';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { addStoreFormSchema, AddStoreFormSchemaType } from '@/types/storeTypes';
+import { addStoreFormSchema, AddStoreFormSchemaType } from '@/types/schemas';
 import { useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/hooks/useStore';

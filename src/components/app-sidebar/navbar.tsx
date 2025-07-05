@@ -4,7 +4,8 @@ import { ReactNode } from 'react'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../ui/sidebar';
 import { Link } from '@/lib/navigation';
 import { usePathname } from 'next/navigation';
-import { cn, removeLocalePrefix } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { removeLocalePrefix } from '@/lib/utils';
 
 interface NavbarProps {
   menus: {
@@ -55,4 +56,4 @@ const Navbar = ({ menus }: NavbarProps) => {
   )
 }
 
-export default Navbar
+export default Navbar;
