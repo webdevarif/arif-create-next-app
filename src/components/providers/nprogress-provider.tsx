@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, Suspense } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import NProgress from 'nprogress';
 
@@ -14,11 +14,7 @@ NProgress.configure({
   template: '<div class="bar" role="bar"><div class="peg"></div></div><div class="spinner" role="spinner"><div class="spinner-icon"></div></div>'
 });
 
-export default function NProgressProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function NProgressComponent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -95,6 +91,18 @@ export default function NProgressProvider({
   return <>{children}</>;
 }
 
+export default function NProgressProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <NProgressComponent>{children}</NProgressComponent>
+    </Suspense>
+  );
+}
+
 // Hook for manual progress control
 export const useNProgress = () => {
   const start = () => NProgress.start();
@@ -135,4 +143,4 @@ export const disableNProgress = (element: HTMLElement) => {
 // Utility function to enable NProgress for specific elements
 export const enableNProgress = (element: HTMLElement) => {
   element.removeAttribute('data-no-progress');
-}; 
+};
