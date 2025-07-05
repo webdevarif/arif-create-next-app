@@ -67,27 +67,12 @@ export const StoreUrlUtils = {
    * Builds store WordPress API URL with fallback protocols
    */
   buildStoreApiUrlWithFallback: (baseDomain: string, endpoint: string): string[] => {
-    // Check if it's a local domain (localhost, .local, .test, etc.)
-    const isLocalDomain = baseDomain.includes('localhost') || 
-                         baseDomain.includes('.local') || 
-                         baseDomain.includes('.test') || 
-                         baseDomain.includes('127.0.0.1') ||
-                         baseDomain.includes('192.168.') ||
-                         baseDomain.includes('10.0.');
-    
-    if (isLocalDomain) {
-      // For local domains, prioritize HTTP to avoid SSL certificate issues
-      return [
-        `http://${baseDomain}${WP_API_BASE}${endpoint}`,
-        `https://${baseDomain}${WP_API_BASE}${endpoint}`
-      ];
-    } else {
-      // For production domains, prioritize HTTPS
-      return [
-        `https://${baseDomain}${WP_API_BASE}${endpoint}`,
-        `http://${baseDomain}${WP_API_BASE}${endpoint}`
-      ];
-    }
+    // Always prioritize HTTPS to avoid mixed content errors.
+    // HTTP is kept as a fallback for local development environments.
+    return [
+      `https://${baseDomain}${WP_API_BASE}${endpoint}`,
+      `http://${baseDomain}${WP_API_BASE}${endpoint}`
+    ];
   }
 };
 
