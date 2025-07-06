@@ -41,40 +41,6 @@ export const EXTERNAL_COURIER_URLS = {
 // Store WordPress API Base
 export const WP_API_BASE = "/wp-json/fast-courier/v1";
 
-// Store URL utilities
-export const StoreUrlUtils = {
-  /**
-   * Extracts base domain from store URL (removes protocol)
-   */
-  extractBaseDomain: (url: string): string => {
-    let baseUrl = url;
-    if (baseUrl.startsWith('http://')) {
-      baseUrl = baseUrl.replace('http://', '');
-    } else if (baseUrl.startsWith('https://')) {
-      baseUrl = baseUrl.replace('https://', '');
-    }
-    return baseUrl;
-  },
-
-  /**
-   * Builds store WordPress API URL with protocol
-   */
-  buildStoreApiUrl: (baseDomain: string, endpoint: string, protocol: string = 'https'): string => {
-    return `${protocol}://${baseDomain}${WP_API_BASE}${endpoint}`;
-  },
-
-  /**
-   * Builds store WordPress API URL with fallback protocols
-   */
-  buildStoreApiUrlWithFallback: (baseDomain: string, endpoint: string): string[] => {
-    // Always prioritize HTTPS to avoid mixed content errors.
-    // HTTP is kept as a fallback for local development environments.
-    return [
-      `https://${baseDomain}${WP_API_BASE}${endpoint}`,
-      `http://${baseDomain}${WP_API_BASE}${endpoint}`
-    ];
-  }
-};
 
 // API Route Keys with dynamic store_id support
 export const API_ROUTES = {
@@ -90,6 +56,7 @@ export const API_ROUTES = {
         REGENERATE_KEY: (storeId: string | number) => `${API_STORES}/${storeId}/regenerate-key`,
         VERIFY_API_KEY: (storeId: string | number) => `${API_STORES}/${storeId}/verify-api-key`,
         ACCEPT_CONNECTION: (storeId: string | number) => `${API_STORES}/${storeId}/accept-connection`,
+        CHECK_CONNECTION: (storeId: string | number) => `${API_STORES}/${storeId}/check-connection`,
     },
 
     // Store license routes
@@ -152,19 +119,6 @@ export const API_ROUTES = {
         RISK_SUMMARY: (storeId: string | number) => `${API_STORES}/${storeId}/ai/risk-summary`,
     },
 
-    // Store WordPress API routes
-    STORE_WP_API: {
-        DISTRICTS: (baseDomain: string, protocol: string = 'https') => 
-            StoreUrlUtils.buildStoreApiUrl(baseDomain, '/districts', protocol),
-        STATUS: (baseDomain: string, protocol: string = 'https') => 
-            StoreUrlUtils.buildStoreApiUrl(baseDomain, '/store/status', protocol),
-        PRODUCTS: (baseDomain: string, protocol: string = 'https') => 
-            StoreUrlUtils.buildStoreApiUrl(baseDomain, '/products', protocol),
-        ORDERS: (baseDomain: string, protocol: string = 'https') => 
-            StoreUrlUtils.buildStoreApiUrl(baseDomain, '/orders', protocol),
-        CUSTOMERS: (baseDomain: string, protocol: string = 'https') => 
-            StoreUrlUtils.buildStoreApiUrl(baseDomain, '/customers', protocol),
-    },
 };
 
 // Dashboard Routes

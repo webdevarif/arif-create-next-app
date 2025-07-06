@@ -169,7 +169,10 @@ export function useConnectionStatus(stores: StoreWithConnection[] | null) {
     setConnectionStatuses(prev => ({ ...prev, [storeId]: 'checking' }));
 
     try {
-      const result = await ConnectionService.checkStoreConnection(store, silent);
+      const response = await fetch(API_ROUTES.STORES.CHECK_CONNECTION(storeId), {
+        method: 'POST',
+      });
+      const result = await response.json();
       
       if (result.success && result.data?.connected) {
         setConnectionStatuses(prev => ({ ...prev, [storeId]: 'connected' }));
@@ -188,7 +191,31 @@ export function useConnectionStatus(stores: StoreWithConnection[] | null) {
       // Don't set initial statuses - let them be undefined/unknown initially
       // Check all stores concurrently
       const checkAllStores = async () => {
-        const statuses = await ConnectionService.checkMultipleStores(stores, true);
+        const promises = stores.map(async (store) => {
+          if (store.id === undefined) {
+            return { storeId: -1, status: 'error' };
+          }
+          try {
+            const response = await fetch(API_ROUTES.STORES.CHECK_CONNECTION(store.id), {
+              method: 'POST',
+            });
+            const result = await response.json();
+            if (result.success && result.data?.connected) {
+              return { storeId: store.id, status: 'connected' as StoreConnectionStatus };
+            } else {
+              return { storeId: store.id, status: 'disconnected' as StoreConnectionStatus };
+            }
+          } catch (error) {
+            return { storeId: store.id, status: 'error' as StoreConnectionStatus };
+          }
+        });
+        const settledResults = await Promise.all(promises);
+        const statuses = settledResults.reduce((acc: Record<number, StoreConnectionStatus>, { storeId, status }) => {
+          if (storeId !== -1) {
+            acc[storeId] = status as StoreConnectionStatus;
+          }
+          return acc;
+        }, {});
         setConnectionStatuses(statuses);
       };
 

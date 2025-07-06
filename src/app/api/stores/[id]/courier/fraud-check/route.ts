@@ -22,7 +22,7 @@ interface CourierCheckRequest {
   [key: string]: any;
 }
 
-// POST /api/stores/[id]/courier/fraud-check
+// POST /api/stores/[id]/courier/fraud-check?phone=01857323271
 export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }

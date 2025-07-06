@@ -37,7 +37,7 @@ import {
   OrderResult,
   DistrictResult
 } from "@/types/schemas";
-import { StoreUrlUtils, API_ROUTES } from '@/lib/routes';
+import { API_ROUTES, WP_API_BASE } from '@/lib/routes';
 
 // Connection status types
 export type StoreConnectionStatus = 'connected' | 'disconnected' | 'error' | 'checking' | 'unknown';
@@ -244,10 +244,11 @@ export class StoreService {
   static async getDistricts(store: StoreEntityData): Promise<DistrictResult> {
     try {
       // Extract base domain using centralized utility
-      const baseDomain = StoreUrlUtils.extractBaseDomain(store.url);
-      
-      // Get URLs with fallback protocols using centralized routes
-      const apiUrls = StoreUrlUtils.buildStoreApiUrlWithFallback(baseDomain, '/districts');
+      const baseDomain = extractDomain(store.url);
+      const apiUrls = [
+        `https://${baseDomain}${WP_API_BASE}/districts`,
+        `http://${baseDomain}${WP_API_BASE}/districts`
+      ];
       
       for (const apiUrl of apiUrls) {
         try {
@@ -255,7 +256,7 @@ export class StoreService {
           
           // Make the API request to the store's WordPress endpoint with optimized settings
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 5000); // Reduced timeout to 5 seconds
+          const timeoutId = setTimeout(() => controller.abort(), 15000); // Increased timeout to 15 seconds
           
           const response = await fetch(apiUrl, {
             method: 'GET',
@@ -1440,8 +1441,11 @@ export class ConnectionService {
       if (!silent) console.log(`[ConnectionService] Checking connection for store ID: ${store.id}`);
       
       // Extract base domain and build API URL with fallback protocols
-      const baseDomain = StoreUrlUtils.extractBaseDomain(store.url);
-      const apiUrls = StoreUrlUtils.buildStoreApiUrlWithFallback(baseDomain, '/store/status');
+      const baseDomain = extractDomain(store.url);
+      const apiUrls = [
+        `https://${baseDomain}${WP_API_BASE}/store/status`,
+        `http://${baseDomain}${WP_API_BASE}/store/status`
+      ];
       
       let result: any = null;
       let lastError: any = null;
@@ -1452,7 +1456,7 @@ export class ConnectionService {
           if (!silent) console.log(`[ConnectionService] Trying connection check for store ${store.id} at: ${apiUrl}`);
           
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 5000);
+          const timeoutId = setTimeout(() => controller.abort(), 15000);
           
           const isLocalDomain = store.url.includes('localhost') || store.url.includes('.local');
           const agent = isLocalDomain && apiUrl.startsWith('https') ? new https.Agent({ rejectUnauthorized: false }) : undefined;

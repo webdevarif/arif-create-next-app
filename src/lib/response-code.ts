@@ -45,6 +45,7 @@ const RESPONSE_CODE = {
     STORE_NOT_FOUND: "STORE_NOT_FOUND", // store not found
     STORE_CONNECTION_FAILED: "STORE_CONNECTION_FAILED", // failed to connect to store
     STORE_CONNECTION_SUCCESS: "STORE_CONNECTION_SUCCESS", // store connected successfully
+    CONNECTION_CHECK_FAILED: "CONNECTION_CHECK_FAILED", // connection check failed
     STORE_API_KEY_MISMATCH: "STORE_API_KEY_MISMATCH", // store api key mismatch
     STORE_DOMAIN_ALREADY_EXISTS: "STORE_DOMAIN_ALREADY_EXISTS", // store domain already exists
     STORE_UPDATE_SUCCESS: "STORE_UPDATE_SUCCESS", // store updated successfully
