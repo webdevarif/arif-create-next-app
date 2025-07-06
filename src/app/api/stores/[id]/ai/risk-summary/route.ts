@@ -7,6 +7,8 @@ import {
   handleApiError
 } from '@/lib/utils';
 import { courierDataSchema } from '@/types/schemas';
+import RESPONSE_CODE from '@/lib/response-code';
+import { StoreService } from '@/services/main';
 
 export async function POST(
   request: NextRequest,
@@ -15,13 +17,23 @@ export async function POST(
   try {
     const storeId = parseInt(params.id, 10);
     if (isNaN(storeId)) {
-      return createErrorResponse('Invalid store ID', 'INVALID_STORE_ID', 400);
+        return createErrorResponse(
+            'Invalid store ID',
+            'STORE_INVALID_ID',
+            400
+        );
     }
-    // Authenticate
-    const authResult = await authenticateApiRequest(request, storeId);
-    if (!authResult.success) {
-      return createErrorResponse(authResult.error || 'Authentication failed', authResult.code || 'AUTHENTICATION_FAILED', authResult.status || 401);
+
+    // Authenticate request
+    const authResult = await StoreService.authenticateRequest(request, storeId);
+    if (!authResult) {
+        return createErrorResponse(
+            'Authentication required',
+            'AUTHENTICATION_REQUIRED',
+            401
+        );
     }
+
     // Parse and validate request body
     let body;
     try {

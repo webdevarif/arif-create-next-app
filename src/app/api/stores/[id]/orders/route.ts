@@ -51,9 +51,9 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
             );
         }
 
-        // Access the orders and total from the result
+        // Access the orders and total from the result (OrderService now returns them directly)
         const orders = result.orders || [];
-        const total = result.total || orders.length;
+        const total = result.total || 0;
 
         return createSuccessResponse({
             orders,

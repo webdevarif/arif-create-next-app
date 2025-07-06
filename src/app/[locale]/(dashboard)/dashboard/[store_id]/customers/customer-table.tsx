@@ -68,6 +68,12 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
   // Local state for search input
   const [searchInput, setSearchInput] = useState('');
 
+  // Add missing state declarations
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerData | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [bulkAction, setBulkAction] = useState('');
+  const [selectedRows, setSelectedRows] = useState<CustomerData[]>([]);
+
   // Debounce the search input
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -115,22 +121,11 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
     }
   }, [pagination.current_page, hookCurrentPage, setHookCurrentPage, router]);
 
-  // Function to copy phone to clipboard
-  const copyToClipboard = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      // CLIPBOARD_COPY_SUCCESS
-      toast.success('Phone number copied to clipboard');
-    } catch (err) {
-      // CLIPBOARD_COPY_FAILED
-      toast.error('Failed to copy phone number');
-    }
+  const openDialer = (phoneNumber: string) => {
+    // Create a tel: link to open the dialer
+    const telLink = `tel:${phoneNumber}`;
+    window.open(telLink, '_self');
   };
-
-  const [selectedCustomer, setSelectedCustomer] = useState<CustomerData | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [bulkAction, setBulkAction] = useState('');
-  const [selectedRows, setSelectedRows] = useState<CustomerData[]>([]);
 
   const handleBulkApply = async () => {
     if (!bulkAction || selectedRows.length === 0) return;
@@ -186,9 +181,12 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
             {/* On mobile, show phone & risk badge below customer info */}
             <div className="block lg:hidden mt-1">
               <div className="flex items-center gap-2">
-                <IconPhone className="h-4 w-4 text-muted-foreground cursor-pointer" onClick={() => copyToClipboard(row.original.phone)} />
+                <IconPhone className="h-4 w-4 text-muted-foreground cursor-pointer" onClick={() => openDialer(row.original.phone)} />
                 <div className="flex flex-col gap-1">
-                  <CourierRiskBadge customer={row.original} />
+                  <CourierRiskBadge 
+                    customer={row.original} 
+                    onCourierDataUpdate={() => mutateAll()}
+                  />
                 </div>
               </div>
             </div>
@@ -203,7 +201,7 @@ const CustomersTable = ({ storeId, onCustomerAdded }: CustomersTableProps) => {
       header: "Phone & Risk",
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <IconPhone className="h-4 w-4 text-muted-foreground cursor-pointer" onClick={() => copyToClipboard(row.original.phone)} />
+          <IconPhone className="h-4 w-4 text-muted-foreground cursor-pointer" onClick={() => openDialer(row.original.phone)} />
           <div className="flex flex-col gap-1">
             <CourierRiskBadge customer={row.original} />
           </div>

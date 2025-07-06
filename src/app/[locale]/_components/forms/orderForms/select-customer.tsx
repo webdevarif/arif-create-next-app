@@ -136,6 +136,8 @@ export function CustomerSelect({ store, onSelect, selectedCustomer }: CustomerSe
       setExistingCustomer(null)
       const customer = option.value;
       
+      console.log('[CustomerSelect] Existing customer selected:', customer);
+      
       // Extract customer data
       const customerData = {
         isNew: false,
@@ -146,6 +148,8 @@ export function CustomerSelect({ store, onSelect, selectedCustomer }: CustomerSe
         address: customer.billing_address || '',
         district: customer.billing_state || ''
       }
+      
+      console.log('[CustomerSelect] Customer data being sent to form:', customerData);
       
       setManualFields({ 
         phone: customerData.phone, 

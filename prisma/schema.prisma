@@ -81,6 +81,10 @@ model orders {
     tax_total            Float?    @db.Float
     total_amount         Float?    @db.Float
     
+    // AI Summary
+    ai_summary           String?   @db.Text         // AI-generated risk assessment summary
+    ai_summary_updated_at DateTime? @db.DateTime(0) // When AI summary was last updated
+    
     // Store Information
     store_id             Int
     created_at           DateTime? @default(now()) @db.DateTime(0)

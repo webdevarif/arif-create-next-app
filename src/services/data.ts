@@ -467,7 +467,7 @@ export class OrderService {
       // Build where clause
       const whereClause = ServiceUtils.buildSearchWhereClause(
         { store_id: storeId },
-        ['order_id', 'billing_first_name', 'billing_last_name', 'billing_phone', 'billing_email'],
+        ['name', 'phone', 'email', 'invoice', 'item_description'],
         search
       );
 
@@ -481,7 +481,7 @@ export class OrderService {
       const skip = (page - 1) * limit;
       const pagination = ServiceUtils.buildPaginationInfo(page, limit, total);
 
-      // Get paginated orders
+      // Get paginated orders with customer data
       const orders = await db.orders.findMany({
         where: whereClause,
         orderBy,
@@ -493,15 +493,56 @@ export class OrderService {
               name: true,
               url: true
             }
+          },
+          customer: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              phone: true,
+              billing_address: true,
+              billing_state: true,
+              courier_data: true,
+              total_orders: true,
+              total_spent: true,
+              created_at: true,
+              updated_at: true
+            }
           }
         }
       });
 
-      return ServiceUtils.createSuccessResult(
-        orders,
-        "Orders fetched successfully",
-        RESPONSE_CODE.SUCCESS
-      );
+      // Convert database null values to undefined to match OrderEntity interface
+      const formattedOrders = orders.map((order: OrderEntity) => ({
+        ...order,
+        alternative_phone: order.alternative_phone ?? undefined,
+        email: order.email ?? undefined,
+        order_notes: order.order_notes ?? undefined,
+        item_description: order.item_description ?? undefined,
+        district: order.district ?? undefined,
+        address: order.address ?? undefined,
+        phone: order.phone ?? undefined,
+        invoice: order.invoice ?? undefined,
+        customer_id: order.customer_id ?? undefined,
+        created_at: order.created_at ?? undefined,
+        updated_at: order.updated_at ?? undefined,
+        customer: order.customer ? {
+          ...order.customer,
+          email: order.customer.email ?? undefined,
+          billing_state: order.customer.billing_state ?? undefined,
+          courier_data: order.customer.courier_data ?? undefined,
+          created_at: order.customer.created_at ?? undefined,
+          updated_at: order.customer.updated_at ?? undefined,
+        } : undefined
+      }));
+
+      return {
+        success: true,
+        orders: formattedOrders as OrderEntity[],
+        total: total,
+        message: "Orders fetched successfully",
+        code: RESPONSE_CODE.SUCCESS
+      };
     } catch (error) {
       return ServiceUtils.handleDatabaseError(error, 'getOrdersByStore', 'OrderService');
     }

@@ -1,30 +1,62 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
-import { StoreService, CustomerService, OrderService } from '@/services/main';
+import { createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+import { StoreService, CustomerService } from '@/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
 
-// GET /api/stores/[id]/customers/[phone]/courier
+// GET /api/stores/[id]/customers/[phone]
 export async function GET(
     request: NextRequest,
     { params }: { params: { id: string; phone: string } }
 ) {
     try {
-        const storeId = parseInt(params.id, 10);
-        const phone = decodeURIComponent(params.phone);
-
-        if (isNaN(storeId)) {
-            return createErrorResponse('Invalid store ID.', RESPONSE_CODE.STORE_INVALID_ID, 400);
-        }
-
-        // Use the comprehensive authentication middleware
-        const authResult = await authenticateApiRequest(request, storeId);
-        if (!authResult.success) {
+        console.log('[CUSTOMER_API] Request received for store ID:', params?.id, 'phone:', params?.phone);
+        
+        const storeId = params?.id ? parseInt(params.id) : NaN;
+        const phone = params?.phone ? decodeURIComponent(params.phone) : '';
+        
+        if (!params?.id || isNaN(storeId)) {
+            console.log('[CUSTOMER_API] Invalid store ID:', params?.id);
             return createErrorResponse(
-                authResult.error || 'Authentication failed',
-                authResult.code || RESPONSE_CODE.UNAUTHORIZED,
-                authResult.status || 401
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
             );
         }
+
+        if (!phone) {
+            console.log('[CUSTOMER_API] Missing phone parameter');
+            return createErrorResponse(
+                'Phone parameter is required',
+                RESPONSE_CODE.CUSTOMER_PHONE_REQUIRED,
+                400
+            );
+        }
+
+        console.log('[CUSTOMER_API] Authenticating request for store ID:', storeId);
+        
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            console.log('[CUSTOMER_API] Authentication failed');
+            return createErrorResponse(
+                'Authentication required',
+                RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                401
+            );
+        }
+
+        const store = authResult.store;
+        if (!store) {
+            console.log('[CUSTOMER_API] Store not found after authentication');
+            return createErrorResponse(
+                'Store not found',
+                RESPONSE_CODE.STORE_NOT_FOUND,
+                404
+            );
+        }
+
+        console.log('[CUSTOMER_API] Store found:', { id: store.id, name: store.name });
+        console.log('[CUSTOMER_API] Fetching customer by phone:', phone);
 
         let customer = await CustomerService.getCustomerByPhone(phone, storeId);
 
@@ -36,6 +68,8 @@ export async function GET(
                 404
             );
         }
+
+        console.log('[CUSTOMER_API] Customer found:', { id: customer.customer.id, name: customer.customer.name });
 
         // TODO: Implement getOrdersByCustomerIdAndStoreId method
         // For now, return empty orders array
@@ -53,12 +87,8 @@ export async function GET(
         );
 
     } catch (error) {
-        console.error('Error fetching courier data:', error);
-        return createErrorResponse(
-            'An internal error occurred.',
-            RESPONSE_CODE.CUSTOMER_FETCH_FAILED,
-            500
-        );
+        console.error('[CUSTOMER_API] Unexpected error:', error);
+        return handleApiError(error, 'CUSTOMER_API');
     }
 }
 
@@ -68,20 +98,49 @@ export async function PUT(
     { params }: { params: { id: string; phone: string } }
 ) {
     try {
-        const storeId = parseInt(params.id, 10);
-        const phone = decodeURIComponent(params.phone);
-
-        if (isNaN(storeId)) {
-            return createErrorResponse('Invalid store ID.', RESPONSE_CODE.STORE_INVALID_ID, 400);
+        console.log('[CUSTOMER_API] PUT request received for store ID:', params?.id, 'phone:', params?.phone);
+        
+        const storeId = params?.id ? parseInt(params.id) : NaN;
+        const phone = params?.phone ? decodeURIComponent(params.phone) : '';
+        
+        if (!params?.id || isNaN(storeId)) {
+            console.log('[CUSTOMER_API] Invalid store ID:', params?.id);
+            return createErrorResponse(
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
+            );
         }
 
-        // Use the comprehensive authentication middleware
-        const authResult = await authenticateApiRequest(request, storeId);
-        if (!authResult.success) {
+        if (!phone) {
+            console.log('[CUSTOMER_API] Missing phone parameter');
             return createErrorResponse(
-                authResult.error || 'Authentication failed',
-                authResult.code || RESPONSE_CODE.UNAUTHORIZED,
-                authResult.status || 401
+                'Phone parameter is required',
+                RESPONSE_CODE.CUSTOMER_PHONE_REQUIRED,
+                400
+            );
+        }
+
+        console.log('[CUSTOMER_API] Authenticating PUT request for store ID:', storeId);
+        
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            console.log('[CUSTOMER_API] Authentication failed');
+            return createErrorResponse(
+                'Authentication required',
+                RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                401
+            );
+        }
+
+        const store = authResult.store;
+        if (!store) {
+            console.log('[CUSTOMER_API] Store not found after authentication');
+            return createErrorResponse(
+                'Store not found',
+                RESPONSE_CODE.STORE_NOT_FOUND,
+                404
             );
         }
         
@@ -124,12 +183,8 @@ export async function PUT(
             );
         }
     } catch (error) {
-        console.error('Error updating customer:', error);
-        return createErrorResponse(
-            'An internal error occurred.',
-            RESPONSE_CODE.CUSTOMER_UPDATED_FAILED,
-            500
-        );
+        console.error('[CUSTOMER_API] PUT Unexpected error:', error);
+        return handleApiError(error, 'CUSTOMER_API_PUT');
     }
 }
 
@@ -139,20 +194,49 @@ export async function DELETE(
     { params }: { params: { id: string; phone: string } }
 ) {
     try {
-        const storeId = parseInt(params.id, 10);
-        const phone = decodeURIComponent(params.phone);
-
-        if (isNaN(storeId)) {
-            return createErrorResponse('Invalid store ID.', RESPONSE_CODE.STORE_INVALID_ID, 400);
+        console.log('[CUSTOMER_API] DELETE request received for store ID:', params?.id, 'phone:', params?.phone);
+        
+        const storeId = params?.id ? parseInt(params.id) : NaN;
+        const phone = params?.phone ? decodeURIComponent(params.phone) : '';
+        
+        if (!params?.id || isNaN(storeId)) {
+            console.log('[CUSTOMER_API] Invalid store ID:', params?.id);
+            return createErrorResponse(
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
+            );
         }
 
-        // Use the comprehensive authentication middleware
-        const authResult = await authenticateApiRequest(request, storeId);
-        if (!authResult.success) {
+        if (!phone) {
+            console.log('[CUSTOMER_API] Missing phone parameter');
             return createErrorResponse(
-                authResult.error || 'Authentication failed',
-                authResult.code || RESPONSE_CODE.UNAUTHORIZED,
-                authResult.status || 401
+                'Phone parameter is required',
+                RESPONSE_CODE.CUSTOMER_PHONE_REQUIRED,
+                400
+            );
+        }
+
+        console.log('[CUSTOMER_API] Authenticating DELETE request for store ID:', storeId);
+        
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            console.log('[CUSTOMER_API] Authentication failed');
+            return createErrorResponse(
+                'Authentication required',
+                RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                401
+            );
+        }
+
+        const store = authResult.store;
+        if (!store) {
+            console.log('[CUSTOMER_API] Store not found after authentication');
+            return createErrorResponse(
+                'Store not found',
+                RESPONSE_CODE.STORE_NOT_FOUND,
+                404
             );
         }
 
@@ -174,11 +258,7 @@ export async function DELETE(
             501
         );
     } catch (error) {
-        console.error('Error deleting customer:', error);
-        return createErrorResponse(
-            'An internal error occurred.',
-            RESPONSE_CODE.CUSTOMER_DELETED_FAILED,
-            500
-        );
+        console.error('[CUSTOMER_API] DELETE Unexpected error:', error);
+        return handleApiError(error, 'CUSTOMER_API_DELETE');
     }
 }

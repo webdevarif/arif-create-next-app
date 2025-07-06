@@ -69,6 +69,7 @@ const AddOrderForm = ({ store, onSuccess }: AddOrderFormProps) => {
 
     // Handle customer selection
     const handleCustomerSelect = (customer: any) => {
+        console.log('[AddOrderForm] Customer selected:', customer);
         setSelectedCustomer(customer);
         
         if (customer) {

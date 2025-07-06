@@ -131,3 +131,8 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Timeline dot glow effect */
+.timeline-dot-glow {
+  box-shadow: 0 0 10px rgba(3, 162, 74, 0.5);
+}

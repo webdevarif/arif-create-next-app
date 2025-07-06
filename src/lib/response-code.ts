@@ -10,6 +10,12 @@ const RESPONSE_CODE = {
     // AUTHENTICATION
     AUTHENTICATION_REQUIRED: "AUTHENTICATION_REQUIRED", // authentication required
 
+    // VALIDATION
+    VALIDATION_ERROR: "VALIDATION_ERROR", // validation error
+
+    // EXTERNAL API
+    EXTERNAL_API_ERROR: "EXTERNAL_API_ERROR", // external API error
+
     // DISTRICT
     DISTRICT_FETCH_FAILED: "DISTRICT_FETCH_FAILED", // failed to fetch districts
     DISTRICT_FETCHED: "DISTRICT_FETCHED", // districts fetched successfully

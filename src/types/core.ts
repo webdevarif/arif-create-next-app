@@ -205,8 +205,14 @@ export interface OrderEntity {
   tax_total?: number;
   total_amount?: number;
   
+  // AI Summary
+  ai_summary?: string;
+  ai_summary_updated_at?: Date;
+  
   // Store Information
   store_id: number;
+  customer_id?: number;
+  customer?: Customer;
   created_at?: Date;
   updated_at?: Date;
 }
@@ -401,4 +407,89 @@ export interface OpenAiPayload {
 }
 
 export type ProductData = ProductEntity;
-export type District = DistrictEntity; 
+export type District = DistrictEntity;
+
+// ===== COURIER DATA TYPES =====
+
+export interface CourierCompanyData {
+  name: string;
+  logo: string;
+  total_parcel: number;
+  success_parcel: number;
+  cancelled_parcel: number;
+  success_ratio: number;
+}
+
+export interface CourierReport {
+  id: number;
+  phone: string;
+  name: string;
+  details: string;
+  consignment_id: string | null;
+  image: string | null;
+  user_id: number;
+  admin_id: number | null;
+  status: number;
+  created_at: string;
+  updated_at: string;
+  courierLogo: string;
+  courierName: string;
+}
+
+export interface CourierDataSummary {
+  total_parcel: number;
+  success_parcel: number;
+  cancelled_parcel: number;
+  success_ratio: number;
+}
+
+export interface CourierCheckData {
+  pathao: CourierCompanyData;
+  steadfast: CourierCompanyData;
+  parceldex: CourierCompanyData;
+  redx: CourierCompanyData;
+  paperfly: CourierCompanyData;
+  summary: CourierDataSummary;
+}
+
+export interface CourierCheckResponse {
+  status: string;
+  courierData: CourierCheckData;
+  reports: CourierReport[];
+}
+
+export interface CourierCheckResult {
+  phone: string;
+  normalized: string;
+  success: boolean;
+  data?: CourierCheckResponse;
+  error?: string;
+}
+
+export interface CourierFraudCheckApiResponse {
+  success: boolean;
+  data: {
+    summary: {
+      total: number;
+      successful: number;
+      failed: number;
+      invalidPhones: number;
+    };
+    results: CourierCheckResult[];
+    timestamp: string;
+  };
+  code: string;
+}
+
+// Risk level calculation helper
+export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
+
+export interface CourierRiskAssessment {
+  phone: string;
+  riskLevel: RiskLevel;
+  riskScore: number; // 0-100
+  summary: CourierDataSummary;
+  courierData: CourierCheckData;
+  reports: CourierReport[];
+  lastUpdated: string;
+} 

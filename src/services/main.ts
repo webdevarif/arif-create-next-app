@@ -558,25 +558,77 @@ export class CustomerService {
   }
 
   /**
-   * Get customer by phone and store
+   * Get customer by phone number with normalization support
    */
   static async getCustomerByPhone(phone: string, storeId: number): Promise<CustomerResult> {
     try {
-      const customer = await CustomerUtils.customerExistsByPhone(phone, storeId);
+      console.log(`[CustomerService] Looking for customer with phone: ${phone} in store: ${storeId}`);
+      
+      // Try to find customer with exact phone first
+      let customer = await CustomerUtils.customerExistsByPhone(phone, storeId);
       
       if (!customer) {
-        return ServiceUtils.createErrorResult(
-          "Customer not found",
-          RESPONSE_CODE.CUSTOMER_NOT_FOUND
-        );
+        // Try with normalized phone number
+        const phoneValidation = CustomerUtils.validatePhone(phone);
+        if (phoneValidation.isValid && phoneValidation.normalized && phoneValidation.normalized !== phone) {
+          console.log(`[CustomerService] Trying normalized phone: ${phoneValidation.normalized}`);
+          customer = await CustomerUtils.customerExistsByPhone(phoneValidation.normalized, storeId);
+        }
+      }
+      
+      if (!customer) {
+        // Try with different phone formats
+        const phoneVariations = [
+          phone.replace(/^\+88/, ''), // Remove +88 prefix
+          phone.replace(/^88/, ''), // Remove 88 prefix  
+          phone.replace(/^0/, ''), // Remove leading 0
+          '0' + phone.replace(/^(\+88|88|0)/, ''), // Add leading 0
+          '+88' + phone.replace(/^(\+88|88|0)/, ''), // Add +88 prefix
+          '88' + phone.replace(/^(\+88|88|0)/, '') // Add 88 prefix
+        ];
+        
+        for (const variation of phoneVariations) {
+          if (variation !== phone && variation.length >= 10) {
+            console.log(`[CustomerService] Trying phone variation: ${variation}`);
+            customer = await CustomerUtils.customerExistsByPhone(variation, storeId);
+            if (customer) {
+              console.log(`[CustomerService] Found customer with phone variation: ${variation}`);
+              break;
+            }
+          }
+        }
+      }
+      
+      if (!customer) {
+        console.log(`[CustomerService] Customer not found for phone: ${phone} in store: ${storeId}`);
+        return {
+          success: false,
+          error: "Customer not found",
+          code: RESPONSE_CODE.CUSTOMER_NOT_FOUND
+        };
       }
 
-      return ServiceUtils.createSuccessResult(
-        customer,
-        "Customer found",
-        RESPONSE_CODE.CUSTOMER_FETCH_SUCCESS
-      );
+      console.log(`[CustomerService] Customer found:`, { id: customer.id, name: customer.name, phone: customer.phone });
+      
+      // Convert database null values to undefined to match CustomerEntity interface
+      const customerEntity = {
+        ...customer,
+        email: customer.email ?? undefined,
+        billing_state: customer.billing_state ?? undefined,
+        courier_data: customer.courier_data ?? undefined,
+        last_order_date: customer.last_order_date ?? undefined,
+        created_at: customer.created_at ?? undefined,
+        updated_at: customer.updated_at ?? undefined,
+      };
+      
+      return {
+        success: true,
+        customer: customerEntity as CustomerEntity,
+        message: "Customer found",
+        code: RESPONSE_CODE.CUSTOMER_FETCH_SUCCESS
+      };
     } catch (error) {
+      console.error('[CustomerService] Error in getCustomerByPhone:', error);
       return ServiceUtils.handleDatabaseError(error, 'getCustomerByPhone', 'CustomerService');
     }
   }
@@ -797,6 +849,14 @@ export class OrderService {
    */
   static async createOrder(data: any, storeId: number, request?: Request): Promise<OrderResult> {
     try {
+      console.log('[OrderService] createOrder called with data:', {
+        customer_id: data.customer_id,
+        customer_data: data.customer_data,
+        name: data.name,
+        phone: data.phone,
+        storeId
+      });
+
       // Validate required fields
       const requiredFields = ['name', 'phone', 'address', 'district', 'item_description'];
       const validationError = ServiceUtils.validateRequiredFields(data, requiredFields);
@@ -826,15 +886,20 @@ export class OrderService {
 
       // Handle customer creation if this is a new customer
       let customerId = data.customer_id || null;
+      console.log('[OrderService] Initial customerId:', customerId);
       
       if (data.customer_data && !customerId) {
+        console.log('[OrderService] Processing new customer creation:', data.customer_data);
         // Check if customer already exists with this phone number
         const existingCustomer = await CustomerUtils.customerExistsByPhone(
           phoneValidation.normalizedPhone || data.phone,
           storeId
         );
         
+        console.log('[OrderService] Existing customer check result:', existingCustomer);
+        
         if (!existingCustomer) {
+          console.log('[OrderService] Creating new customer...');
           // Create new customer
           const customerData = {
             name: data.name,
@@ -854,9 +919,55 @@ export class OrderService {
           });
           
           customerId = newCustomer.id;
+          console.log('[OrderService] New customer created with ID:', customerId);
         } else {
           customerId = existingCustomer.id;
+          console.log('[OrderService] Using existing customer ID:', customerId);
         }
+      }
+
+      console.log('[OrderService] Final customerId before order creation:', customerId);
+
+      // Fetch courier fraud check data for the customer (async, don't block order creation)
+      if (phoneValidation.normalizedPhone) {
+        // Run courier check in background - don't wait for it to complete
+        CourierService.fetchCourierData(phoneValidation.normalizedPhone, storeId)
+          .then(async (courierResult) => {
+            if (courierResult.success && courierResult.data) {
+              // Update customer courier data in background
+              try {
+                await db.customers.upsert({
+                  where: {
+                    phone_store_id: {
+                      phone: phoneValidation.normalizedPhone!,
+                      store_id: storeId
+                    }
+                  },
+                  update: {
+                    courier_data: JSON.stringify(courierResult.data.courierData),
+                    updated_at: new Date()
+                  },
+                  create: {
+                    phone: phoneValidation.normalizedPhone!,
+                    store_id: storeId,
+                    name: data.name || 'Unknown',
+                    billing_address: data.address || 'Unknown',
+                    courier_data: JSON.stringify(courierResult.data.courierData),
+                    created_at: new Date(),
+                    updated_at: new Date()
+                  }
+                });
+                console.log(`[OrderService] Courier data updated for phone: ${phoneValidation.normalizedPhone}`);
+              } catch (error) {
+                console.error('[OrderService] Failed to update courier data:', error);
+              }
+            } else {
+              console.log(`[OrderService] Courier check failed for phone: ${phoneValidation.normalizedPhone}`, courierResult.error);
+            }
+          })
+          .catch((error) => {
+            console.error('[OrderService] Courier check error:', error);
+          });
       }
 
       // Process visitor information if provided
@@ -925,6 +1036,13 @@ export class OrderService {
         }
       });
 
+      console.log('[OrderService] Order created successfully:', {
+        orderId: newOrder.id,
+        customer_id: newOrder.customer_id,
+        name: newOrder.name,
+        phone: newOrder.phone
+      });
+
       return ServiceUtils.createSuccessResult(
         newOrder,
         "Order created successfully",
@@ -974,7 +1092,8 @@ export class OrderService {
               name: true,
               url: true
             }
-          }
+          },
+          customer: true
         }
       });
 
@@ -1165,6 +1284,8 @@ export class OrderService {
           pathao_tracking_code: data.pathao_tracking_code,
           payment_method: data.payment_method,
           payment_status: data.payment_status,
+          ai_summary: data.ai_summary,
+          ai_summary_updated_at: data.ai_summary_updated_at,
           updated_at: new Date()
         }
       });
@@ -1565,5 +1686,188 @@ export class ConnectionService {
   static getInitialStatuses(stores: StoreEntityData[]): Record<number, StoreConnectionStatus> {
     // Return empty object to avoid showing "checking" status initially
     return {};
+  }
+}
+
+// ===== COURIER SERVICE =====
+
+export class CourierService {
+  /**
+   * Fetch courier data for a phone number
+   */
+  static async fetchCourierData(
+    phone: string, 
+    storeId: number
+  ): Promise<{ success: boolean; data?: any; error?: string }> {
+    try {
+      const response = await fetch(`/api/stores/${storeId}/courier/fraud-check?phone=${encodeURIComponent(phone)}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      const result = await response.json();
+      
+      if (!response.ok) {
+        return {
+          success: false,
+          error: result.error || 'Failed to fetch courier data'
+        };
+      }
+
+      return {
+        success: true,
+        data: result.data
+      };
+    } catch (error) {
+      console.error('[CourierService] Error fetching courier data:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  /**
+   * Calculate risk level based on courier data
+   */
+  static calculateRiskLevel(courierData: any): { riskLevel: 'low' | 'medium' | 'high' | 'critical'; riskScore: number } {
+    if (!courierData?.courierData?.summary) {
+      return { riskLevel: 'medium', riskScore: 50 };
+    }
+
+    const summary = courierData.courierData.summary;
+    const successRatio = summary.success_ratio || 0;
+    const totalParcels = summary.total_parcel || 0;
+    const reports = courierData.reports || [];
+
+    let riskScore = 0;
+
+    // Success ratio scoring (0-40 points)
+    if (successRatio >= 90) {
+      riskScore += 40; // Excellent
+    } else if (successRatio >= 70) {
+      riskScore += 30; // Good
+    } else if (successRatio >= 50) {
+      riskScore += 20; // Average
+    } else if (successRatio >= 30) {
+      riskScore += 10; // Poor
+    } else {
+      riskScore += 0; // Very poor
+    }
+
+    // Total parcels scoring (0-30 points)
+    if (totalParcels >= 50) {
+      riskScore += 30; // Experienced
+    } else if (totalParcels >= 20) {
+      riskScore += 25; // Moderate experience
+    } else if (totalParcels >= 10) {
+      riskScore += 20; // Some experience
+    } else if (totalParcels >= 5) {
+      riskScore += 15; // Limited experience
+    } else if (totalParcels > 0) {
+      riskScore += 10; // Very limited
+    } else {
+      riskScore += 5; // No history
+    }
+
+    // Reports penalty (0-30 points deduction)
+    const reportsCount = reports.length;
+    if (reportsCount === 0) {
+      riskScore += 30; // No reports
+    } else if (reportsCount <= 2) {
+      riskScore += 20; // Few reports
+    } else if (reportsCount <= 5) {
+      riskScore += 10; // Some reports
+    } else {
+      riskScore += 0; // Many reports
+    }
+
+    // Ensure score is within bounds
+    riskScore = Math.max(0, Math.min(100, riskScore));
+
+    // Determine risk level
+    let riskLevel: 'low' | 'medium' | 'high' | 'critical';
+    if (riskScore >= 80) {
+      riskLevel = 'low';
+    } else if (riskScore >= 60) {
+      riskLevel = 'medium';
+    } else if (riskScore >= 40) {
+      riskLevel = 'high';
+    } else {
+      riskLevel = 'critical';
+    }
+
+    return { riskLevel, riskScore };
+  }
+
+  /**
+   * Update customer courier data
+   */
+  static async updateCustomerCourierData(
+    phone: string,
+    storeId: number,
+    courierData: any
+  ): Promise<{ success: boolean; error?: string }> {
+    try {
+      const response = await fetch(`/api/stores/${storeId}/customers/${encodeURIComponent(phone)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          type: 'courier',
+          courier_data: courierData
+        })
+      });
+
+      const result = await response.json();
+      
+      if (!response.ok) {
+        return {
+          success: false,
+          error: result.error || 'Failed to update customer courier data'
+        };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error('[CourierService] Error updating customer courier data:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      };
+    }
+  }
+
+  /**
+   * Get courier risk assessment for a customer
+   */
+  static getCourierRiskAssessment(customer: any): any {
+    if (!customer?.courier_data) {
+      return null;
+    }
+
+    try {
+      const courierData = typeof customer.courier_data === 'string' 
+        ? JSON.parse(customer.courier_data) 
+        : customer.courier_data;
+
+      const { riskLevel, riskScore } = this.calculateRiskLevel(courierData);
+
+      return {
+        phone: customer.phone,
+        riskLevel,
+        riskScore,
+        summary: courierData.courierData?.summary || {},
+        courierData: courierData.courierData || {},
+        reports: courierData.reports || [],
+        lastUpdated: customer.updated_at || new Date().toISOString()
+      };
+    } catch (error) {
+      console.error('[CourierService] Error parsing courier data:', error);
+      return null;
+    }
   }
 } 
