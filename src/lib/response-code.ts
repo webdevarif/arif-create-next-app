@@ -93,6 +93,23 @@ const RESPONSE_CODE = {
     CUSTOMER_UPDATED_SUCCESS: "CUSTOMER_UPDATED_SUCCESS", // customer updated successfully
     CUSTOMER_UPDATED_FAILED: "CUSTOMER_UPDATED_FAILED", // failed to update customer
 
+    // BLACKLIST
+    BLACKLIST_ADDED_SUCCESS: "BLACKLIST_ADDED_SUCCESS", // blacklist added successfully
+    BLACKLIST_ADDED_FAILED: "BLACKLIST_ADDED_FAILED", // failed to add blacklist
+    BLACKLIST_FETCH_FAILED: "BLACKLIST_FETCH_FAILED", // failed to fetch blacklist
+    BLACKLIST_FETCH_SUCCESS: "BLACKLIST_FETCH_SUCCESS", // blacklist fetched successfully
+    BLACKLIST_NOT_FOUND: "BLACKLIST_NOT_FOUND", // blacklist not found
+    BLACKLIST_ALREADY_EXISTS: "BLACKLIST_ALREADY_EXISTS", // blacklist already exists
+    BLACKLIST_REMOVED_SUCCESS: "BLACKLIST_REMOVED_SUCCESS", // blacklist removed successfully
+    BLACKLIST_REMOVED_FAILED: "BLACKLIST_REMOVED_FAILED", // failed to remove blacklist
+    BLACKLIST_BULK_REMOVED_SUCCESS: "BLACKLIST_BULK_REMOVED_SUCCESS", // blacklist bulk removed successfully
+    BLACKLIST_BULK_REMOVED_FAILED: "BLACKLIST_BULK_REMOVED_FAILED", // failed to remove blacklist bulk
+    BLACKLIST_BULK_IDS_REQUIRED: "BLACKLIST_BULK_IDS_REQUIRED", // blacklist bulk ids required
+    BLACKLIST_PHONE_REQUIRED: "BLACKLIST_PHONE_REQUIRED", // phone number required for blacklist
+    BLACKLIST_INVALID_PHONE: "BLACKLIST_INVALID_PHONE", // invalid phone number for blacklist
+    BLACKLIST_UPDATED_SUCCESS: "BLACKLIST_UPDATED_SUCCESS", // blacklist updated successfully
+    BLACKLIST_UPDATED_FAILED: "BLACKLIST_UPDATED_FAILED", // failed to update blacklist
+
     // OTP
     OTP_SENT_SUCCESS: "OTP_SENT_SUCCESS", // OTP sent successfully
     OTP_SENT_FAILED: "OTP_SENT_FAILED", // failed to send OTP

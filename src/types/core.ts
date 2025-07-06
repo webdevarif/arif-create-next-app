@@ -107,6 +107,7 @@ export type CustomerData = Customer;
 export type StoreData = Store;
 export type OrderData = Order;
 export type UserData = User;
+export type BlacklistData = BlacklistEntity;
 
 // ===== BASE INTERFACES =====
 
@@ -162,6 +163,13 @@ export interface CustomerEntity extends StoreEntity {
   total_spent: number;
   last_order_date?: Date;
   courier_data?: string | null; // JSON string
+}
+
+export interface BlacklistEntity extends StoreEntity {
+  phone: string;
+  name?: string;
+  reason?: string;
+  notes?: string;
 }
 
 export interface OrderEntity {

@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { BlacklistService, StoreService } from '@/services/main';
+import RESPONSE_CODE from '@/lib/response-code';
+import { createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+
+// DELETE /api/stores/[id]/blacklist/bulk-actions
+export async function DELETE(
+    request: NextRequest,
+    { params }: { params: { id: string } }
+) {
+    try {
+        const storeId = parseInt(params.id, 10);
+        if (isNaN(storeId)) {
+            return createErrorResponse(
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
+            );
+        }
+
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            return createErrorResponse(
+                'Authentication required',
+                RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                401
+            );
+        }
+        
+        // Parse JSON body for blacklist IDs
+        const body = await request.json();
+        const ids = Array.isArray(body.ids) ? body.ids : [];
+        if (!ids.length) {
+            return createErrorResponse(
+                'No blacklist IDs provided',
+                RESPONSE_CODE.BLACKLIST_BULK_IDS_REQUIRED,
+                400
+            );
+        }
+
+        // Bulk delete
+        const result = await BlacklistService.removeBlacklistsBulk(ids, storeId);
+        
+        if (result.success) {
+            return createSuccessResponse(
+                { deletedCount: result.deletedCount },
+                RESPONSE_CODE.BLACKLIST_BULK_REMOVED_SUCCESS,
+                200,
+                `Successfully removed ${result.deletedCount} blacklist entries`
+            );
+        } else {
+            return createErrorResponse(
+                result.error || 'Failed to remove blacklist entries',
+                result.code || RESPONSE_CODE.BLACKLIST_BULK_REMOVED_FAILED,
+                400
+            );
+        }
+    } catch (error) {
+        return handleApiError(error, 'BULK_DELETE_BLACKLISTS');
+    }
+} 

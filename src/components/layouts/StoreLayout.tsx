@@ -15,7 +15,7 @@ type Props = {
 };
 
 export default async function StoreLayout({ children, sidebarFooter, storeId }: Props) {
-    const dashMenus = getDashboardMenusByKeys(["STORE_DASHBOARD", "STORE_ORDERS", "STORE_CUSTOMERS", "SETTINGS"],  `/dashboard/${storeId}`);
+    const dashMenus = getDashboardMenusByKeys(["STORE_DASHBOARD", "STORE_ORDERS", "STORE_CUSTOMERS", "STORE_BLACKLIST", "SETTINGS"],  `/dashboard/${storeId}`);
 
     return (
         <SidebarProvider

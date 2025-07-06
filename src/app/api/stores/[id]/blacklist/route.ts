@@ -1,0 +1,123 @@
+// POST /api/stores/[id]/blacklist
+import { NextRequest, NextResponse } from 'next/server';
+import { BlacklistService, StoreService } from '@/services/main';
+import RESPONSE_CODE from '@/lib/response-code';
+import {
+  extractPaginationParams,
+  createErrorResponse,
+  createSuccessResponse,
+  handleApiError,
+  parseAndValidateRequest
+} from '@/lib/utils';
+import { addBlacklistSchema } from '@/types/schemas';
+
+// GET - List blacklist
+export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+    try {
+        const storeId = parseInt(params.id, 10);
+        if (isNaN(storeId)) {
+            return createErrorResponse(
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
+            );
+        }
+
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            return createErrorResponse(
+                'Authentication required',
+                RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                401
+            );
+        }
+
+        // Extract pagination parameters
+        const { page, limit, search } = extractPaginationParams(request);
+
+        // Get blacklists using service
+        const result = await BlacklistService.getBlacklistsByStore(storeId, {
+            page,
+            limit,
+            search
+        });
+
+        if (!result.success) {
+            return createErrorResponse(
+                result.error!,
+                result.code || RESPONSE_CODE.BLACKLIST_FETCH_FAILED,
+                400
+            );
+        }
+
+        // Access the blacklists and total from the result
+        const blacklists = result.blacklists || [];
+        const total = result.total || 0;
+
+        return createSuccessResponse({
+            blacklists,
+            total,
+            page,
+            limit,
+        });
+
+    } catch (error) {
+        return handleApiError(error, 'GET_BLACKLISTS');
+    }
+}
+
+// POST - Add to blacklist
+export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+    try {
+        const storeId = parseInt(params.id, 10);
+        if (isNaN(storeId)) {
+            return createErrorResponse(
+                'Invalid store ID',
+                RESPONSE_CODE.STORE_INVALID_ID,
+                400
+            );
+        }
+
+        // Authenticate request
+        const authResult = await StoreService.authenticateRequest(request, storeId);
+        if (!authResult) {
+            return createErrorResponse(
+                'Authentication required',
+                RESPONSE_CODE.AUTHENTICATION_REQUIRED,
+                401
+            );
+        }
+
+        // Parse and validate request body
+        const validationResult = await parseAndValidateRequest(request, addBlacklistSchema);
+        if (!validationResult.success) {
+            return createErrorResponse(
+                validationResult.error!,
+                RESPONSE_CODE.BLACKLIST_ADDED_FAILED,
+                validationResult.status!,
+                validationResult.details
+            );
+        }
+        const values = validationResult.data!;
+
+        // Add to blacklist
+        const result = await BlacklistService.addToBlacklist(values, storeId);
+        if (result.success) {
+            return createSuccessResponse(
+                { blacklist: result.blacklist },
+                RESPONSE_CODE.BLACKLIST_ADDED_SUCCESS,
+                200,
+                'Customer added to blacklist successfully'
+            );
+        } else {
+            return createErrorResponse(
+                result.error!,
+                result.code || RESPONSE_CODE.BLACKLIST_ADDED_FAILED,
+                400
+            );
+        }
+    } catch (error) {
+        return handleApiError(error, 'ADD_BLACKLIST');
+    }
+} 

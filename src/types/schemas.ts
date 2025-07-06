@@ -3,6 +3,7 @@ import { validatePhoneNumber } from '@/lib/utils';
 import { 
   BaseResult, 
   CustomerEntity, 
+  BlacklistEntity,
   OrderEntity, 
   StoreEntityData, 
   UserEntity, 
@@ -83,6 +84,28 @@ export const updateCustomerSchema = z.object({
   phone: commonSchemas.phone.optional(),
   billing_address: commonSchemas.optionalString,
   billing_state: commonSchemas.optionalString,
+});
+
+// ===== BLACKLIST SCHEMAS =====
+
+export const addBlacklistSchema = z.object({
+  phone: commonSchemas.phone,
+  name: z.string().optional(),
+  reason: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+export const createBlacklistSchema = z.object({
+  phone: commonSchemas.phone,
+  name: commonSchemas.optionalString,
+  reason: commonSchemas.optionalString,
+  notes: commonSchemas.optionalString,
+});
+
+export const updateBlacklistSchema = z.object({
+  name: commonSchemas.optionalString,
+  reason: commonSchemas.optionalString,
+  notes: commonSchemas.optionalString,
 });
 
 // ===== ORDER SCHEMAS =====
@@ -336,6 +359,21 @@ export interface CustomerSearchResponse {
   };
 }
 
+// Blacklist API Types
+export interface BlacklistResult extends BaseResult {
+  blacklist?: BlacklistEntity;
+  blacklists?: BlacklistEntity[];
+  total?: number;
+}
+
+export interface BlacklistSearchResponse {
+  success: true;
+  data: {
+    blacklists: BlacklistEntity[];
+    total: number;
+  };
+}
+
 // Order API Types
 export interface OrderResult extends BaseResult {
   order?: OrderEntity;
@@ -544,4 +582,9 @@ export type RegenerateApiKeySchemaType = z.infer<typeof regenerateApiKeySchema>;
 
 // Utility Types
 export type PaginationQuerySchemaType = z.infer<typeof paginationQuerySchema>;
-export type BulkOperationsSchemaType = z.infer<typeof bulkOperationsSchema>; 
+export type BulkOperationsSchemaType = z.infer<typeof bulkOperationsSchema>;
+
+// Blacklist Types
+export type AddBlacklistSchemaType = z.infer<typeof addBlacklistSchema>;
+export type CreateBlacklistSchemaType = z.infer<typeof createBlacklistSchema>;
+export type UpdateBlacklistSchemaType = z.infer<typeof updateBlacklistSchema>; 

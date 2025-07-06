@@ -82,6 +82,16 @@ export const API_ROUTES = {
             `${API_STORES}/${storeId}/customers/${encodeURIComponent(phone)}/courier`,
     },
 
+    // Store blacklist routes
+    BLACKLIST: {
+        BY_STORE: (storeId: string | number) => `${API_STORES}/${storeId}/blacklist`,
+        SEARCH: (storeId: string | number, params?: string) => 
+            `${API_STORES}/${storeId}/blacklist${params ? `?${params}` : ''}`,
+        BULK_ACTIONS: (storeId: string | number) => `${API_STORES}/${storeId}/blacklist/bulk-actions`,
+        BY_PHONE: (storeId: string | number, phone: string) => 
+            `${API_STORES}/${storeId}/blacklist/${encodeURIComponent(phone)}`,
+    },
+
     // Store orders routes
     ORDERS: {
         BY_STORE: (storeId: string | number) => `${API_STORES}/${storeId}/orders`,
@@ -165,8 +175,14 @@ export const DASHBOARD_ROUTES = {
         icon: Icons.usersAlt,
         url: '/customers',
     },
-    SETTINGS: {
+    STORE_BLACKLIST: {
         id: 8,
+        name: 'Blacklist',
+        icon: Icons.shieldUser,
+        url: '/blacklists',
+    },
+    SETTINGS: {
+        id: 9,
         name: 'Settings',
         icon: Icons.cogs,
         url: '/settings',
@@ -245,7 +261,7 @@ export const getDashboardMenusByKeys = (
 
 // Helper function to get store-specific dashboard menus with dynamic store ID
 export const getStoreDashboardMenus = (storeId: string | number) => {
-    const storeMenus = getDashboardMenusByKeys(["STORE_DASHBOARD", "ORDERS", "CUSTOMERS", "SETTINGS"]);
+    const storeMenus = getDashboardMenusByKeys(["STORE_DASHBOARD", "ORDERS", "CUSTOMERS", "STORE_BLACKLIST", "SETTINGS"]);
     
     // Replace the dynamic store_id in URLs
     return storeMenus.map(menu => {
@@ -316,4 +332,22 @@ export const getOrderSearchUrl = (
     });
     
     return `${API_ROUTES.ORDERS.BY_STORE(storeId)}${params ? `?${params}` : ''}`;
+};
+
+// Helper function to get blacklist search URL with parameters
+export const getBlacklistSearchUrl = (
+    storeId: string | number, 
+    query?: string, 
+    page?: number, 
+    perPage?: number, 
+    sort?: string
+) => {
+    const params = buildSearchParams({
+        search: query,
+        page: page?.toString(),
+        limit: perPage?.toString(),
+        sort
+    });
+    
+    return API_ROUTES.BLACKLIST.SEARCH(storeId, params);
 };

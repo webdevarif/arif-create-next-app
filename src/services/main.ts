@@ -1870,4 +1870,367 @@ export class CourierService {
       return null;
     }
   }
-} 
+}
+
+export class BlacklistService {
+  /**
+   * Get blacklisted customers by store with pagination and search
+   */
+  static async getBlacklistsByStore(
+    storeId: number,
+    options: { page?: number; limit?: number; search?: string; sort?: string }
+  ): Promise<{ success: boolean; blacklists?: any[]; total?: number; error?: string; code?: string }> {
+    try {
+      const { page = 1, limit = 10, search, sort } = options;
+      const skip = (page - 1) * limit;
+
+      // Build search conditions
+      const searchConditions = search ? {
+        OR: [
+          { phone: { contains: search } },
+          { name: { contains: search } },
+          { reason: { contains: search } },
+          { notes: { contains: search } }
+        ]
+      } : {};
+
+      // Build sort conditions
+      const orderBy = sort ? 
+        sort.startsWith('-') ? 
+          { [sort.substring(1)]: 'desc' } : 
+          { [sort]: 'asc' } 
+        : { created_at: 'desc' };
+
+      // Get blacklists with pagination
+      const [blacklists, total] = await Promise.all([
+        db.blacklist.findMany({
+          where: {
+            store_id: storeId,
+            ...searchConditions
+          },
+          orderBy,
+          skip,
+          take: limit,
+          include: {
+            stores: {
+              select: {
+                name: true,
+                url: true
+              }
+            }
+          }
+        }),
+        db.blacklist.count({
+          where: {
+            store_id: storeId,
+            ...searchConditions
+          }
+        })
+      ]);
+
+      return {
+        success: true,
+        blacklists,
+        total
+      };
+    } catch (error) {
+      console.error('[BlacklistService] Error fetching blacklists:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to fetch blacklists',
+        code: RESPONSE_CODE.BLACKLIST_FETCH_FAILED
+      };
+    }
+  }
+
+  /**
+   * Get single blacklist by phone and store
+   */
+  static async getBlacklist(
+    phone: string, 
+    storeId: number
+  ): Promise<{ success: boolean; blacklist?: any; error?: string; code?: string }> {
+    try {
+      const blacklist = await db.blacklist.findFirst({
+        where: {
+          phone,
+          store_id: storeId
+        },
+        include: {
+          stores: {
+            select: {
+              name: true,
+              url: true
+            }
+          }
+        }
+      });
+
+      if (!blacklist) {
+        return {
+          success: false,
+          error: 'Blacklist entry not found',
+          code: RESPONSE_CODE.BLACKLIST_NOT_FOUND
+        };
+      }
+
+      return {
+        success: true,
+        blacklist
+      };
+    } catch (error) {
+      console.error('[BlacklistService] Error fetching blacklist:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to fetch blacklist',
+        code: RESPONSE_CODE.BLACKLIST_FETCH_FAILED
+      };
+    }
+  }
+
+  /**
+   * Add customer to blacklist
+   */
+  static async addToBlacklist(
+    data: { phone: string; name?: string; reason?: string; notes?: string },
+    storeId: number
+  ): Promise<{ success: boolean; blacklist?: any; error?: string; code?: string }> {
+    try {
+      // Check if already blacklisted
+      const existing = await db.blacklist.findFirst({
+        where: {
+          phone: data.phone,
+          store_id: storeId
+        }
+      });
+
+      if (existing) {
+        return {
+          success: false,
+          error: 'Customer is already blacklisted',
+          code: RESPONSE_CODE.BLACKLIST_ALREADY_EXISTS
+        };
+      }
+
+      // Create blacklist entry
+      const blacklist = await db.blacklist.create({
+        data: {
+          phone: data.phone,
+          name: data.name,
+          reason: data.reason,
+          notes: data.notes,
+          store_id: storeId
+        },
+        include: {
+          stores: {
+            select: {
+              name: true,
+              url: true
+            }
+          }
+        }
+      });
+
+      return {
+        success: true,
+        blacklist
+      };
+    } catch (error) {
+      console.error('[BlacklistService] Error adding to blacklist:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to add to blacklist',
+        code: RESPONSE_CODE.BLACKLIST_ADDED_FAILED
+      };
+    }
+  }
+
+  /**
+   * Remove customer from blacklist
+   */
+  static async removeFromBlacklist(
+    phone: string,
+    storeId: number
+  ): Promise<{ success: boolean; error?: string; code?: string }> {
+    try {
+      const deleted = await db.blacklist.deleteMany({
+        where: {
+          phone,
+          store_id: storeId
+        }
+      });
+
+      if (deleted.count === 0) {
+        return {
+          success: false,
+          error: 'Blacklist entry not found',
+          code: RESPONSE_CODE.BLACKLIST_NOT_FOUND
+        };
+      }
+
+      return {
+        success: true
+      };
+    } catch (error) {
+      console.error('[BlacklistService] Error removing from blacklist:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to remove from blacklist',
+        code: RESPONSE_CODE.BLACKLIST_REMOVED_FAILED
+      };
+    }
+  }
+
+  /**
+   * Update blacklist entry
+   */
+  static async updateBlacklist(
+    phone: string,
+    storeId: number,
+    data: { name?: string; reason?: string; notes?: string }
+  ): Promise<{ success: boolean; blacklist?: any; error?: string; code?: string }> {
+    try {
+      const blacklist = await db.blacklist.updateMany({
+        where: {
+          phone,
+          store_id: storeId
+        },
+        data: {
+          ...data,
+          updated_at: new Date()
+        }
+      });
+
+      if (blacklist.count === 0) {
+        return {
+          success: false,
+          error: 'Blacklist entry not found',
+          code: RESPONSE_CODE.BLACKLIST_NOT_FOUND
+        };
+      }
+
+      // Fetch the updated blacklist entry
+      const updatedBlacklist = await db.blacklist.findFirst({
+        where: {
+          phone,
+          store_id: storeId
+        },
+        include: {
+          stores: {
+            select: {
+              name: true,
+              url: true
+            }
+          }
+        }
+      });
+
+      return {
+        success: true,
+        blacklist: updatedBlacklist
+      };
+    } catch (error) {
+      console.error('[BlacklistService] Error updating blacklist:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to update blacklist',
+        code: RESPONSE_CODE.BLACKLIST_UPDATED_FAILED
+      };
+    }
+  }
+
+  /**
+   * Bulk remove blacklist entries
+   */
+  static async removeBlacklistsBulk(
+    ids: number[],
+    storeId: number
+  ): Promise<{ success: boolean; deletedCount?: number; error?: string; code?: string }> {
+    try {
+      const result = await db.blacklist.deleteMany({
+        where: {
+          id: { in: ids },
+          store_id: storeId
+        }
+      });
+
+      return {
+        success: true,
+        deletedCount: result.count
+      };
+    } catch (error) {
+      console.error('[BlacklistService] Error bulk removing blacklists:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to bulk remove blacklists',
+        code: RESPONSE_CODE.BLACKLIST_BULK_REMOVED_FAILED
+      };
+    }
+  }
+
+  /**
+   * Check if a phone number is blacklisted
+   */
+  static async isBlacklisted(
+    phone: string,
+    storeId: number
+  ): Promise<{ success: boolean; isBlacklisted?: boolean; blacklist?: any; error?: string }> {
+    try {
+      const blacklist = await db.blacklist.findFirst({
+        where: {
+          phone,
+          store_id: storeId
+        }
+      });
+
+      return {
+        success: true,
+        isBlacklisted: !!blacklist,
+        blacklist
+      };
+    } catch (error) {
+      console.error('[BlacklistService] Error checking blacklist status:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to check blacklist status'
+      };
+    }
+  }
+
+  /**
+   * Get blacklist statistics for a store
+   */
+  static async getBlacklistStats(
+    storeId: number
+  ): Promise<{ success: boolean; stats?: any; error?: string }> {
+    try {
+      const [total, recentCount] = await Promise.all([
+        db.blacklist.count({
+          where: { store_id: storeId }
+        }),
+        db.blacklist.count({
+          where: {
+            store_id: storeId,
+            created_at: {
+              gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) // Last 7 days
+            }
+          }
+        })
+      ]);
+
+      return {
+        success: true,
+        stats: {
+          total,
+          recentCount
+        }
+      };
+    } catch (error) {
+      console.error('[BlacklistService] Error fetching blacklist stats:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to fetch blacklist stats'
+      };
+    }
+  }
+}

@@ -41,6 +41,16 @@ export async function POST(
     } catch (error) {
       return createErrorResponse('Invalid JSON in request body', 'VALIDATION_ERROR', 400);
     }
+
+    // Blacklist detection logic
+    if (body.blacklistInfo?.isBlacklisted) {
+      const reason = body.blacklistInfo.reason || 'No reason provided';
+      const notes = body.blacklistInfo.notes ? ` | Notes: ${body.blacklistInfo.notes}` : '';
+      return createSuccessResponse({
+        summary: `⚠️ This customer is blacklisted. We strongly recommend NOT processing this order. Reason: ${reason}${notes}`
+      });
+    }
+
     const { courierData } = body;
     if (!courierData || !courierData.summary || !courierData.couriers) {
       return createErrorResponse('Missing or invalid courier data', 'VALIDATION_ERROR', 400);

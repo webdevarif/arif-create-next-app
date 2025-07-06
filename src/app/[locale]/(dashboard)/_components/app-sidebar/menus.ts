@@ -5,6 +5,7 @@ import {
   IconPackage,
   IconSettings,
   IconPlus,
+  IconBan,
 } from "@tabler/icons-react"
 
 export const dashboardMenu = [
@@ -45,6 +46,16 @@ export const storeMenu = [
     title: "Orders",
     url: "#",
     icon: IconListDetails,
+  },
+  {
+    title: "Customers",
+    url: "#",
+    icon: IconPlus,
+  },
+  {
+    title: "Blacklist",
+    url: "#",
+    icon: IconBan,
   },
   {
     title: "Fraud Check",

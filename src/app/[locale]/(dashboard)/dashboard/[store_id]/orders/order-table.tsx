@@ -42,12 +42,73 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [blacklistStatus, setBlacklistStatus] = useState<{
+    isBlacklisted: boolean;
+    blacklistData: any;
+    loading: boolean;
+    error: string | null;
+  }>({
+    isBlacklisted: false,
+    blacklistData: null,
+    loading: false,
+    error: null
+  });
 
   // Debug logging
   console.log('[RiskAssessmentContent] selectedOrder:', selectedOrder);
   console.log('[RiskAssessmentContent] Props received:', { customer, phone, storeId, totalAmount, refreshKey });
   console.log('[RiskAssessmentContent] Customer courier_data:', customer?.courier_data);
   
+  // Check blacklist status
+  useEffect(() => {
+    const checkBlacklistStatus = async () => {
+      if (!phone || !storeId) return;
+      
+      setBlacklistStatus(prev => ({ ...prev, loading: true, error: null }));
+      
+      try {
+        const response = await fetch(`/api/stores/${storeId}/blacklist/${encodeURIComponent(phone)}`, {
+          credentials: 'include'
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+          setBlacklistStatus({
+            isBlacklisted: true,
+            blacklistData: result.data?.blacklist || null,
+            loading: false,
+            error: null
+          });
+        } else if (result.code === 'BLACKLIST_NOT_FOUND') {
+          setBlacklistStatus({
+            isBlacklisted: false,
+            blacklistData: null,
+            loading: false,
+            error: null
+          });
+        } else {
+          setBlacklistStatus({
+            isBlacklisted: false,
+            blacklistData: null,
+            loading: false,
+            error: result.error || 'Failed to check blacklist status'
+          });
+        }
+      } catch (error) {
+        console.error('[RiskAssessmentContent] Error checking blacklist:', error);
+        setBlacklistStatus({
+          isBlacklisted: false,
+          blacklistData: null,
+          loading: false,
+          error: 'Failed to check blacklist status'
+        });
+      }
+    };
+
+    checkBlacklistStatus();
+  }, [phone, storeId, refreshKey]);
+
   // Fetch customer data by phone if customer relationship is null
   useEffect(() => {
     const fetchCustomerData = async () => {
@@ -101,12 +162,13 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
   // Get fraud reports
   const reports = actualCourierData?.reports || [];
   
-  // Function to fetch AI summary
+  // Function to fetch AI summary with blacklist consideration
   const fetchAiSummary = async () => {
     console.log('[RiskAssessmentContent] fetchAiSummary called:', {
       hasActualCourierData: !!actualCourierData?.summary,
       aiLoading: aiLoading,
-      selectedOrderHasAiSummary: !!selectedOrder?.ai_summary
+      selectedOrderHasAiSummary: !!selectedOrder?.ai_summary,
+      isBlacklisted: blacklistStatus.isBlacklisted
     });
     
     if (!actualCourierData?.summary || aiLoading) {
@@ -133,14 +195,30 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
           cancelled_parcel: value.cancelled_parcel
         }));
 
+      // Prepare blacklist information for AI analysis
+      const blacklistInfo = blacklistStatus.isBlacklisted ? {
+        isBlacklisted: true,
+        reason: blacklistStatus.blacklistData?.reason || 'No reason provided',
+        notes: blacklistStatus.blacklistData?.notes || 'No additional notes',
+        blacklistedAt: blacklistStatus.blacklistData?.created_at || new Date().toISOString()
+      } : {
+        isBlacklisted: false
+      };
+
       const payload = {
         courierData: {
           summary: actualCourierData.summary,
           couriers: couriersForAI
+        },
+        blacklistInfo,
+        orderInfo: {
+          totalAmount,
+          customerTotalOrders: effectiveCustomer?.total_orders || 0,
+          customerTotalSpent: effectiveCustomer?.total_spent || 0
         }
       };
 
-      console.log('[RiskAssessmentContent] Fetching AI summary with payload:', payload);
+      console.log('[RiskAssessmentContent] Fetching AI summary with enhanced payload:', payload);
 
       const response = await fetch(API_ROUTES.AI.RISK_SUMMARY(storeId), {
         method: 'POST',
@@ -233,7 +311,7 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
     }
   }, [selectedOrder?.id, selectedOrder?.ai_summary]);
 
-  // Enhanced utility functions for courier risk calculation
+  // Enhanced utility functions for courier risk calculation with blacklist consideration
   const getRiskLevel = (successRatio: number, activityCount: number): { 
     level: string; 
     color: string; 
@@ -243,6 +321,19 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
     icon: string;
     description: string;
   } => {
+    // If blacklisted, always show critical risk
+    if (blacklistStatus.isBlacklisted) {
+      return { 
+        level: 'blacklisted', 
+        color: 'bg-red-100 text-red-800 border-red-200', 
+        bgGradient: 'bg-gradient-to-r from-red-50 to-red-100',
+        textColor: 'text-red-700',
+        label: 'BLACKLISTED',
+        icon: '🚫',
+        description: 'Customer is blacklisted - HIGH RISK'
+      };
+    }
+
     if (activityCount === 0) {
       return { 
         level: 'new', 
@@ -344,6 +435,67 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
 
   return (
     <div className="space-y-3">
+      {/* Blacklist Alert - Show prominently if blacklisted */}
+      {blacklistStatus.isBlacklisted && (
+        <div className="bg-red-50 border-2 border-red-200 rounded-lg p-4">
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+              <span className="text-xl">🚫</span>
+            </div>
+            <div>
+              <h4 className="text-lg font-bold text-red-800">CUSTOMER BLACKLISTED</h4>
+              <p className="text-sm text-red-600">This customer is in your store's blacklist</p>
+            </div>
+          </div>
+          
+          {blacklistStatus.blacklistData && (
+            <div className="bg-white/50 rounded-lg p-3 space-y-2">
+              {blacklistStatus.blacklistData.reason && (
+                <div>
+                  <span className="text-sm font-medium text-red-700">Reason:</span>
+                  <p className="text-sm text-gray-800 mt-1">{blacklistStatus.blacklistData.reason}</p>
+                </div>
+              )}
+              {blacklistStatus.blacklistData.notes && (
+                <div>
+                  <span className="text-sm font-medium text-red-700">Notes:</span>
+                  <p className="text-sm text-gray-800 mt-1 italic">"{blacklistStatus.blacklistData.notes}"</p>
+                </div>
+              )}
+              <div className="text-xs text-gray-500">
+                Blacklisted on: {blacklistStatus.blacklistData.created_at ? 
+                  new Date(blacklistStatus.blacklistData.created_at).toLocaleDateString() : 'Unknown date'}
+              </div>
+            </div>
+          )}
+          
+          <div className="mt-3 p-3 bg-red-100 rounded-lg border border-red-200">
+            <p className="text-sm font-bold text-red-800 text-center">
+              ⚠️ RECOMMENDATION: DO NOT PROCESS THIS ORDER
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Blacklist Status Check */}
+      {blacklistStatus.loading && (
+        <div className="bg-gray-50 rounded-lg p-3">
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin"></div>
+            <span className="text-sm text-gray-600">Checking blacklist status...</span>
+          </div>
+        </div>
+      )}
+
+      {blacklistStatus.error && (
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+          <div className="flex items-center gap-2">
+            <span className="text-yellow-600">⚠️</span>
+            <span className="text-sm text-yellow-800">Unable to check blacklist status: {blacklistStatus.error}</span>
+          </div>
+        </div>
+      )}
+
       {/* Main Risk Summary */}
       <div className={`p-3 rounded-lg border-2 ${riskLevel.color.split(' ')[2]} ${riskLevel.bgGradient}`}>
         <div className="flex items-center justify-between mb-2">
@@ -465,7 +617,9 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
             </div>
             <div>
               <h4 className="text-sm font-semibold text-gray-800">AI Recommendation</h4>
-              <p className="text-xs text-gray-500">Smart order acceptance advice</p>
+              <p className="text-xs text-gray-500">
+                {blacklistStatus.isBlacklisted ? 'Enhanced analysis with blacklist data' : 'Smart order acceptance advice'}
+              </p>
             </div>
           </div>
           
@@ -491,7 +645,9 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
           <div className="bg-gray-50 rounded-lg p-4">
             <div className="flex items-center gap-3">
               <div className="w-6 h-6 border-2 border-purple-300 border-t-purple-600 rounded-full animate-spin"></div>
-              <span className="text-sm text-gray-600">Analyzing customer data...</span>
+              <span className="text-sm text-gray-600">
+                {blacklistStatus.isBlacklisted ? 'Analyzing with blacklist data...' : 'Analyzing customer data...'}
+              </span>
             </div>
           </div>
         )}
@@ -538,7 +694,11 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
               <span className="text-gray-400 text-lg">🤖</span>
             </div>
             <p className="text-sm text-gray-600 mb-3">
-              {actualCourierData?.summary ? 'Generate AI-powered recommendation for this order' : 'No courier data available for AI analysis'}
+              {actualCourierData?.summary ? 
+                (blacklistStatus.isBlacklisted ? 
+                  'Generate AI-powered recommendation with blacklist analysis' : 
+                  'Generate AI-powered recommendation for this order') : 
+                'No courier data available for AI analysis'}
             </p>
             <button
               onClick={fetchAiSummary}
