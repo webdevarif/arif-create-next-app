@@ -11,7 +11,6 @@ import { CustomerEntity, OrderEntity, StoreEntityData } from '@/types';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useOrders } from '@/hooks/useOrder';
 import { toast } from 'sonner';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { API_ROUTES } from '@/lib/routes';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetClose } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
@@ -101,14 +100,6 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
   
   // Get fraud reports
   const reports = actualCourierData?.reports || [];
-
-  // Debug logging for AI Summary (after actualCourierData is available)
-  // console.log('[RiskAssessmentContent] AI Summary Debug:', { 
-  //   selectedOrderId: selectedOrder?.id,
-  //   selectedOrderAiSummary: selectedOrder?.ai_summary,
-  //   currentAiSummary: aiSummary,
-  //   hasActualCourierData: !!actualCourierData?.summary
-  // });
   
   // Function to fetch AI summary
   const fetchAiSummary = async () => {
@@ -241,8 +232,6 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
       console.log('[RiskAssessmentContent] No AI summary - ready for manual generation');
     }
   }, [selectedOrder?.id, selectedOrder?.ai_summary]);
-
-  // Note: Auto-fetch logic is now handled in the useEffect above to prevent race conditions
 
   // Enhanced utility functions for courier risk calculation
   const getRiskLevel = (successRatio: number, activityCount: number): { 
@@ -880,7 +869,7 @@ const InlineTimeline = ({ order, courierType }: { order: OrderEntity; courierTyp
   );
 };
 
-const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => { 
+export default function OrdersTable({ storeId, store, onOrderAdded }: OrdersTableProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { fetchWithProgress } = useNProgressFetch();
@@ -978,15 +967,13 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
   const [orderDetailsSheetOpen, setOrderDetailsSheetOpen] = useState(false);
   const [bulkAction, setBulkAction] = useState('');
   const [selectedRows, setSelectedRows] = useState<OrderEntity[]>([]);
-  const [editingStatus, setEditingStatus] = useState<number | null>(null);
-  const [existingIdInput, setExistingIdInput] = useState<string>('');
-  const [showExistingIdInput, setShowExistingIdInput] = useState<number | null>(null);
   const [refreshCounter, setRefreshCounter] = useState(0);
 
-  // Timeline sheet state
-  const [addConsignmentSheetOpen, setAddConsignmentSheetOpen] = useState(false);
-  const [sheetOrder, setSheetOrder] = useState<OrderEntity | null>(null);
-  const [sheetConsignmentType, setSheetConsignmentType] = useState<'steadfast' | 'pathao' | null>(null);
+  // Existing consignment ID input state
+  const [showExistingIdInput, setShowExistingIdInput] = useState<{
+    courierType: 'steadfast' | 'pathao';
+    orderId: number;
+  } | null>(null);
   const [existingConsignmentId, setExistingConsignmentId] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -994,18 +981,11 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
   const isSteadfastActive = !!store?.steadfast_apikey;
   const isPathaoActive = !!store?.pathao_client_id && !!store?.pathao_client_secret;
 
-  // Function to open add consignment sheet
-  const openAddConsignmentSheet = (order: OrderEntity, courierType: 'steadfast' | 'pathao') => {
-    setSheetOrder(order);
-    setSheetConsignmentType(courierType);
-    setAddConsignmentSheetOpen(true);
-  };
-
   // Function to handle existing consignment submission
   const handleExistingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!existingConsignmentId.trim() || !sheetOrder || !sheetConsignmentType) {
+    if (!existingConsignmentId.trim() || !showExistingIdInput) {
       toast.error('Please enter a consignment ID');
       return;
     }
@@ -1014,11 +994,30 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
     
     try {
       // Here you would typically make an API call to save the existing consignment ID
-      // For now, we'll just show a success message
-      toast.success(`${sheetConsignmentType} consignment ID ${existingConsignmentId} added successfully`);
+      // For now, we'll just show a success message and update the selectedOrder state
       
-      // Close the sheet and reset state
-      closeSheet();
+      // Update selectedOrder if it matches the current order
+      if (selectedOrder && selectedOrder.id === showExistingIdInput.orderId) {
+        if (showExistingIdInput.courierType === 'steadfast') {
+          setSelectedOrder({
+            ...selectedOrder,
+            steadfast_consignment_id: existingConsignmentId.trim(),
+            steadfast_status: 'created', // Default status for existing consignment
+          });
+        } else if (showExistingIdInput.courierType === 'pathao') {
+          setSelectedOrder({
+            ...selectedOrder,
+            pathao_consignment_id: existingConsignmentId.trim(),
+            pathao_status: 'created', // Default status for existing consignment
+          });
+        }
+      }
+      
+      toast.success(`${showExistingIdInput.courierType} consignment ID ${existingConsignmentId} added successfully`);
+      
+      // Reset state
+      setShowExistingIdInput(null);
+      setExistingConsignmentId('');
       
       // Refresh the orders data
       mutate();
@@ -1086,20 +1085,8 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
     }
   };
 
-  const handleStatusChange = async (orderId: number, newStatus: string, consignmentId?: string) => {
-    if (newStatus === 'existing_id') {
-      setShowExistingIdInput(orderId);
-      setEditingStatus(null);
-      // If consignmentId is provided, handle submission logic here
-      if (consignmentId && consignmentId.trim()) {
-        // TODO: Implement logic to update order with existing consignment ID
-        toast.success(`Consignment ID ${consignmentId} added for order #${orderId}`);
-        setShowExistingIdInput(null);
-        setExistingIdInput('');
-      }
-      return;
-    } else if (newStatus === 'steadfast') {
-      setEditingStatus(null);
+  const handleStatusChange = async (orderId: number, newStatus: string) => {
+    if (newStatus === 'steadfast') {
       // Find the order data
       const order = orders.find(o => o.id === orderId);
       
@@ -1207,6 +1194,18 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
                 }
               : o
           );
+          
+          // Update selectedOrder if it's the same order
+          if (selectedOrder && selectedOrder.id === order.id) {
+            setSelectedOrder({
+              ...selectedOrder,
+              steadfast_consignment_id: result.data.consignment.consignment_id.toString(),
+              steadfast_status: result.data.consignment.status || 'created',
+              steadfast_tracking_code: result.data.consignment.tracking_code || null,
+              invoice: result.data.consignment.invoice || selectedOrder.invoice,
+            });
+          }
+          
           toast.success(`Order placed with Steadfast. Consignment ID: ${result.data.consignment.consignment_id}`);
           // Update the orders state directly for instant UI feedback
           mutate({
@@ -1222,21 +1221,8 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
         toast.error('Network error placing order with Steadfast');
       }
     } else if (newStatus === 'pathao') {
-      setEditingStatus(null);
       // Implement Pathao logic if needed
       toast.success('Pathao selected (not implemented)');
-    } else {
-      setEditingStatus(null);
-    }
-  };
-
-  const handleExistingIdSubmit = (orderId: number) => {
-    if (existingIdInput.trim()) {
-      console.log(`Existing ID submitted for order ${orderId}: ${existingIdInput}`);
-      setShowExistingIdInput(null);
-      setExistingIdInput('');
-      // Here you would typically update the order with the existing ID
-      toast.success(`Existing ID added for order #${orderId}`);
     }
   };
 
@@ -1268,14 +1254,6 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
     };
   };
 
-  const closeSheet = () => {
-    setAddConsignmentSheetOpen(false);
-    setSheetOrder(null);
-    setSheetConsignmentType(null);
-    setExistingConsignmentId('');
-    setLoading(false); // Reset loading state when closing
-  };
-
   // Define columns for the orders table
   const columns: ColumnDef<OrderEntity>[] = [
     {
@@ -1284,48 +1262,16 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
       cell: ({ row }) => (
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between w-full">
-            <HoverCard>
-              <HoverCardTrigger asChild>
-                <Button variant="link" className="text-foreground w-fit px-0 text-left h-auto p-0">
-                  {row.original.name || 'Unnamed Customer'}
-                </Button>
-              </HoverCardTrigger>
-              <HoverCardContent className="w-80">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <IconMail className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-medium">{row.original.name || 'Unnamed Customer'}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <IconPhone className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">{row.original.phone}</span>
-                    <button
-                      onClick={() => copyToClipboard(row.original.phone, 'phone')}
-                      className="text-xs text-blue-600 hover:text-blue-800"
-                    >
-                      Copy
-                    </button>
-                  </div>
-                  {row.original.alternative_phone && (
-                    <div className="flex items-center gap-2">
-                      <IconPhone className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm text-muted-foreground">Alt: {row.original.alternative_phone}</span>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <IconMail className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">{row.original.email || 'No email'}</span>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <IconMapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
-                    <div className="flex flex-col gap-1">
-                      <span className="text-sm">{row.original.address || 'No address'}</span>
-                      <span className="text-xs text-muted-foreground">{row.original.district || 'No district'}</span>
-                    </div>
-                  </div>
-                </div>
-              </HoverCardContent>
-            </HoverCard>
+            <Button 
+              variant="link" 
+              className="text-foreground w-fit px-0 text-left h-auto p-0 hover:text-blue-600 transition-colors"
+              onClick={() => {
+                setSelectedOrder(row.original);
+                setOrderDetailsSheetOpen(true);
+              }}
+            >
+              {row.original.name || 'Unnamed Customer'}
+            </Button>
             <button
               className="p-2"
               onClick={() => {
@@ -1343,105 +1289,23 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
               {(() => {
                 const order = row.original;
                 const statusInfo = getStatusDisplay(order);
-                const isEditing = editingStatus === order.id;
-                const isShowingInput = showExistingIdInput === order.id;
-
-                if (isShowingInput) {
-                  return (
-                    <div className="flex items-center gap-2">
-                      <Input
-                        placeholder="Enter existing ID"
-                        value={existingIdInput}
-                        onChange={(e) => setExistingIdInput(e.target.value)}
-                        className="h-8 w-24"
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            handleExistingIdSubmit(order.id);
-                          }
-                        }}
-                      />
-                      <Button
-                        size="sm"
-                        onClick={() => handleExistingIdSubmit(order.id)}
-                        className="h-8 px-2"
-                      >
-                        Add
-                      </Button>
-                    </div>
-                  );
-                }
-
-                if (statusInfo.courier) {
-                  return (
-                    <div className="flex items-center gap-2">
-                      <Badge 
-                        style={{ 
-                          backgroundColor: statusInfo.courier === 'steadfast' ? 'green' : statusInfo.courier === 'pathao' ? 'red' : undefined, 
-                          color: 'white',
-                          cursor: 'pointer'
-                        }}
-                        onClick={() => {
-                          setSelectedOrder(order);
-                          setOrderDetailsSheetOpen(true);
-                        }}
-                        className="hover:opacity-80 transition-opacity"
-                      >
-                        {statusInfo.status}
-                      </Badge>
-                    </div>
-                  );
-                }
-
-                if (isEditing) {
-                  return (
-                    <div className="flex items-center gap-2">
-                      <Select onValueChange={(value) => handleStatusChange(order.id, value)}>
-                        <SelectTrigger className="h-8 w-32">
-                          <SelectValue placeholder="Select courier" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {isSteadfastActive && <SelectItem value="steadfast">Steadfast</SelectItem>}
-                          {isPathaoActive && <SelectItem value="pathao">Pathao</SelectItem>}
-                          <SelectItem value="existing_id">Existing ID</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setEditingStatus(null)}
-                        className="h-8 px-2"
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  );
-                }
 
                 return (
-                  <div className="flex items-center gap-2">
-                    <Badge 
-                      style={{ 
-                        backgroundColor: statusInfo.courier === 'steadfast' ? 'green' : statusInfo.courier === 'pathao' ? 'red' : undefined, 
-                        color: 'white',
-                        cursor: 'pointer'
-                      }}
-                      onClick={() => {
-                        setSelectedOrder(order);
-                        setOrderDetailsSheetOpen(true);
-                      }}
-                      className="hover:opacity-80 transition-opacity"
-                    >
-                      {statusInfo.status}
-                    </Badge>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setEditingStatus(order.id)}
-                      className="h-6 px-2 text-xs"
-                    >
-                      Select
-                    </Button>
-                  </div>
+                  <Badge 
+                    style={{ 
+                      backgroundColor: statusInfo.courier === 'steadfast' ? 'green' : statusInfo.courier === 'pathao' ? 'red' : undefined, 
+                      color: statusInfo.courier ? 'white' : undefined,
+                      cursor: 'pointer'
+                    }}
+                    variant={statusInfo.courier ? undefined : "secondary"}
+                    onClick={() => {
+                      setSelectedOrder(order);
+                      setOrderDetailsSheetOpen(true);
+                    }}
+                    className="hover:opacity-80 transition-opacity"
+                  >
+                    {statusInfo.status.replace('_', ' ')}
+                  </Badge>
                 );
               })()}
             </div>
@@ -1483,9 +1347,6 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
       cell: ({ row }) => {
         const order = row.original;
         const statusInfo = getStatusDisplay(order);
-        const isEditing = editingStatus === order.id;
-        const isShowingInput = showExistingIdInput === order.id;
-
         const hasCourier = statusInfo.courier !== null;
 
         if (hasCourier) {
@@ -1507,26 +1368,18 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
           );
         }
 
+        // For orders without courier (processing status), show clickable badge
         return (
-          <Select
-            value={''}
-            onValueChange={value => {
-              if (value === 'steadfast') handleStatusChange(order.id, 'steadfast');
-              else if (value === 'pathao') handleStatusChange(order.id, 'pathao');
-              else if (value === 'existing_steadfast') openAddConsignmentSheet(order, 'steadfast');
-              else if (value === 'existing_pathao') openAddConsignmentSheet(order, 'pathao');
+          <Badge 
+            variant="secondary"
+            className="cursor-pointer hover:bg-gray-200 transition-colors"
+            onClick={() => {
+              setSelectedOrder(order);
+              setOrderDetailsSheetOpen(true);
             }}
           >
-            <SelectTrigger className="w-full max-w-[160px]">
-              <SelectValue placeholder={statusInfo.status.replace('_', ' ')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="steadfast">Send to Steadfast</SelectItem>
-              <SelectItem value="existing_steadfast">Existing Steadfast</SelectItem>
-              <SelectItem value="pathao">Send to Pathao</SelectItem>
-              <SelectItem value="existing_pathao">Existing Pathao</SelectItem>
-            </SelectContent>
-          </Select>
+            {statusInfo.status.replace('_', ' ')}
+          </Badge>
         );
       },
       meta: { className: "hidden lg:table-cell" }, // show on lg and up only
@@ -1906,6 +1759,71 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
                       />
                     );
                   } else {
+                    // Show existing consignment ID input if active
+                    if (showExistingIdInput && showExistingIdInput.orderId === selectedOrder.id) {
+                      return (
+                        <div className="space-y-4">
+                          <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="font-medium text-blue-800">
+                                Add Existing {showExistingIdInput.courierType === 'steadfast' ? 'Steadfast' : 'Pathao'} Consignment
+                              </h4>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => {
+                                  setShowExistingIdInput(null);
+                                  setExistingConsignmentId('');
+                                }}
+                                className="h-8 w-8 p-0 hover:bg-blue-100"
+                              >
+                                <IconX className="h-4 w-4" />
+                              </Button>
+                            </div>
+                            
+                            <form onSubmit={handleExistingSubmit} className="space-y-3">
+                              <div>
+                                <Label className="text-sm font-medium text-blue-700 mb-2 block">
+                                  {showExistingIdInput.courierType === 'steadfast' ? 'Steadfast Consignment ID' : 'Pathao Consignment ID'}
+                                </Label>
+                                <Input
+                                  placeholder={`Enter ${showExistingIdInput.courierType === 'steadfast' ? 'Steadfast' : 'Pathao'} Consignment ID`}
+                                  value={existingConsignmentId}
+                                  onChange={(e) => setExistingConsignmentId(e.target.value)}
+                                  disabled={loading}
+                                  className="bg-white"
+                                  autoFocus
+                                />
+                              </div>
+                              
+                              <div className="flex gap-2">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setShowExistingIdInput(null);
+                                    setExistingConsignmentId('');
+                                  }}
+                                  disabled={loading}
+                                  className="flex-1"
+                                >
+                                  Cancel
+                                </Button>
+                                <Button
+                                  type="submit"
+                                  disabled={loading || !existingConsignmentId.trim()}
+                                  className="flex-1"
+                                >
+                                  {loading ? 'Adding...' : 'Add Consignment'}
+                                </Button>
+                              </div>
+                            </form>
+                          </div>
+                        </div>
+                      );
+                    }
+                    
+                    // Default no courier assigned view
                     return (
                       <div className="text-center py-6 bg-gray-50 rounded-lg">
                         <div className="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-3">
@@ -1913,25 +1831,52 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
                         </div>
                         <p className="text-gray-600 font-medium mb-1">No courier assigned</p>
                         <p className="text-sm text-gray-500">Current status: {statusInfo.status}</p>
-                        <div className="flex gap-2 justify-center mt-4">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleStatusChange(selectedOrder.id, 'steadfast')}
-                            disabled={!isSteadfastActive}
-                            className="bg-green-50 hover:bg-green-100 border-green-300 text-green-700"
-                          >
-                            📦 Steadfast
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleStatusChange(selectedOrder.id, 'pathao')}
-                            disabled={!isPathaoActive}
-                            className="bg-red-50 hover:bg-red-100 border-red-300 text-red-700"
-                          >
-                            🚴 Pathao
-                          </Button>
+                        <div className="grid grid-cols-2 gap-3 mt-4">
+                          {/* Send to Courier Options */}
+                          <div className="space-y-2">
+                            <p className="text-xs font-medium text-gray-700 text-center">Send to Courier</p>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleStatusChange(selectedOrder.id, 'steadfast')}
+                              disabled={!isSteadfastActive}
+                              className="w-full bg-green-50 hover:bg-green-100 border-green-300 text-green-700"
+                            >
+                              📦 Steadfast
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleStatusChange(selectedOrder.id, 'pathao')}
+                              disabled={!isPathaoActive}
+                              className="w-full bg-red-50 hover:bg-red-100 border-red-300 text-red-700"
+                            >
+                              🚴 Pathao
+                            </Button>
+                          </div>
+                          
+                          {/* Existing ID Options */}
+                          <div className="space-y-2">
+                            <p className="text-xs font-medium text-gray-700 text-center">Existing Consignment</p>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setShowExistingIdInput({ courierType: 'steadfast', orderId: selectedOrder.id })}
+                              disabled={!isSteadfastActive}
+                              className="w-full bg-blue-50 hover:bg-blue-100 border-blue-300 text-blue-700 disabled:bg-gray-100 disabled:text-gray-400 disabled:border-gray-300"
+                            >
+                              🔗 Steadfast ID
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setShowExistingIdInput({ courierType: 'pathao', orderId: selectedOrder.id })}
+                              disabled={!isPathaoActive}
+                              className="w-full bg-purple-50 hover:bg-purple-100 border-purple-300 text-purple-700 disabled:bg-gray-100 disabled:text-gray-400 disabled:border-gray-300"
+                            >
+                              🔗 Pathao ID
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     );
@@ -1942,47 +1887,6 @@ const OrdersTable = ({ storeId, store, onOrderAdded }: OrdersTableProps) => {
           )}
         </SheetContent>
       </Sheet>
-      {/* Add Consignment Sheet */}
-      <Sheet open={addConsignmentSheetOpen} onOpenChange={closeSheet}>
-        <SheetContent side="right" className="max-w-md w-full bg-gray-50">
-          <SheetHeader>
-            <SheetTitle className="mt-8">
-              Add Existing {sheetConsignmentType === 'steadfast' ? 'Steadfast' : 'Pathao'} Consignment
-            </SheetTitle>
-            <SheetDescription>
-              Enter the consignment ID for this order.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="border-b my-4" />
-          
-          <form
-            className="flex flex-col gap-3 mt-2"
-            onSubmit={handleExistingSubmit}
-          >
-            <Label className="text-sm font-medium mb-1" htmlFor="consignment-id-input">
-              {sheetConsignmentType === 'steadfast' ? 'Steadfast Consignment ID' : 'Pathao Consignment ID'}
-            </Label>
-            <Input
-              id="consignment-id-input"
-              placeholder={sheetConsignmentType === 'steadfast' ? 'Enter Steadfast Consignment ID' : 'Enter Pathao Consignment ID'}
-              value={existingConsignmentId}
-              onChange={e => setExistingConsignmentId(e.target.value)}
-              autoFocus
-              disabled={loading}
-            />
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-2">
-              <SheetClose asChild>
-                <Button variant="outline" disabled={loading} onClick={closeSheet}>Cancel</Button>
-              </SheetClose>
-              <Button variant="default" disabled={loading} type="submit">
-                {loading ? 'Verifying...' : 'Submit'}
-              </Button>
-            </div>
-          </form>
-        </SheetContent>
-      </Sheet>
     </>
-  )
-}
-
-export default OrdersTable
+  );
+} 
