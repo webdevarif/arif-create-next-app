@@ -9,7 +9,8 @@ import {
   UserEntity, 
   ProductEntity, 
   DistrictEntity,
-  commonSchemas
+  commonSchemas,
+  AbandonedEntity
 } from "./core";
 
 
@@ -587,4 +588,23 @@ export type BulkOperationsSchemaType = z.infer<typeof bulkOperationsSchema>;
 // Blacklist Types
 export type AddBlacklistSchemaType = z.infer<typeof addBlacklistSchema>;
 export type CreateBlacklistSchemaType = z.infer<typeof createBlacklistSchema>;
-export type UpdateBlacklistSchemaType = z.infer<typeof updateBlacklistSchema>; 
+export type UpdateBlacklistSchemaType = z.infer<typeof updateBlacklistSchema>;
+
+export type AbandonedData = AbandonedEntity;
+
+export interface AbandonedSearchResult {
+  abandoned: AbandonedData[];
+  pagination: {
+    current_page: number;
+    per_page: number;
+    total: number;
+    total_pages: number;
+    has_next: boolean;
+    has_prev: boolean;
+  };
+  filters: {
+    query: string;
+    sort: string;
+  };
+  total_abandoned: number;
+} 

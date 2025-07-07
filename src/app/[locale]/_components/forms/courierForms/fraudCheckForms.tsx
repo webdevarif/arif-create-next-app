@@ -105,15 +105,15 @@ export function FraudCheckForm({ storeId }: { storeId: number }) {
     };
 
     try {
-      const response = await fetch('/api/ai/risk-summary', {
+      const response = await fetch(API_ROUTES.AI.RISK_SUMMARY(storeId), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ courierData: payload }),
+        body: JSON.stringify({ courierData: payload, phone: resultToUpdate.phone }),
       });
 
       const data = await response.json();
       if (data.success) {
-        setResult(currentResult => currentResult ? { ...currentResult, aiSummary: data.summary, isAiSummaryLoading: false } : null);
+        setResult(currentResult => currentResult ? { ...currentResult, aiSummary: data.data.summary, isAiSummaryLoading: false } : null);
       } else {
         throw new Error(data.error || 'Failed to fetch AI summary');
       }
@@ -144,11 +144,11 @@ export function FraudCheckForm({ storeId }: { storeId: number }) {
     setIsLoading(true)
     
     try {
-      const response = await fetch(API_ROUTES.CUSTOMERS.COURIER_BY_PHONE(storeId, normalizedPhone))
+      const response = await fetch(API_ROUTES.COURIER.FRAUD_CHECK(storeId) + `?phone=${encodeURIComponent(normalizedPhone)}`)
 
       if (!response.ok) {
         if (response.status === 404) {
-          toast.error("No courier data found for this customer.")
+          toast.error("No courier data found for this phone number.")
         } else {
           toast.error("An error occurred while fetching data.")
         }
@@ -158,8 +158,16 @@ export function FraudCheckForm({ storeId }: { storeId: number }) {
       const data = await response.json()
       
       if (data.success) {
-        const courierData = data.data
-        const summary = courierData.courierData.summary
+        const courierData = data.data?.courierData;
+        const summary = courierData?.courierData?.summary;
+
+        console.log('API courierData:', courierData);
+        console.log('API summary:', summary);
+
+        if (!courierData || !summary) {
+          toast.error("Invalid courier data received from server.");
+          return;
+        }
         
         let riskLevel: FraudCheckResult['riskLevel'] = 'low'
         let riskLabel = 'Low Risk'
@@ -188,7 +196,6 @@ export function FraudCheckForm({ storeId }: { storeId: number }) {
 
         setResult(newResult);
         toast.success("Courier data fetched successfully!");
-        fetchAiSummary(newResult);
 
       } else {
         toast.error(data.error || 'Failed to fetch courier data')
@@ -258,7 +265,7 @@ export function FraudCheckForm({ storeId }: { storeId: number }) {
             <Icons.loader className="w-12 h-12 animate-spin text-primary" />
          </div>
       ) : result ? (
-        <ResultCard result={result} />
+        <ResultCard result={result} onGenerateAi={fetchAiSummary} />
       ) : (
         <div className="pt-8">
             <div className="text-center py-12">
@@ -272,8 +279,21 @@ export function FraudCheckForm({ storeId }: { storeId: number }) {
   )
 }
 
-function ResultCard({ result }: { result: FraudCheckResult }) {
+function ResultCard({ result, onGenerateAi }: { result: FraudCheckResult; onGenerateAi: (resultToUpdate: FraudCheckResult) => Promise<void> }) {
   const { riskLevel, riskLabel, data, phone, timestamp, aiSummary, isAiSummaryLoading } = result;
+  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+
+  const handleGenerateAiRecommendations = async () => {
+    setIsGeneratingAi(true);
+    try {
+      await onGenerateAi(result);
+      toast.success("AI recommendations generated successfully!");
+    } catch (error) {
+      toast.error("Failed to generate AI recommendations");
+    } finally {
+      setIsGeneratingAi(false);
+    }
+  };
   const summary = data.courierData.summary;
   const couriers = [
     data.courierData.pathao,
@@ -335,18 +355,40 @@ function ResultCard({ result }: { result: FraudCheckResult }) {
         
         {/* AI Summary Section */}
         <div>
-            <h3 className="text-lg font-semibold text-gray-800 mb-2 flex items-center gap-2">
-                <Icons.sparkles className="text-purple-500" />
-                AI Risk Analysis (Bangla)
-            </h3>
+            <div className="flex items-center justify-between mb-2">
+                <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
+                    <Icons.sparkles className="text-purple-500" />
+                    AI Risk Analysis (Bangla)
+                </h3>
+                {!aiSummary && !isAiSummaryLoading && (
+                    <Button
+                        onClick={handleGenerateAiRecommendations}
+                        disabled={isGeneratingAi}
+                        size="sm"
+                        variant="outline"
+                        className="flex items-center gap-2"
+                    >
+                        {isGeneratingAi ? (
+                            <Icons.loader className="w-4 h-4 animate-spin" />
+                        ) : (
+                            <Icons.sparkles className="w-4 h-4" />
+                        )}
+                        {isGeneratingAi ? 'Generating...' : 'Generate AI Recommendations'}
+                    </Button>
+                )}
+            </div>
             <div className="bg-purple-50 border border-purple-200 p-4 rounded-lg text-purple-900 min-h-[60px] flex items-center">
                 {isAiSummaryLoading ? (
                     <div className="flex items-center gap-2 text-sm">
                         <Icons.loader className="w-4 h-4 animate-spin" />
                         <span>AI আপনার জন্য বিশ্লেষণ করছে...</span>
                     </div>
-                ) : (
+                ) : aiSummary ? (
                     <p className="text-base font-medium">{aiSummary}</p>
+                ) : (
+                    <p className="text-base font-medium text-purple-600">
+                        Click "Generate AI Recommendations" to get AI-powered risk analysis
+                    </p>
                 )}
             </div>
         </div>

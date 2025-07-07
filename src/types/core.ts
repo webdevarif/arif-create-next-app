@@ -500,4 +500,16 @@ export interface CourierRiskAssessment {
   courierData: CourierCheckData;
   reports: CourierReport[];
   lastUpdated: string;
+}
+
+export interface AbandonedEntity {
+  id: number;
+  phone: string;
+  name?: string;
+  email?: string;
+  cart_data: string; // JSON string
+  status: string;
+  store_id: number;
+  created_at: Date | string;
+  updated_at: Date | string;
 } 

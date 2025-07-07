@@ -17,3 +17,4 @@ export { default as HugeChartBarIcon } from './HugeChartBarIcon';
 export { default as HugeCopyIcon } from './HugeCopyIcon'; 
 export { default as HugeEditIcon } from './HugeEditIcon'; 
 export { default as HugeSheildUserStrockIcon } from './HugeSheildUserStrockIcon'; 
+export { default as HugeAbandonedIcon } from './HugeAbandonedIcon'; 

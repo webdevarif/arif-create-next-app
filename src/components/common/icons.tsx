@@ -18,6 +18,7 @@ import {
     HugeCopyIcon,
     HugeEditIcon,
     HugeSheildUserStrockIcon,
+    HugeAbandonedIcon,
 } from '../icons';
 
 export const Icons = {
@@ -63,4 +64,5 @@ export const Icons = {
     userCheck: HugeUserIcon,
     sparkles: HugePlusIcon,
     edit: HugeEditIcon,
+    abandoned: HugeAbandonedIcon,
 };

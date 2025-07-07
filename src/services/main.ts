@@ -2233,4 +2233,140 @@ export class BlacklistService {
       };
     }
   }
+
+  /**
+   * Get all blacklist entries for a phone across all stores
+   */
+  static async getAllBlacklistsByPhone(phone: string): Promise<{ success: boolean; blacklists?: any[]; error?: string }> {
+    try {
+      const blacklists = await db.blacklist.findMany({
+        where: { phone },
+        include: {
+          stores: {
+            select: { name: true, url: true }
+          }
+        }
+      });
+      return { success: true, blacklists };
+    } catch (error) {
+      console.error('[BlacklistService] Error fetching all blacklists for phone:', error);
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to fetch blacklists' };
+    }
+  }
+}
+
+export class AbandonedService {
+  /**
+   * List abandoned carts for a store (with pagination, search, sort)
+   */
+  static async getAbandonedByStore(
+    storeId: number,
+    options: { page?: number; limit?: number; search?: string; sort?: string } = {}
+  ): Promise<{ success: boolean; abandoned?: any[]; total?: number; error?: string; code?: string }> {
+    try {
+      const page = options.page || 1;
+      const limit = options.limit || 10;
+      const search = options.search || '';
+      const sort = options.sort || 'created_at_desc';
+      const where: any = { store_id: storeId };
+      if (search) {
+        where.OR = [
+          { phone: { contains: search } },
+          { name: { contains: search } },
+          { email: { contains: search } },
+        ];
+      }
+      const orderBy = sort === 'created_at_asc' ? { created_at: 'asc' } : { created_at: 'desc' };
+      const [abandoned, total] = await Promise.all([
+        db.abandoned.findMany({
+          where,
+          orderBy,
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        db.abandoned.count({ where }),
+      ]);
+      return { success: true, abandoned, total };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to fetch abandoned carts', code: 'ABANDONED_FETCH_FAILED' };
+    }
+  }
+
+  /**
+   * Add an abandoned cart
+   */
+  static async addAbandoned(
+    data: { phone: string; name?: string; email?: string; cart_data: string; status?: string },
+    storeId: number
+  ): Promise<{ success: boolean; abandoned?: any; error?: string; code?: string }> {
+    try {
+      // Check if already exists
+      const existing = await db.abandoned.findFirst({ where: { phone: data.phone, store_id: storeId } });
+      if (existing) {
+        return { success: false, error: 'Abandoned cart already exists for this phone', code: 'ABANDONED_ALREADY_EXISTS' };
+      }
+      const abandoned = await db.abandoned.create({
+        data: {
+          phone: data.phone,
+          name: data.name,
+          email: data.email,
+          cart_data: data.cart_data,
+          status: data.status || 'pending',
+          store_id: storeId,
+        },
+      });
+      return { success: true, abandoned };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to add abandoned cart', code: 'ABANDONED_ADD_FAILED' };
+    }
+  }
+
+  /**
+   * Update abandoned cart status or info
+   */
+  static async updateAbandoned(
+    id: number,
+    storeId: number,
+    data: { name?: string; email?: string; cart_data?: string; status?: string }
+  ): Promise<{ success: boolean; abandoned?: any; error?: string; code?: string }> {
+    try {
+      const abandoned = await db.abandoned.update({
+        where: { id },
+        data: { ...data, updated_at: new Date() },
+      });
+      return { success: true, abandoned };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to update abandoned cart', code: 'ABANDONED_UPDATE_FAILED' };
+    }
+  }
+
+  /**
+   * Remove abandoned cart
+   */
+  static async removeAbandoned(
+    id: number,
+    storeId: number
+  ): Promise<{ success: boolean; error?: string; code?: string }> {
+    try {
+      await db.abandoned.delete({ where: { id } });
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to remove abandoned cart', code: 'ABANDONED_REMOVE_FAILED' };
+    }
+  }
+
+  /**
+   * Bulk remove abandoned carts
+   */
+  static async removeAbandonedBulk(
+    ids: number[],
+    storeId: number
+  ): Promise<{ success: boolean; deletedCount?: number; error?: string; code?: string }> {
+    try {
+      const result = await db.abandoned.deleteMany({ where: { id: { in: ids }, store_id: storeId } });
+      return { success: true, deletedCount: result.count };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to bulk remove abandoned carts', code: 'ABANDONED_BULK_REMOVE_FAILED' };
+    }
+  }
 }

@@ -8,7 +8,7 @@ import {
 } from '@/lib/utils';
 import { courierDataSchema } from '@/types/schemas';
 import RESPONSE_CODE from '@/lib/response-code';
-import { StoreService } from '@/services/main';
+import { StoreService, BlacklistService } from '@/services/main';
 
 export async function POST(
   request: NextRequest,
@@ -42,7 +42,29 @@ export async function POST(
       return createErrorResponse('Invalid JSON in request body', 'VALIDATION_ERROR', 400);
     }
 
-    // Blacklist detection logic
+    // Debug: Log the incoming request body
+    console.log('AI Risk Summary request body:', body);
+
+    // --- Blacklist check for all stores ---
+    const phone = body.phone || body.courierData?.phone;
+    console.log('Checking blacklist for phone:', phone);
+    if (phone) {
+      const blacklistResult = await BlacklistService.getAllBlacklistsByPhone(phone);
+      console.log('Blacklist query result:', blacklistResult);
+      if (blacklistResult.success && blacklistResult.blacklists && blacklistResult.blacklists.length > 0) {
+        // Aggregate reasons and store info
+        const reasons = blacklistResult.blacklists.map(entry => {
+          const storeName = entry.stores?.name || `Store #${entry.store_id}`;
+          const reason = entry.reason || 'No reason provided';
+          return `- ${storeName}: ${reason}`;
+        }).join('\n');
+        return createSuccessResponse({
+          summary: `⚠️ This number is blacklisted in the following store(s):\n${reasons}\nWe strongly recommend NOT processing this order.`
+        });
+      }
+    }
+
+    // Blacklist detection logic (legacy, single store)
     if (body.blacklistInfo?.isBlacklisted) {
       const reason = body.blacklistInfo.reason || 'No reason provided';
       const notes = body.blacklistInfo.notes ? ` | Notes: ${body.blacklistInfo.notes}` : '';

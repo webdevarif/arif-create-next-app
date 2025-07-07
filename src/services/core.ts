@@ -144,12 +144,12 @@ export class ServiceUtils {
   /**
    * Build order by clause for Prisma
    */
-  static buildOrderByClause(sort?: string, defaultSort: any = { created_at: 'desc' }): any {
+  static buildOrderByClause(sort?: string, defaultSort: any = { created_at: 'desc' as const }): any {
     if (!sort) return defaultSort;
 
     const [field, direction] = sort.split('_');
-    const validDirections = ['asc', 'desc'];
-    const dir = validDirections.includes(direction) ? direction : 'desc';
+    const validDirections = ['asc', 'desc'] as const;
+    const dir: 'asc' | 'desc' = validDirections.includes(direction as any) ? (direction as 'asc' | 'desc') : 'desc';
 
     // Map frontend field names to database field names
     const fieldMapping: { [key: string]: string } = {

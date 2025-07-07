@@ -128,6 +128,7 @@ model stores {
     blacklist   Blacklist[]
     User        User     @relation(fields: [owner_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "stores_ibfk_1")
     otps        OTP[]
+    abandoned   Abandoned[]
 
     @@index([name], map: "idx_name")
     @@index([owner_id], map: "idx_owner")
@@ -240,4 +241,24 @@ model Blacklist {
     @@index([phone], map: "idx_blacklist_phone")
     @@unique([phone, store_id], map: "unique_blacklist_phone_store")
     @@map("blacklist")
+}
+
+model Abandoned {
+  id          Int      @id @default(autoincrement())
+  phone       String   @db.VarChar(20)
+  name        String?  @db.VarChar(255)
+  email       String?  @db.VarChar(255)
+  cart_data   String   @db.Text // JSON string of cart or checkout data
+  status      String   @default("pending") @db.VarChar(50) // pending, confirmed, completed, etc.
+  store_id    Int
+  created_at  DateTime @default(now()) @db.DateTime(0)
+  updated_at  DateTime @default(now()) @db.DateTime(0)
+
+  // Relations
+  stores      stores   @relation(fields: [store_id], references: [id], onDelete: Cascade)
+
+  @@index([store_id], map: "idx_abandoned_store")
+  @@index([phone], map: "idx_abandoned_phone")
+  @@unique([phone, store_id], map: "unique_abandoned_phone_store")
+  @@map("abandoned")
 }

@@ -513,7 +513,7 @@ export class OrderService {
       });
 
       // Convert database null values to undefined to match OrderEntity interface
-      const formattedOrders = orders.map((order: OrderEntity) => ({
+      const formattedOrders = orders.map((order: any) => ({
         ...order,
         alternative_phone: order.alternative_phone ?? undefined,
         email: order.email ?? undefined,

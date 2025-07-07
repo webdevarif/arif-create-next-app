@@ -181,8 +181,20 @@ export const DASHBOARD_ROUTES = {
         icon: Icons.shieldUser,
         url: '/blacklists',
     },
-    SETTINGS: {
+    STORE_ABANDONED: {
         id: 9,
+        name: 'Abandoned',
+        icon: Icons.abandoned,
+        url: '/abandoned',
+    },
+    STORE_FRAUD_CHECK: {
+        id: 10,
+        name: 'Fraud Check',
+        icon: Icons.shield,
+        url: '/fraud-check',
+    },
+    SETTINGS: {
+        id: 11,
         name: 'Settings',
         icon: Icons.cogs,
         url: '/settings',
@@ -261,7 +273,7 @@ export const getDashboardMenusByKeys = (
 
 // Helper function to get store-specific dashboard menus with dynamic store ID
 export const getStoreDashboardMenus = (storeId: string | number) => {
-    const storeMenus = getDashboardMenusByKeys(["STORE_DASHBOARD", "ORDERS", "CUSTOMERS", "STORE_BLACKLIST", "SETTINGS"]);
+    const storeMenus = getDashboardMenusByKeys(["STORE_DASHBOARD", "ORDERS", "CUSTOMERS", "STORE_BLACKLIST", "STORE_ABANDONED", "STORE_FRAUD_CHECK", "SETTINGS"]);
     
     // Replace the dynamic store_id in URLs
     return storeMenus.map(menu => {
