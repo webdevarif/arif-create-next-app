@@ -42,15 +42,10 @@ export async function POST(
       return createErrorResponse('Invalid JSON in request body', 'VALIDATION_ERROR', 400);
     }
 
-    // Debug: Log the incoming request body
-    console.log('AI Risk Summary request body:', body);
-
     // --- Blacklist check for all stores ---
     const phone = body.phone || body.courierData?.phone;
-    console.log('Checking blacklist for phone:', phone);
     if (phone) {
       const blacklistResult = await BlacklistService.getAllBlacklistsByPhone(phone);
-      console.log('Blacklist query result:', blacklistResult);
       if (blacklistResult.success && blacklistResult.blacklists && blacklistResult.blacklists.length > 0) {
         // Aggregate reasons and store info
         const reasons = blacklistResult.blacklists.map(entry => {

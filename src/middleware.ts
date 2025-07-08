@@ -86,28 +86,28 @@ export const config = {
 };
 export function corsMiddleware(request: NextRequest) {
   // Get the origin from the request headers
-  const origin = request.headers.get('origin') || '*'
+  // const origin = request.headers.get('origin') || '*'
 
   // Handle preflight requests
-  if (request.method === 'OPTIONS') {
-    return new NextResponse(null, {
-      status: 200,
-      headers: {
-        'Access-Control-Allow-Origin': origin,
-        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key',
-        'Access-Control-Max-Age': '86400',
-      },
-    })
-  }
+  // if (request.method === 'OPTIONS') {
+  //   return new NextResponse(null, {
+  //     status: 200,
+  //     headers: {
+  //       'Access-Control-Allow-Origin': origin,
+  //       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+  //       'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key',
+  //       'Access-Control-Max-Age': '86400',
+  //     },
+  //   })
+  // }
 
   // Handle actual requests
   const response = NextResponse.next()
 
   // Add CORS headers to all responses
-  response.headers.set('Access-Control-Allow-Origin', origin)
-  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
-  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key')
+  response.headers.set('Access-Control-Allow-Origin', '*')
+  // response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+  // response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key')
 
   return response
 }
