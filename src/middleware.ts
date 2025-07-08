@@ -84,7 +84,6 @@ export const config = {
     '/(api|trpc)(.*)',
   ],
 };
-
 export function corsMiddleware(request: NextRequest) {
   // Get the origin from the request headers
   const origin = request.headers.get('origin') || '*'

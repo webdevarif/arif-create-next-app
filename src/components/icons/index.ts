@@ -18,3 +18,7 @@ export { default as HugeCopyIcon } from './HugeCopyIcon';
 export { default as HugeEditIcon } from './HugeEditIcon'; 
 export { default as HugeSheildUserStrockIcon } from './HugeSheildUserStrockIcon'; 
 export { default as HugeAbandonedIcon } from './HugeAbandonedIcon'; 
+export { default as HugeSunIcon } from './HugeSunIcon';
+export { default as HugeMoonIcon } from './HugeMoonIcon';
+export { default as HugeSystemIcon } from './HugeSystemIcon';
+export { default as HugeBellIcon } from './HugeBellIcon';

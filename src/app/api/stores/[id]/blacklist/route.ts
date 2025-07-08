@@ -92,11 +92,38 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         // Parse and validate request body
         const validationResult = await parseAndValidateRequest(request, addBlacklistSchema);
         if (!validationResult.success) {
+            // Dynamically extract field info from the schema
+            const shape = addBlacklistSchema.shape;
+            const requiredFields = Object.entries(shape)
+              .filter(([_, v]: any) => !(v.isOptional && v.isOptional()))
+              .map(([k, v]: any) => ({
+                name: k,
+                type: v._def.typeName,
+                example: v._def.example ?? undefined
+              }));
+            const optionalFields = Object.entries(shape)
+              .filter(([_, v]: any) => v.isOptional && v.isOptional())
+              .map(([k, v]: any) => ({
+                name: k,
+                type: v._def.typeName,
+                example: v._def.example ?? undefined
+              }));
+
             return createErrorResponse(
-                validationResult.error!,
-                RESPONSE_CODE.BLACKLIST_ADDED_FAILED,
-                validationResult.status!,
-                validationResult.details
+              "Validation failed. Required fields: " +
+                requiredFields.map(f => `${f.name} (${f.type})`).join(", ") +
+                (optionalFields.length
+                  ? ". Optional fields: " +
+                    optionalFields.map(f => `${f.name} (${f.type})`).join(", ")
+                  : "") +
+                ".",
+              RESPONSE_CODE.BLACKLIST_ADDED_FAILED,
+              validationResult.status!,
+              {
+                requiredFields,
+                optionalFields,
+                zodErrors: validationResult.details,
+              }
             );
         }
         const values = validationResult.data!;

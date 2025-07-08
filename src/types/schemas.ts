@@ -608,3 +608,11 @@ export interface AbandonedSearchResult {
   };
   total_abandoned: number;
 } 
+
+export const addAbandonedCartSchema = z.object({
+  phone: commonSchemas.phone,
+  name: commonSchemas.optionalString,
+  email: commonSchemas.email.optional(),
+  cart_data: commonSchemas.requiredString,
+  status: commonSchemas.optionalString,
+}); 

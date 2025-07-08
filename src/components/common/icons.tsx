@@ -19,6 +19,10 @@ import {
     HugeEditIcon,
     HugeSheildUserStrockIcon,
     HugeAbandonedIcon,
+    HugeSunIcon,
+    HugeMoonIcon,
+    HugeSystemIcon,
+    HugeBellIcon,
 } from '../icons';
 
 export const Icons = {
@@ -52,9 +56,9 @@ export const Icons = {
     link: HugeSearchIcon,
     trash: HugeCloseIcon,
     message: HugeUserIcon,
-    bell: HugeAlertIcon,
-    sun: HugePlusIcon,
-    moon: HugeCloseIcon,
+    bell: HugeBellIcon,
+    sun: HugeSunIcon,
+    moon: HugeMoonIcon,
     laptop: HugeHomeIcon,
     moreVertical: HugePlusIcon,
     copy: HugeCopyIcon,
@@ -65,4 +69,5 @@ export const Icons = {
     sparkles: HugePlusIcon,
     edit: HugeEditIcon,
     abandoned: HugeAbandonedIcon,
+    system: HugeSystemIcon,
 };

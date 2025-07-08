@@ -160,6 +160,23 @@ const RESPONSE_CODE = {
     // CLIPBOARD
     CLIPBOARD_COPY_SUCCESS: "CLIPBOARD_COPY_SUCCESS", // clipboard copy success
     CLIPBOARD_COPY_FAILED: "CLIPBOARD_COPY_FAILED", // clipboard copy failed
+
+
+    // ABANDONED CART
+    ABANDONED_CART_UPDATED_SUCCESS: "ABANDONED_CART_UPDATED_SUCCESS", // abandoned cart updated successfully
+    ABANDONED_CART_UPDATED_FAILED: "ABANDONED_CART_UPDATED_FAILED", // failed to update abandoned cart
+    ABANDONED_CART_CREATED_SUCCESS: "ABANDONED_CART_CREATED_SUCCESS", // abandoned cart created successfully
+    ABANDONED_CART_CREATED_FAILED: "ABANDONED_CART_CREATED_FAILED", // failed to create abandoned cart
+    ABANDONED_CART_FETCH_FAILED: "ABANDONED_CART_FETCH_FAILED", // failed to fetch abandoned cart
+    ABANDONED_CART_FETCH_SUCCESS: "ABANDONED_CART_FETCH_SUCCESS", // abandoned cart fetched successfully
+    ABANDONED_CART_FETCH_REQUIRED: "ABANDONED_CART_FETCH_REQUIRED", // abandoned cart fetch required
+    ABANDONED_CART_NOT_FOUND: "ABANDONED_CART_NOT_FOUND", // abandoned cart not found
+    ABANDONED_CART_INVALID_ID: "ABANDONED_CART_INVALID_ID", // invalid abandoned cart id
+    ABANDONED_CART_INVALID_PHONE: "ABANDONED_CART_INVALID_PHONE", // invalid phone number for abandoned cart
+    ABANDONED_CART_INVALID_NAME: "ABANDONED_CART_INVALID_NAME", // invalid name for abandoned cart
+    ABANDONED_CART_INVALID_EMAIL: "ABANDONED_CART_INVALID_EMAIL", // invalid email for abandoned cart
+    ABANDONED_CART_INVALID_STATUS: "ABANDONED_CART_INVALID_STATUS", // invalid status for abandoned cart
+    ABANDONED_CART_INVALID_CART_DATA: "ABANDONED_CART_INVALID_CART_DATA", // invalid cart data for abandoned cart
 };
 
 export default RESPONSE_CODE;

@@ -92,6 +92,14 @@ export const API_ROUTES = {
             `${API_STORES}/${storeId}/blacklist/${encodeURIComponent(phone)}`,
     },
 
+    // Store abandoned cart routes
+    ABANDONED_CART: {
+        BY_STORE: (storeId: string | number) => `${API_STORES}/${storeId}/abandoned-cart`,
+        SEARCH: (storeId: string | number, params?: string) => 
+            `${API_STORES}/${storeId}/abandoned-cart${params ? `?${params}` : ''}`,
+        BULK_ACTIONS: (storeId: string | number) => `${API_STORES}/${storeId}/abandoned-cart/bulk-actions`,
+    },
+
     // Store orders routes
     ORDERS: {
         BY_STORE: (storeId: string | number) => `${API_STORES}/${storeId}/orders`,

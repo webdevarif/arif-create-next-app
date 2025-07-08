@@ -14,9 +14,9 @@ import { useCurrentUser } from '@/hooks/useAuth';
 import Link from 'next/link';
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Icons } from '@/components/common/icons';
-import { ThemeToggle } from '@/app/[locale]/_components/common/theme-toggle';
 import LangChanger from '@/app/[locale]/_components/common/lang-switcher';
 import { signOut } from 'next-auth/react';
+import { ThemeChanger } from '@/app/[locale]/_components/common/theme-changer';
 
 
 const Header = () => {
@@ -33,7 +33,7 @@ const Header = () => {
     };
 
     return (
-        <header className='flex bg-white h-[56px] items-center gap-4 border-b bg-muted/40 px-4 lg:px-6'>
+        <header className='flex bg-primary-foreground h-[56px] items-center gap-4 border-b px-4 lg:px-6'>
             <div className='inline-flex items-center gap-2'>
                 <SidebarTrigger className="-ml-1" />
                 <Button
@@ -52,7 +52,7 @@ const Header = () => {
                     <Icons.bell className="h-5 w-5" />
                     <span className="sr-only">Toggle notifications</span>
                 </Button>
-                <ThemeToggle variant='toggle' />
+                <ThemeChanger variant='dropdown' />
                 <LangChanger />
             </div>
             <div className='ms-auto'>

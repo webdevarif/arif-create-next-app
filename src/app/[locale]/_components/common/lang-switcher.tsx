@@ -25,7 +25,7 @@ const LangChanger = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="flex items-center gap-2">
+        <Button variant="outline" size="sm" className="flex items-center gap-2">
           <IconLanguage className="h-5 w-5" />
           <span>{currentLanguage.name}</span>
         </Button>

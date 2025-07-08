@@ -1,104 +1,108 @@
-import useSWR from 'swr';
-import useSWRMutation from 'swr/mutation';
-import { AbandonedData } from '@/types';
-import { useState, useEffect, useCallback } from 'react';
+import useSWR, { mutate } from 'swr';
+import { AbandonedEntity } from '@/types';
 
-interface AbandonedSearchResult {
-  abandoned: AbandonedData[];
-  pagination: {
-    current_page: number;
-    per_page: number;
-    total: number;
-    total_pages: number;
-    has_next: boolean;
-    has_prev: boolean;
-  };
-  filters: {
-    query: string;
-    sort: string;
-  };
-  total_abandoned: number;
+interface UseAbandonedOptions {
+  page?: number;
+  limit?: number;
+  search?: string;
+  sort?: string;
 }
 
-const fetcher = async (url: string) => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Failed to fetch abandoned carts' }));
-    throw new Error(error.error || `HTTP error! status: ${response.status}`);
-  }
-  const data = await response.json();
-  return data.data;
-};
+interface UseAbandonedReturn {
+  abandoned: AbandonedEntity[];
+  pagination: {
+    total: number;
+    total_pages: number;
+    current_page: number;
+    per_page: number;
+  };
+  isLoading: boolean;
+  error: any;
+  mutate: () => void;
+}
 
-export const useAbandoned = (
-  storeId: number | null,
-  initialSearchQuery: string = '',
-  loadInitial: boolean = false,
+export function useAbandoned(
+  storeId: number,
+  search: string = '',
+  enabled: boolean = true,
   page: number = 1,
-  perPage: number = 10,
-  sort: string = ''
-) => {
-  const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
-  const [debouncedQuery, setDebouncedQuery] = useState(initialSearchQuery);
-  const [currentPage, setCurrentPage] = useState(page);
-  const [itemsPerPage, setItemsPerPage] = useState(perPage);
-  const [sortOption, setSortOption] = useState(sort);
+  limit: number = 10,
+  sort: string = 'created_at_desc'
+): UseAbandonedReturn {
+  const params = new URLSearchParams({
+    page: page.toString(),
+    limit: limit.toString(),
+    search,
+    sort
+  });
 
-  useEffect(() => { setCurrentPage(page); }, [page]);
-  useEffect(() => { setItemsPerPage(perPage); }, [perPage]);
-  useEffect(() => { setSortOption(sort); }, [sort]);
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedQuery(searchQuery);
-      setCurrentPage(1);
-    }, 300);
-    return () => clearTimeout(handler);
-  }, [searchQuery]);
-
-  const shouldFetch = storeId !== null && (debouncedQuery.trim().length > 0 || loadInitial);
-  const searchKey = shouldFetch
-    ? `/api/stores/${storeId}/abandoned-cart?page=${currentPage}&limit=${itemsPerPage}&search=${encodeURIComponent(debouncedQuery)}&sort=${sortOption}`
-    : null;
-
-  const { data, error, isLoading, mutate } = useSWR<AbandonedSearchResult>(
-    searchKey,
-    fetcher,
-    {
-      keepPreviousData: true,
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
+  const { data, error, isLoading } = useSWR(
+    enabled ? `/api/stores/${storeId}/abandoned-cart?${params}` : null,
+    async (url) => {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error('Failed to fetch abandoned carts');
+      }
+      return response.json();
     }
   );
-
-  const mutateAll = useCallback(() => { mutate(undefined, { revalidate: true }); }, [mutate]);
-  const changePage = useCallback((newPage: number) => { setCurrentPage(newPage); }, []);
-  const changePerPage = useCallback((newPerPage: number) => { setItemsPerPage(newPerPage); setCurrentPage(1); }, []);
-  const changeSort = useCallback((newSort: string) => { setSortOption(newSort); setCurrentPage(1); }, []);
 
   return {
     abandoned: data?.abandoned || [],
     pagination: data?.pagination || {
-      current_page: 1,
-      per_page: 10,
       total: 0,
       total_pages: 0,
-      has_next: false,
-      has_prev: false
+      current_page: page,
+      per_page: limit
     },
-    filters: data?.filters || { query: '', sort: '' },
-    total_abandoned: data?.total_abandoned || 0,
     isLoading,
     error,
-    searchQuery,
-    setSearchQuery,
-    currentPage,
-    setCurrentPage: changePage,
-    itemsPerPage,
-    setItemsPerPage: changePerPage,
-    sortOption,
-    setSortOption: changeSort,
-    mutate,
-    mutateAll
+    mutate: () => mutate(`/api/stores/${storeId}/abandoned-cart?${params}`)
   };
-}; 
+}
+
+// Hook for converting abandoned cart to order
+export function useConvertAbandonedToOrder() {
+  const convertToOrder = async (storeId: number, abandonedId: number) => {
+    const response = await fetch(`/api/stores/${storeId}/abandoned-cart/bulk-actions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        action: 'convert_to_order',
+        ids: [abandonedId] 
+      }),
+    });
+
+    const data = await response.json();
+    
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to convert abandoned cart to order');
+    }
+
+    return data;
+  };
+
+  const convertToOrderBulk = async (storeId: number, abandonedIds: number[]) => {
+    const response = await fetch(`/api/stores/${storeId}/abandoned-cart/bulk-actions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        action: 'convert_to_order',
+        ids: abandonedIds 
+      }),
+    });
+
+    const data = await response.json();
+    
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to convert abandoned carts to orders');
+    }
+
+    return data;
+  };
+
+  return {
+    convertToOrder,
+    convertToOrderBulk
+  };
+} 

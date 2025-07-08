@@ -443,8 +443,8 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
               <span className="text-xl">🚫</span>
             </div>
             <div>
-              <h4 className="text-lg font-bold text-red-800">CUSTOMER BLACKLISTED</h4>
-              <p className="text-sm text-red-600">This customer is in your store's blacklist</p>
+              <h4 className="text-base font-bold text-red-800">CUSTOMER BLACKLISTED</h4>
+              <p className="text-xs text-red-600">This customer is in your store's blacklist</p>
             </div>
           </div>
           

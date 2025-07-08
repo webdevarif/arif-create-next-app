@@ -38,6 +38,18 @@ import {
   DistrictResult
 } from "@/types/schemas";
 import { API_ROUTES, WP_API_BASE } from '@/lib/routes';
+import { Prisma, PrismaClient } from '@prisma/client';
+
+// Type definitions for validation results
+interface ValidationResult {
+  id: number;
+  success: boolean;
+  error?: string;
+  missingFields?: string[];
+  abandoned?: any;
+  cartData?: any;
+  order?: any;
+}
 
 // Connection status types
 export type StoreConnectionStatus = 'connected' | 'disconnected' | 'error' | 'checking' | 'unknown';
@@ -1897,9 +1909,9 @@ export class BlacklistService {
       // Build sort conditions
       const orderBy = sort ? 
         sort.startsWith('-') ? 
-          { [sort.substring(1)]: 'desc' } : 
-          { [sort]: 'asc' } 
-        : { created_at: 'desc' };
+          { [sort.substring(1)]: Prisma.SortOrder.desc } : 
+          { [sort]: Prisma.SortOrder.asc } 
+        : { created_at: Prisma.SortOrder.desc };
 
       // Get blacklists with pagination
       const [blacklists, total] = await Promise.all([
@@ -2276,7 +2288,7 @@ export class AbandonedService {
           { email: { contains: search } },
         ];
       }
-      const orderBy = sort === 'created_at_asc' ? { created_at: 'asc' } : { created_at: 'desc' };
+      const orderBy = sort === 'created_at_asc' ? { created_at: Prisma.SortOrder.asc } : { created_at: Prisma.SortOrder.desc };
       const [abandoned, total] = await Promise.all([
         db.abandoned.findMany({
           where,
@@ -2367,6 +2379,323 @@ export class AbandonedService {
       return { success: true, deletedCount: result.count };
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : 'Failed to bulk remove abandoned carts', code: 'ABANDONED_BULK_REMOVE_FAILED' };
+    }
+  }
+
+  /**
+   * Convert abandoned cart to order with validation
+   */
+  static async convertToOrder(
+    abandonedId: number,
+    storeId: number
+  ): Promise<{ success: boolean; order?: any; error?: string; code?: string; missingFields?: string[] }> {
+    try {
+      // Get the abandoned cart
+      const abandoned = await db.abandoned.findFirst({
+        where: { id: abandonedId, store_id: storeId }
+      });
+
+      if (!abandoned) {
+        return { success: false, error: 'Abandoned cart not found', code: 'ABANDONED_NOT_FOUND' };
+      }
+
+      // Parse cart data
+      let cartData;
+      try {
+        cartData = JSON.parse(abandoned.cart_data);
+      } catch (error) {
+        return { success: false, error: 'Invalid cart data format', code: 'INVALID_CART_DATA' };
+      }
+
+      // Check for missing required fields
+      const missingFields = [];
+      
+      if (!abandoned.name || abandoned.name.trim() === '') {
+        missingFields.push('name');
+      }
+      if (!abandoned.phone || abandoned.phone.trim() === '') {
+        missingFields.push('phone');
+      }
+      if (!cartData.address || cartData.address.trim() === '') {
+        missingFields.push('address');
+      }
+      if (!cartData.district || cartData.district.trim() === '') {
+        missingFields.push('district');
+      }
+      if (!cartData.items || !Array.isArray(cartData.items) || cartData.items.length === 0) {
+        missingFields.push('item_description');
+      }
+
+      if (missingFields.length > 0) {
+        return { 
+          success: false, 
+          error: 'Missing required fields', 
+          code: 'MISSING_REQUIRED_FIELDS',
+          missingFields 
+        };
+      }
+
+      // Use database transaction to ensure atomicity
+      const result = await db.$transaction(async (tx) => {
+        // Map abandoned cart to order data
+        const orderData = {
+          name: abandoned.name || 'N/A',
+          phone: abandoned.phone,
+          email: abandoned.email || '',
+          address: cartData.address || 'N/A',
+          district: cartData.district || 'N/A',
+          item_description: Array.isArray(cartData.items)
+            ? cartData.items.map((item: any) => `${item.name} x${item.qty}`).join(', ')
+            : 'N/A',
+          order_status: 'processing',
+          order_date: new Date(),
+          origin: 'abandoned_cart',
+          total_amount: cartData.total || 0,
+        };
+
+        // Create order
+        const newOrder = await tx.orders.create({
+          data: {
+            ...orderData,
+            store_id: storeId,
+          }
+        });
+
+        // Delete the abandoned cart
+        await tx.abandoned.delete({
+          where: { id: abandonedId }
+        });
+
+        return newOrder;
+      });
+
+      return { success: true, order: result };
+    } catch (error) {
+      return { 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Failed to convert abandoned cart to order', 
+        code: 'CONVERSION_FAILED' 
+      };
+    }
+  }
+
+  /**
+   * Bulk convert abandoned carts to orders
+   */
+  static async convertToOrderBulk(
+    abandonedIds: number[],
+    storeId: number
+  ): Promise<{ 
+    success: boolean; 
+    results?: any[]; 
+    summary?: { total: number; successful: number; failed: number }; 
+    error?: string; 
+    code?: string;
+    cartsWithMissingFields?: any[];
+  }> {
+    try {
+      // First, validate all abandoned carts
+      const validationResults: ValidationResult[] = [];
+      
+      for (const abandonedId of abandonedIds) {
+        const abandoned = await db.abandoned.findFirst({
+          where: { id: abandonedId, store_id: storeId }
+        });
+
+        if (!abandoned) {
+          validationResults.push({ 
+            id: abandonedId, 
+            success: false, 
+            error: 'Abandoned cart not found',
+            missingFields: []
+          });
+          continue;
+        }
+
+        // Parse cart data
+        let cartData;
+        try {
+          cartData = JSON.parse(abandoned.cart_data);
+        } catch (error) {
+          validationResults.push({ 
+            id: abandonedId, 
+            success: false, 
+            error: 'Invalid cart data format',
+            missingFields: []
+          });
+          continue;
+        }
+
+        // Check for missing required fields
+        const missingFields = [];
+        
+        if (!abandoned.name || abandoned.name.trim() === '') {
+          missingFields.push('name');
+        }
+        if (!abandoned.phone || abandoned.phone.trim() === '') {
+          missingFields.push('phone');
+        }
+        if (!cartData.address || cartData.address.trim() === '') {
+          missingFields.push('address');
+        }
+        if (!cartData.district || cartData.district.trim() === '') {
+          missingFields.push('district');
+        }
+        if (!cartData.items || !Array.isArray(cartData.items) || cartData.items.length === 0) {
+          missingFields.push('item_description');
+        }
+
+        if (missingFields.length > 0) {
+          validationResults.push({ 
+            id: abandonedId, 
+            success: false, 
+            error: 'Missing required fields',
+            missingFields,
+            abandoned,
+            cartData
+          });
+        } else {
+          validationResults.push({ 
+            id: abandonedId, 
+            success: true,
+            abandoned,
+            cartData
+          });
+        }
+      }
+
+      // Check if any carts have missing fields
+      const cartsWithMissingFields = validationResults.filter(r => !r.success && r.missingFields && r.missingFields.length > 0);
+      
+      if (cartsWithMissingFields.length > 0) {
+        return {
+          success: false,
+          error: 'Some abandoned carts are missing required fields',
+          code: 'MISSING_REQUIRED_FIELDS',
+          cartsWithMissingFields,
+          results: validationResults
+        };
+      }
+
+      // All carts are valid, proceed with conversion using transaction
+      const result = await db.$transaction(async (tx) => {
+        const results = [];
+        let successCount = 0;
+        let errorCount = 0;
+
+        for (const validationResult of validationResults) {
+          if (!validationResult.success) {
+            results.push(validationResult);
+            errorCount++;
+            continue;
+          }
+
+          try {
+            const { abandoned, cartData } = validationResult;
+
+            // Map abandoned cart to order data
+            const orderData = {
+              name: abandoned.name || 'N/A',
+              phone: abandoned.phone,
+              email: abandoned.email || '',
+              address: cartData.address || 'N/A',
+              district: cartData.district || 'N/A',
+              item_description: Array.isArray(cartData.items)
+                ? cartData.items.map((item: any) => `${item.name} x${item.qty}`).join(', ')
+                : 'N/A',
+              order_status: 'processing',
+              order_date: new Date(),
+              origin: 'abandoned_cart',
+              total_amount: cartData.total || 0,
+            };
+
+            // Create order
+            const newOrder = await tx.orders.create({
+              data: {
+                ...orderData,
+                store_id: storeId,
+              }
+            });
+
+            // Delete the abandoned cart
+            await tx.abandoned.delete({
+              where: { id: abandoned.id }
+            });
+
+            results.push({ 
+              id: abandoned.id, 
+              success: true, 
+              order: newOrder 
+            });
+            successCount++;
+
+          } catch (error) {
+            results.push({ 
+              id: validationResult.id, 
+              success: false, 
+              error: error instanceof Error ? error.message : 'Unknown error' 
+            });
+            errorCount++;
+          }
+        }
+
+        return {
+          results,
+          summary: {
+            total: abandonedIds.length,
+            successful: successCount,
+            failed: errorCount
+          }
+        };
+      });
+
+      return {
+        success: true,
+        results: result.results,
+        summary: result.summary
+      };
+
+    } catch (error) {
+      return { 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Failed to convert abandoned carts to orders', 
+        code: 'BULK_CONVERSION_FAILED' 
+      };
+    }
+  }
+
+  /**
+   * Add an abandoned cart
+   */
+  static async createAbandonedCart(
+    data: { phone: string; name?: string; email?: string; cart_data: string; status?: string },
+    storeId: number
+  ): Promise<{ success: boolean; abandoned?: any; error?: string; code?: string }> {
+    try {
+      // Check if already exists
+      const existing = await db.abandoned.findFirst({ where: { phone: data.phone, store_id: storeId } });
+      if (existing) {
+        // Always update the abandoned cart if it exists
+        const updated = await db.abandoned.update({
+          where: { id: existing.id },
+          data: { ...data, updated_at: new Date() },
+        });
+        return { success: true, abandoned: updated };
+      }
+      // If not exists, create new abandoned cart
+      const abandoned = await db.abandoned.create({
+        data: {
+          phone: data.phone,
+          name: data.name,
+          email: data.email,
+          cart_data: data.cart_data,
+          status: data.status || 'pending',
+          store_id: storeId,
+        },
+      });
+      return { success: true, abandoned };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Failed to add abandoned cart', code: 'ABANDONED_ADD_FAILED' };
     }
   }
 }
