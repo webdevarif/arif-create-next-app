@@ -614,35 +614,356 @@ export class OpenAiService {
   private static readonly MODEL = "deepseek/deepseek-chat";
 
   /**
-   * Get risk assessment summary
+   * Calculate risk assessment (score, level, OTP requirement, and customer status)
    */
-  static async getRiskAssessmentSummary(courierData: OpenAiPayload): Promise<string> {
+  static calculateRiskAssessment(courierData: any, courierReports: any[] = []): {
+    riskScore: number;
+    riskLevel: 'LOW_RISK' | 'MEDIUM_RISK' | 'HIGH_RISK';
+    otpRequired: boolean;
+    newCustomer: boolean;
+  } {
+    let riskScore = 0;
+    const actualCourierData = courierData?.courierData || courierData;
+    const summary = actualCourierData?.summary;
+
+    if (!summary) {
+      return {
+        riskScore: 0,
+        riskLevel: 'LOW_RISK',
+        otpRequired: false,
+        newCustomer: true
+      };
+    }
+
+    const totalParcel = summary.total_parcel || 0;
+    const successParcel = summary.success_parcel || 0;
+    const cancelledParcel = summary.cancelled_parcel || 0;
+    const successRatio = summary.success_ratio || 0;
+
+    console.log('[DEBUG] Courier Data Summary:', {
+      totalParcel,
+      successParcel,
+      cancelledParcel,
+      successRatio: `${successRatio}%`
+    });
+
+    // Risk factors and their weights
+    const riskFactors = {
+      // High cancellation ratio (25% weight)
+      cancellationRisk: this.calculateCancellationRisk(cancelledParcel, totalParcel),
+      
+      // Low success ratio (20% weight)
+      successRatioRisk: this.calculateSuccessRatioRisk(successRatio),
+      
+      // High order volume (15% weight)
+      volumeRisk: this.calculateVolumeRisk(totalParcel),
+      
+      // Courier preference risk (15% weight)
+      courierRisk: this.calculateCourierRisk(actualCourierData),
+      
+      // Return pattern risk (10% weight)
+      returnPatternRisk: this.calculateReturnPatternRisk(actualCourierData),
+      
+      // Fraud reports risk (15% weight)
+      fraudReportRisk: this.calculateFraudReportRisk(courierReports)
+    };
+
+    // Calculate weighted risk score
+    riskScore = (
+      riskFactors.cancellationRisk * 0.25 +
+      riskFactors.successRatioRisk * 0.20 +
+      riskFactors.volumeRisk * 0.15 +
+      riskFactors.courierRisk * 0.15 +
+      riskFactors.returnPatternRisk * 0.10 +
+      riskFactors.fraudReportRisk * 0.15
+    );
+
+    console.log('[DEBUG] Risk Analysis Breakdown:', {
+      cancellationRisk: {
+        score: riskFactors.cancellationRisk,
+        weight: '25%',
+        weightedScore: (riskFactors.cancellationRisk * 0.25).toFixed(2)
+      },
+      successRatioRisk: {
+        score: riskFactors.successRatioRisk,
+        weight: '20%',
+        weightedScore: (riskFactors.successRatioRisk * 0.20).toFixed(2)
+      },
+      volumeRisk: {
+        score: riskFactors.volumeRisk,
+        weight: '15%',
+        weightedScore: (riskFactors.volumeRisk * 0.15).toFixed(2)
+      },
+      courierRisk: {
+        score: riskFactors.courierRisk,
+        weight: '15%',
+        weightedScore: (riskFactors.courierRisk * 0.15).toFixed(2)
+      },
+      returnPatternRisk: {
+        score: riskFactors.returnPatternRisk,
+        weight: '10%',
+        weightedScore: (riskFactors.returnPatternRisk * 0.10).toFixed(2)
+      },
+      fraudReportRisk: {
+        score: riskFactors.fraudReportRisk,
+        weight: '15%',
+        weightedScore: (riskFactors.fraudReportRisk * 0.15).toFixed(2)
+      }
+    });
+
+    // Cap score at 100 and determine risk level
+    const finalRiskScore = Math.min(riskScore, 100);
+    const riskLevel = finalRiskScore >= 40
+      ? 'HIGH_RISK'
+      : finalRiskScore >= 20
+        ? 'MEDIUM_RISK'
+        : 'LOW_RISK';
+    const otpRequired = finalRiskScore >= 40;
+    
+    // Determine if customer is new (no courier history)
+    const newCustomer = (summary.total_parcel || 0) === 0;
+
+    console.log('[DEBUG] Final Risk Assessment:', {
+      totalScore: finalRiskScore.toFixed(2),
+      riskLevel,
+      otpRequired,
+      newCustomer
+    });
+
+    return {
+      riskScore: finalRiskScore,
+      riskLevel,
+      otpRequired,
+      newCustomer
+    };
+  }
+
+  /**
+   * Calculate risk score based on courier data (legacy method for backward compatibility)
+   */
+  static calculateRiskScore(courierData: any, courierReports: any[] = []): number {
+    return this.calculateRiskAssessment(courierData, courierReports).riskScore;
+  }
+
+  /**
+   * Calculate cancellation risk
+   */
+  private static calculateCancellationRisk(cancelledParcel: number, totalParcel: number): number {
+    if (totalParcel === 0) return 0;
+    const cancellationRatio = (cancelledParcel / totalParcel) * 100;
+    
+    if (cancellationRatio >= 30) return 100;
+    if (cancellationRatio >= 20) return 80;
+    if (cancellationRatio >= 15) return 60;
+    if (cancellationRatio >= 10) return 40;
+    if (cancellationRatio >= 5) return 20;
+    return 0;
+  }
+
+  /**
+   * Calculate success ratio risk
+   */
+  private static calculateSuccessRatioRisk(successRatio: number): number {
+    if (successRatio >= 90) return 0;
+    if (successRatio >= 80) return 20;
+    if (successRatio >= 70) return 40;
+    if (successRatio >= 60) return 60;
+    if (successRatio >= 50) return 80;
+    return 100;
+  }
+
+  /**
+   * Calculate volume risk
+   */
+  private static calculateVolumeRisk(totalParcel: number): number {
+    if (totalParcel >= 100) return 100;
+    if (totalParcel >= 50) return 80;
+    if (totalParcel >= 20) return 60;
+    if (totalParcel >= 10) return 40;
+    if (totalParcel >= 5) return 20;
+    return 0;
+  }
+
+  /**
+   * Calculate courier risk
+   */
+  private static calculateCourierRisk(courierData: any): number {
+    let riskScore = 0;
+    let totalCouriers = 0;
+    let riskyCouriers = 0;
+
+    const couriers = ['pathao', 'steadfast', 'parceldex', 'redx', 'paperfly'];
+    
+    couriers.forEach(courier => {
+      const data = courierData[courier];
+      if (data && data.total_parcel > 0) {
+        totalCouriers++;
+        if (data.success_ratio < 70) {
+          riskyCouriers++;
+        }
+      }
+    });
+
+    if (totalCouriers === 0) return 0;
+    return (riskyCouriers / totalCouriers) * 100;
+  }
+
+  /**
+   * Calculate return pattern risk
+   */
+  private static calculateReturnPatternRisk(courierData: any): number {
+    // This could be enhanced with more sophisticated pattern analysis
+    // For now, we'll use a simple approach based on overall success ratio
+    const summary = courierData?.summary;
+    if (!summary) return 0;
+    
+    const successRatio = summary.success_ratio || 0;
+    if (successRatio < 70) return 100;
+    if (successRatio < 80) return 60;
+    if (successRatio < 90) return 30;
+    return 0;
+  }
+
+  /**
+   * Calculate fraud report risk
+   */
+  private static calculateFraudReportRisk(courierReports: any[]): number {
+    const reportCount = courierReports.length;
+    
+    if (reportCount >= 5) return 100;
+    if (reportCount >= 3) return 80;
+    if (reportCount >= 2) return 60;
+    if (reportCount >= 1) return 40;
+    return 0;
+  }
+
+  /**
+   * Get comprehensive risk assessment summary
+   */
+  static async getRiskAssessmentSummary(data: any): Promise<string> {
     const apiKey = process.env.OPENROUTER_DEEPSEEK_API_KEY;
     if (!apiKey) {
       console.error("OPENROUTER_DEEPSEEK_API_KEY is not set in environment variables.");
       throw new Error("AI service is not configured on the server.");
     }
 
-    const { summary, couriers } = courierData;
+    // Debug logging in AI service
+    console.log('=== AI SERVICE DEBUG ===');
+    console.log('Received data:', JSON.stringify(data, null, 2));
+    console.log('Blacklist:', data.blacklist);
+    console.log('Courier Data:', data.courierData);
+    console.log('Past Orders:', data.pastOrders);
+    console.log('Courier Reports:', data.courierReports);
+    console.log('=== END AI SERVICE DEBUG ===');
+
+    // Extract all relevant data
+    const blacklist = data.blacklist;
+    const courierData = data.courierData;
+    const pastOrders = data.pastOrders || [];
+    const courierReports = data.courierReports || [];
+
+    // Build comprehensive analysis prompt
+    let analysisData = "গ্রাহকের বিস্তারিত তথ্য:\n\n";
+
+    // 1. Blacklist Information
+    if (blacklist) {
+      analysisData += `🚫 ব্ল্যাকলিস্ট তথ্য:\n`;
+      analysisData += `- কারণ: ${blacklist.reason || 'কোনো কারণ উল্লেখ নেই'}\n`;
+      analysisData += `- নোট: ${blacklist.notes || 'কোনো নোট নেই'}\n`;
+      analysisData += `- ব্ল্যাকলিস্টে যোগ করার তারিখ: ${new Date(blacklist.created_at).toLocaleDateString('bn-BD')}\n\n`;
+    } else {
+      analysisData += `✅ ব্ল্যাকলিস্টে নেই\n\n`;
+    }
+
+    // 2. Courier Data Analysis
+    const actualCourierData = courierData?.courierData || courierData;
+    if (actualCourierData?.summary) {
+      const summary = actualCourierData.summary;
+      analysisData += `📦 কুরিয়ার ডেলিভারি ইতিহাস:\n`;
+      analysisData += `- মোট পার্সেল: ${summary.total_parcel || 0}\n`;
+      analysisData += `- সফল ডেলিভারি: ${summary.success_parcel || 0}\n`;
+      analysisData += `- বাতিল/ফেরত: ${summary.cancelled_parcel || 0}\n`;
+      analysisData += `- সফলতার হার: ${(summary.success_ratio || 0).toFixed(1)}%\n\n`;
+
+      // Individual courier breakdown
+      if (actualCourierData.pathao?.total_parcel > 0) {
+        analysisData += `- Pathao: ${actualCourierData.pathao.total_parcel} পার্সেল, ${actualCourierData.pathao.success_ratio.toFixed(1)}% সফল\n`;
+      }
+      if (actualCourierData.steadfast?.total_parcel > 0) {
+        analysisData += `- Steadfast: ${actualCourierData.steadfast.total_parcel} পার্সেল, ${actualCourierData.steadfast.success_ratio.toFixed(1)}% সফল\n`;
+      }
+      if (actualCourierData.parceldex?.total_parcel > 0) {
+        analysisData += `- ParcelDex: ${actualCourierData.parceldex.total_parcel} পার্সেল, ${actualCourierData.parceldex.success_ratio.toFixed(1)}% সফল\n`;
+      }
+      if (actualCourierData.redx?.total_parcel > 0) {
+        analysisData += `- RedX: ${actualCourierData.redx.total_parcel} পার্সেল, ${actualCourierData.redx.success_ratio.toFixed(1)}% সফল\n`;
+      }
+      if (actualCourierData.paperfly?.total_parcel > 0) {
+        analysisData += `- PaperFly: ${actualCourierData.paperfly.total_parcel} পার্সেল, ${actualCourierData.paperfly.success_ratio.toFixed(1)}% সফল\n`;
+      }
+      analysisData += '\n';
+    } else {
+      analysisData += `📦 কুরিয়ার ডেলিভারি ইতিহাস: কোনো তথ্য নেই\n\n`;
+    }
+
+    // 3. Past Orders Analysis
+    if (pastOrders.length > 0) {
+      analysisData += `🛒 পূর্ববর্তী অর্ডার ইতিহাস (${pastOrders.length}টি):\n`;
+      const recentOrders = pastOrders.slice(0, 5); // Show last 5 orders
+      recentOrders.forEach((order: any, index: number) => {
+        analysisData += `${index + 1}. অর্ডার #${order.invoice || order.id}: ${order.status} (${new Date(order.created_at).toLocaleDateString('bn-BD')})\n`;
+      });
+      if (pastOrders.length > 5) {
+        analysisData += `... এবং আরও ${pastOrders.length - 5}টি অর্ডার\n`;
+      }
+      analysisData += '\n';
+    } else {
+      analysisData += `🛒 পূর্ববর্তী অর্ডার: কোনো অর্ডার নেই\n\n`;
+    }
+
+    // 4. Fraud Reports
+    if (courierReports.length > 0) {
+      analysisData += `🚨 প্রতারণার রিপোর্ট (${courierReports.length}টি):\n`;
+      const recentReports = courierReports.slice(0, 3); // Show last 3 reports
+      recentReports.forEach((report: any, index: number) => {
+        analysisData += `${index + 1}. ${report.courierName || 'কুরিয়ার'}: ${report.details} (${new Date(report.created_at).toLocaleDateString('bn-BD')})\n`;
+      });
+      if (courierReports.length > 3) {
+        analysisData += `... এবং আরও ${courierReports.length - 3}টি রিপোর্ট\n`;
+      }
+      analysisData += '\n';
+    } else {
+      analysisData += `🚨 প্রতারণার রিপোর্ট: কোনো রিপোর্ট নেই\n\n`;
+    }
+
+    // Calculate risk assessment
+    const riskAssessment = this.calculateRiskAssessment(courierData, courierReports);
+
+    // Add risk score information to analysis
+    analysisData += `📊 রিস্ক অ্যাসেসমেন্ট:\n`;
+    analysisData += `- রিস্ক স্কোর: ${riskAssessment.riskScore.toFixed(1)}/100\n`;
+    analysisData += `- রিস্ক লেভেল: ${riskAssessment.riskLevel}\n`;
+    analysisData += `- OTP প্রয়োজন: ${riskAssessment.otpRequired ? 'হ্যাঁ' : 'না'}\n`;
+    analysisData += `- নতুন গ্রাহক: ${riskAssessment.newCustomer ? 'হ্যাঁ' : 'না'}\n\n`;
 
     const prompt = `
-      You are a risk analysis expert for an e-commerce business in Bangladesh that uses Cash on Delivery (COD).
-      Analyze the following customer courier data and provide a short, one or two-sentence summary in simple Bengali.
-      Your advice should help a manager decide whether this customer is safe for a new COD order or if some advance payment should be considered.
-      
-      Customer Data:
-      - Total Parcels: ${summary.total_parcel}
-      - Success Rate: ${summary.success_ratio.toFixed(1)}%
-      - Successful Deliveries: ${summary.success_parcel}
-      - Cancelled/Returned Deliveries: ${summary.cancelled_parcel}
-      
-      Courier Breakdown:
-      ${couriers.map(c => `- ${c.name}: ${c.total_parcel} parcels with ${c.success_ratio.toFixed(1)}% success.`).join('\n')}
+      আপনি একজন অভিজ্ঞ রিস্ক অ্যানালিস্ট যিনি বাংলাদেশের ই-কমার্স ব্যবসার জন্য ক্যাশ অন ডেলিভারি (COD) অর্ডার বিশ্লেষণ করেন।
 
-      Based on this data, provide your concise recommendation in Bengali. 
-      For example, if the success rate is high, say "এই গ্রাহক খুবই নির্ভরযোগ্য, ক্যাশ অন ডেলিভারিতে অর্ডার করা যেতে পারে।" 
-      If the rate is low, suggest "এই গ্রাহকের পূর্বের রেকর্ড ভালো নয়, অ্যাডভান্স পেমেন্ট নেওয়া উচিত।" 
-      If they are a new customer with zero parcels, state that clearly like "এটি একটি নতুন গ্রাহক, তাই কোনো পূর্বের রেকর্ড নেই।"
+      নিম্নলিখিত গ্রাহকের বিস্তারিত তথ্য বিশ্লেষণ করে একটি সম্পূর্ণ রিস্ক অ্যাসেসমেন্ট দিন:
+
+      ${analysisData}
+
+      আপনার বিশ্লেষণে নিম্নলিখিত বিষয়গুলি অন্তর্ভুক্ত করুন:
+      1. ব্ল্যাকলিস্ট স্ট্যাটাস এবং এর গুরুত্ব
+      2. কুরিয়ার ডেলিভারি ইতিহাসের বিশ্লেষণ
+      3. পূর্ববর্তী অর্ডারগুলির প্যাটার্ন
+      4. প্রতারণার রিপোর্টের প্রভাব
+      5. রিস্ক স্কোর এবং এর ব্যাখ্যা
+      6. সামগ্রিক রিস্ক লেভেল
+
+      সবশেষে স্পষ্টভাবে বলুন: "সুপারিশ: [ক্যাশ অন ডেলিভারি দিতে হবে / অ্যাডভান্স পেমেন্ট নিতে হবে / আংশিক অ্যাডভান্স নিতে হবে]"
+
+      আপনার উত্তর সম্পূর্ণ বাংলায় দিন এবং বিস্তারিত কিন্তু সহজ ভাষায় লিখুন।
     `;
 
     try {

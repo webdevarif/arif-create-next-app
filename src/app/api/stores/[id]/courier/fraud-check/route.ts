@@ -9,6 +9,7 @@ import {
   validatePhoneNumber
 } from '@/lib/utils';
 import { StoreService } from '@/services/main';
+import { OpenAiService } from '@/services/external';
 
 // BDCourier API integration
 async function fetchBDCourierData(phone: string): Promise<any> {
@@ -187,10 +188,19 @@ export async function GET(
       }
     }
 
+    // Calculate risk assessment
+    const courierReports = courierData?.reports || [];
+    const riskAssessment = OpenAiService.calculateRiskAssessment(courierData, courierReports);
+
     return createSuccessResponse({
       phone: phoneValidation.normalizedPhone,
-      courierData: courierData,
+      courierData: courierData.courierData,
+      reports: courierData.reports || [],
       cached: !!cachedData,
+      riskScore: riskAssessment.riskScore.toFixed(1),
+      riskLevel: riskAssessment.riskLevel,
+      otpRequired: riskAssessment.otpRequired,
+      newCustomer: riskAssessment.newCustomer,
       timestamp: new Date().toISOString()
     }, RESPONSE_CODE.SUCCESS);
 
@@ -300,11 +310,20 @@ export async function POST(
         // Store in database
         await storeCourierHistory(storeId, phoneData.normalized, courierData);
         
+        // Calculate risk assessment for this phone
+        const courierReports = courierData?.reports || [];
+        const riskAssessment = OpenAiService.calculateRiskAssessment(courierData, courierReports);
+        
         results.push({
           phone: phoneData.original,
           normalized: phoneData.normalized,
           success: true,
-          data: courierData
+          courierData: courierData.courierData,
+          reports: courierData.reports || [],
+          riskScore: riskAssessment.riskScore.toFixed(1),
+          riskLevel: riskAssessment.riskLevel,
+          otpRequired: riskAssessment.otpRequired,
+          newCustomer: riskAssessment.newCustomer
         });
       } catch (error) {
         results.push({

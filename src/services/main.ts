@@ -2672,19 +2672,22 @@ export class AbandonedService {
     storeId: number
   ): Promise<{ success: boolean; abandoned?: any; error?: string; code?: string }> {
     try {
-      // Check if already exists
-      const existing = await db.abandoned.findFirst({ where: { phone: data.phone, store_id: storeId } });
-      if (existing) {
-        // Always update the abandoned cart if it exists
-        const updated = await db.abandoned.update({
-          where: { id: existing.id },
-          data: { ...data, updated_at: new Date() },
-        });
-        return { success: true, abandoned: updated };
-      }
-      // If not exists, create new abandoned cart
-      const abandoned = await db.abandoned.create({
-        data: {
+      // Use upsert to handle unique constraint properly
+      const abandoned = await db.abandoned.upsert({
+        where: {
+          phone_store_id: {
+            phone: data.phone,
+            store_id: storeId
+          }
+        },
+        update: {
+          name: data.name,
+          email: data.email,
+          cart_data: data.cart_data,
+          status: data.status || 'pending',
+          updated_at: new Date(),
+        },
+        create: {
           phone: data.phone,
           name: data.name,
           email: data.email,
@@ -2695,7 +2698,12 @@ export class AbandonedService {
       });
       return { success: true, abandoned };
     } catch (error) {
-      return { success: false, error: error instanceof Error ? error.message : 'Failed to add abandoned cart', code: 'ABANDONED_ADD_FAILED' };
+      console.error('[AbandonedService] Error creating/updating abandoned cart:', error);
+      return { 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Failed to add abandoned cart', 
+        code: 'ABANDONED_ADD_FAILED' 
+      };
     }
   }
 }
