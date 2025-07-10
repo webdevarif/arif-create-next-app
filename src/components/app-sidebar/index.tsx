@@ -12,6 +12,7 @@ import { Link } from "@/lib/navigation";
 import Image from "next/image";
 import { ReactNode } from "react";
 import { SmoothScrollbar } from "@/components/common/smooth-scrollbar";
+import { DASHBOARD_ROUTES } from "@/lib/routes";
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   children?: ReactNode;
@@ -24,8 +25,8 @@ const AppSidebar = ({ children, footer, ...props }: AppSidebarProps) => {
       <SidebarHeader className="ps-[32px] pt-[32px] pb-[40px]">
         <SidebarMenu>
           <SidebarMenuItem>
-            <Link href="#" className="inline-flex">
-              <Image src="/images/logo.svg" width={150} height={32} alt="logo" />
+            <Link href={DASHBOARD_ROUTES.DASHBOARD.url} className="inline-flex [&_>img]:max-w-[180px] [&_>img]:max-h-[70px]">
+              <Image src="/images/logo-dark.svg" width={300} height={85} alt="logo" />
             </Link>
           </SidebarMenuItem>
         </SidebarMenu>

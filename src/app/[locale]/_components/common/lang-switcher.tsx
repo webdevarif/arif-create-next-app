@@ -1,19 +1,21 @@
 'use client';
+import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/lib/navigation';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, } from '@/components/ui/dropdown-menu';
 import { IconLanguage } from '@tabler/icons-react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const LangChanger = () => {
   const t = useTranslations('LocaleSwitcher');
   const locale = useLocale();
   const pathname = usePathname();
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const languages = [
     { code: 'en' as const, name: 'English' },
@@ -21,6 +23,16 @@ const LangChanger = () => {
   ];
 
   const currentLanguage = languages.find(lang => lang.code === locale) || languages[0];
+
+  if (!mounted) {
+    // Skeleton loader for dropdown
+    return (
+      <div className="flex items-center gap-2">
+        <Skeleton className="h-8 w-8 rounded-full" />
+        <Skeleton className="h-6 w-16" />
+      </div>
+    );
+  }
 
   return (
     <DropdownMenu>

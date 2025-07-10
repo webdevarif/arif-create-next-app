@@ -419,7 +419,7 @@ export function DataTable<TData>({
               id={sortableId}
             >
               <Table>
-                <TableHeader className="bg-white sticky top-0 z-10">
+                <TableHeader className="bg-primary-foreground sticky top-0 z-10">
                   {table.getHeaderGroups().map((headerGroup) => (
                     <TableRow key={headerGroup.id}>
                       {headerGroup.headers.map((header) => {
@@ -437,7 +437,7 @@ export function DataTable<TData>({
                     </TableRow>
                   ))}
                 </TableHeader>
-                <TableBody className="**:data-[slot=table-cell]:first:w-8 bg-white">
+                <TableBody className="**:data-[slot=table-cell]:first:w-8 bg-primary-foreground">
                   {isLoading ? (
                     Array.from({ length: tableConfig.pageSize || 10 }).map((_, idx) => (
                       <TableRow key={idx}>
@@ -474,7 +474,7 @@ export function DataTable<TData>({
             </DndContext>
           ) : (
             <Table>
-              <TableHeader className="bg-white sticky top-0 z-10">
+              <TableHeader className="bg-primary-foreground sticky top-0 z-10">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
                     {headerGroup.headers.map((header) => {
@@ -492,7 +492,7 @@ export function DataTable<TData>({
                   </TableRow>
                 ))}
               </TableHeader>
-              <TableBody className="bg-white">
+              <TableBody className="bg-primary-foreground">
                 {isLoading ? (
                   Array.from({ length: tableConfig.pageSize || 10 }).map((_, idx) => (
                     <TableRow key={idx}>

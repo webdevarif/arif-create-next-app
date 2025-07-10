@@ -33,6 +33,7 @@ export const registerFormSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters"),
   confirmPassword: z.string().min(6, "Confirm password must be at least 6 characters"),
   phone: commonSchemas.phone,
+  subscriptionPlan: z.string().min(1, "Please select a subscription plan"),
 }).refine((data) => data.password === data.confirmPassword, { 
   message: "Passwords do not match", 
   path: ["confirmPassword"] 
@@ -314,6 +315,7 @@ export interface RegisterData {
   email: string;
   password: string;
   phone?: string;
+  subscriptionPlan: string;
 }
 
 export interface AuthResult extends BaseResult {

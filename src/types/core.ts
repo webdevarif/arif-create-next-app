@@ -513,3 +513,101 @@ export interface AbandonedEntity {
   created_at: Date | string;
   updated_at: Date | string;
 } 
+
+export interface Abandoned {
+  id: number;
+  phone: string;
+  name?: string;
+  email?: string;
+  cart_data: string;
+  status: string;
+  store_id: number;
+  created_at?: Date;
+  updated_at?: Date;
+}
+
+export interface Subscription {
+  id: number;
+  user_id: number;
+  plan_name: string;
+  status: string;
+  billing_cycle: string;
+  start_date: Date;
+  end_date?: Date;
+  last_renewed_at?: Date;
+  next_billing_at?: Date;
+  
+  // Feature Limits
+  max_stores: number;
+  max_orders: number;
+  max_customers: number;
+  max_otps: number;
+  ai_summary_enabled: boolean;
+  blacklist_enabled: boolean;
+  abandoned_cart_enabled: boolean;
+  courier_integrations: string;
+  
+  // Usage Tracking
+  current_orders: number;
+  current_customers: number;
+  current_otps: number;
+  
+  // Payment Information
+  stripe_subscription_id?: string;
+  stripe_customer_id?: string;
+  payment_method_id?: string;
+  transaction_id?: string;
+  amount?: number;
+  currency: string;
+  
+  // Relations
+  user?: User;
+  created_at?: Date;
+  updated_at?: Date;
+}
+
+export interface SubscriptionPlan {
+  name: string;
+  display_name: string;
+  description: string;
+  price: number;
+  currency: string;
+  billing_cycle: string;
+  
+  // Feature Limits
+  max_stores: number;
+  max_orders: number;
+  max_customers: number;
+  max_otps: number;
+  ai_summary_enabled: boolean;
+  blacklist_enabled: boolean;
+  abandoned_cart_enabled: boolean;
+  courier_integrations: string[];
+  
+  // Features
+  features: string[];
+  popular?: boolean;
+}
+
+export interface SubscriptionUsage {
+  current_orders: number;
+  current_customers: number;
+  current_otps: number;
+  max_orders: number;
+  max_customers: number;
+  max_otps: number;
+  orders_percentage: number;
+  customers_percentage: number;
+  otps_percentage: number;
+}
+
+export interface SubscriptionLimits {
+  can_create_store: boolean;
+  can_create_order: boolean;
+  can_create_customer: boolean;
+  can_send_otp: boolean;
+  can_use_ai_summary: boolean;
+  can_use_blacklist: boolean;
+  can_use_abandoned_cart: boolean;
+  can_use_courier: (courier: string) => boolean;
+} 

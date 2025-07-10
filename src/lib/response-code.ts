@@ -23,6 +23,7 @@ const RESPONSE_CODE = {
 
     // ORDER
     ORDER_FETCH_FAILED: "ORDER_FETCH_FAILED",
+    ORDER_FETCH_SUCCESS: "ORDER_FETCH_SUCCESS", // orders fetched successfully
     ORDER_ADDED_SUCCESS: "ORDER_ADDED_SUCCESS", // order added successfully
     ORDER_ADDED_FAILED: "ORDER_ADDED_FAILED", // failed to add order
     ORDER_INVALID_ID: "ORDER_INVALID_ID", // invalid order id

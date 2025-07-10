@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { sofia_pro } from "@/lib/fonts";
 import { Toaster } from "@/components/ui/sonner";
-import { Poppins } from "next/font/google";
+import { Poppins, Hind_Siliguri } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { SWRProvider } from "@/components/providers/swr-provider";
 import GsapProvider from "@/components/providers/gsap-provider";
@@ -24,12 +24,18 @@ const poppins = Poppins({
   variable: "--font-poppins",
 });
 
+const hind_siliguri = Hind_Siliguri({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-hind-siliguri",
+});
+
 export default function RootLayout({
   children,
 }: Props) {
   return (
     <html suppressHydrationWarning>
-      <body className={`${sofia_pro.variable} ${poppins.variable} min-h-screen bg-background`}>
+      <body className={`${sofia_pro.variable} ${hind_siliguri.variable} ${poppins.variable} min-h-screen bg-background`}>
         <SWRProvider>
           <ThemeProvider>
             <GsapProvider>

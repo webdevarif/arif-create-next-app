@@ -22,3 +22,4 @@ export { default as HugeSunIcon } from './HugeSunIcon';
 export { default as HugeMoonIcon } from './HugeMoonIcon';
 export { default as HugeSystemIcon } from './HugeSystemIcon';
 export { default as HugeBellIcon } from './HugeBellIcon';
+export { default as HugeAiIcon } from './HugeAiIcon';

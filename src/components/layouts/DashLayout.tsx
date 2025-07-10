@@ -34,7 +34,7 @@ export default async function DashLayout({ children, sidebarFooter }: Props) {
                 <Navbar menus={dashMenus} />
             </AppSidebar>
 
-            <SidebarInset className="bg-[#F1F3F3]">
+            <SidebarInset className="bg-background">
                 <Header />
                 <div className="p-4 xl:p-8">
                     {children}

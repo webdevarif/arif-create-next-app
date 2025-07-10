@@ -9,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { useRegistration } from '@/hooks/useAuth';
+import { SUBSCRIPTION_PLANS } from '@/lib/subscription-config';
 
 import {
     Form,
@@ -20,6 +21,9 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Link } from '@/lib/navigation';
 import Error from '@/components/common/error';
 import Success from '@/components/common/success';
@@ -42,6 +46,7 @@ const RegisterForm = () => {
             "password": "",
             "confirmPassword": "",
             "phone": "",
+            "subscriptionPlan": "Free",
         }
     });
 
@@ -50,6 +55,8 @@ const RegisterForm = () => {
     const onSubmit = async (values: RegisterFormSchemaType) => {
         setError("");
         setSuccess("");
+        
+        console.log('Registration values:', values); // Debug log
         
         try {
             // Use the useRegistration hook
@@ -233,6 +240,76 @@ const RegisterForm = () => {
                                 )}
                             />
                         </div>
+                        
+                        {/* Subscription Plan Selection */}
+                        <div className="space-y-4">
+                            <FormField
+                                control={form.control}
+                                name="subscriptionPlan"
+                                render={({ field }) => (
+                                    <FormItem className="space-y-4">
+                                        <FormLabel className="text-base font-semibold">Choose Your Plan</FormLabel>
+                                        <FormControl>
+                                            <RadioGroup
+                                                onValueChange={field.onChange}
+                                                defaultValue={field.value}
+                                                className="grid grid-cols-1 lg:grid-cols-2 gap-4"
+                                            >
+                                                {SUBSCRIPTION_PLANS.map((plan) => (
+                                                    <div key={plan.name} className="relative">
+                                                        <RadioGroupItem
+                                                            value={plan.name}
+                                                            id={plan.name}
+                                                            className="peer sr-only"
+                                                        />
+                                                        <label
+                                                            htmlFor={plan.name}
+                                                            className="flex flex-col p-4 border-2 rounded-lg cursor-pointer transition-all duration-200 peer-checked:border-primary peer-checked:bg-primary/5 hover:border-primary/50"
+                                                        >
+                                                            <Card className="border-0 shadow-none">
+                                                                <CardHeader className="pb-2">
+                                                                    <div className="flex items-center justify-between">
+                                                                        <CardTitle className="text-lg font-semibold">
+                                                                            {plan.display_name}
+                                                                        </CardTitle>
+                                                                        {plan.popular && (
+                                                                            <Badge variant="secondary" className="bg-primary text-primary-foreground">
+                                                                                Popular
+                                                                            </Badge>
+                                                                        )}
+                                                                    </div>
+                                                                    <CardDescription className="text-sm text-muted-foreground">
+                                                                        {plan.description}
+                                                                    </CardDescription>
+                                                                    <div className="text-2xl font-bold">
+                                                                        ${plan.price}
+                                                                        <span className="text-sm font-normal text-muted-foreground">
+                                                                            /month
+                                                                        </span>
+                                                                    </div>
+                                                                </CardHeader>
+                                                                <CardContent className="pt-0">
+                                                                    <ul className="space-y-2 text-sm">
+                                                                        {plan.features.map((feature, index) => (
+                                                                            <li key={index} className="flex items-center">
+                                                                                <span className="mr-2 text-green-500">✓</span>
+                                                                                {feature}
+                                                                            </li>
+                                                                        ))}
+                                                                    </ul>
+                                                                </CardContent>
+                                                            </Card>
+                                                        </label>
+                                                    </div>
+                                                ))}
+                                            </RadioGroup>
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
+                        
                         <div>
                             <Button className='w-full'
                                 disabled={isPending}

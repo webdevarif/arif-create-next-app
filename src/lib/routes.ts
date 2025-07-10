@@ -139,6 +139,17 @@ export const API_ROUTES = {
 
 };
 
+// Frontend Routes
+export const FRONTEND_ROUTES = {
+    HOME: ROOT,
+    ABOUT_US: '/about-us',
+    WORDPRESS_PLUGINS: '/wordpress-plugins',
+    PRICING: '/pricing',
+    CONTACT: '/contact',
+    LOGIN: '/login',
+    REGISTER: '/register',
+}
+
 // Dashboard Routes
 export const DASHBOARD_ROUTES = { 
     DASHBOARD: {

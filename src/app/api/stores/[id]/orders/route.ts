@@ -55,11 +55,13 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
         const orders = result.orders || [];
         const total = result.total || 0;
 
-        return createSuccessResponse({
+        return NextResponse.json({
+            success: true,
             orders,
             total,
             page,
             limit,
+            code: RESPONSE_CODE.ORDER_FETCH_SUCCESS
         });
 
     } catch (error) {
@@ -104,12 +106,12 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
         // Create order
         const result = await OrderService.createOrder(values, storeId, request);
         if (result.success) {
-            return createSuccessResponse(
-                { order: result.order },
-                RESPONSE_CODE.ORDER_ADDED_SUCCESS,
-                200,
-                result.message
-            );
+            return NextResponse.json({
+                success: true,
+                order: result.order,
+                code: RESPONSE_CODE.ORDER_ADDED_SUCCESS,
+                message: result.message
+            });
         } else {
             return createErrorResponse(
                 result.error!,

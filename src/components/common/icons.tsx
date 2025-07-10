@@ -23,7 +23,9 @@ import {
     HugeMoonIcon,
     HugeSystemIcon,
     HugeBellIcon,
+    HugeAiIcon,
 } from '../icons';
+import HugeMenuBarIcon from '../icons/HugeAiIcon copy';
 
 export const Icons = {
     // Core icons
@@ -70,4 +72,6 @@ export const Icons = {
     edit: HugeEditIcon,
     abandoned: HugeAbandonedIcon,
     system: HugeSystemIcon,
+    ai: HugeAiIcon,
+    menuBar: HugeMenuBarIcon,
 };

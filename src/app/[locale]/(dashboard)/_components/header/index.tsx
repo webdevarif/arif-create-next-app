@@ -17,6 +17,7 @@ import { Icons } from '@/components/common/icons';
 import LangChanger from '@/app/[locale]/_components/common/lang-switcher';
 import { signOut } from 'next-auth/react';
 import { ThemeChanger } from '@/app/[locale]/_components/common/theme-changer';
+import { Badge } from '@/components/ui/badge';
 
 
 const Header = () => {
@@ -41,15 +42,21 @@ const Header = () => {
                     size={'icon'}
                     className='h-9 w-9'
                 >
-                    <Icons.message className="h-5 w-5" />
-                    <span className="sr-only">Toggle Messages</span>
+                    <Icons.ai className="h-5 w-5" />
+                    <span className="sr-only">Toggle AI</span>
                 </Button>
                 <Button
                     variant={'outline'}
                     size={'icon'}
-                    className='h-9 w-9'
+                    className='h-9 w-9 relative'
                 >
                     <Icons.bell className="h-5 w-5" />
+                    <Badge
+                        className="h-5 min-w-5 rounded-full px-1 text-xs tabular-nums absolute -top-2 -right-2"
+                        variant="destructive"
+                        >
+                        9+
+                    </Badge>
                     <span className="sr-only">Toggle notifications</span>
                 </Button>
                 <ThemeChanger variant='dropdown' />

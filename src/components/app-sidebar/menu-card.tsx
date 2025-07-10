@@ -9,7 +9,7 @@ const MenuCard = () => {
         <CardContent>
             <div className='flex justify-center -mt-7 mb-3'>
                 <div className='inline-flex bg-white items-center border-[6px] border-[#0c222c] rounded-full justify-center w-[56px] h-[56px] text-primary [&>svg]:w-[20px] [&>svg]:h-[20px]'>
-                    <Icons.usersAlt />
+                    <Icons.usersAlt className='text-[#205A52]'/>
                 </div>
             </div>
             <div className='flex flex-col gap-2 text-center'>

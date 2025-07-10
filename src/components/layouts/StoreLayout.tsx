@@ -35,7 +35,7 @@ export default async function StoreLayout({ children, sidebarFooter, storeId }: 
                 <Navbar menus={dashMenus} />
             </AppSidebar>
 
-            <SidebarInset className="bg-muted">
+            <SidebarInset className="bg-background">
                 <Header />
                 <div className="p-4 xl:p-8">
                     {children}

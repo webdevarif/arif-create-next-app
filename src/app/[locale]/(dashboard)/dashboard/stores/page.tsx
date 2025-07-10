@@ -1,6 +1,5 @@
 import { getDashboardMenusByKeys } from '@/lib/routes';
 import DashLayout from '@/components/layouts/DashLayout';
-import Navbar from '@/components/app-sidebar/navbar';
 import MenuCard from '@/components/app-sidebar/menu-card';
 import { allPagesMetadata } from '@/lib/seo';
 import Heading from './heading';

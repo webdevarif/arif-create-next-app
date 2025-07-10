@@ -18,6 +18,7 @@ import {
 import RESPONSE_CODE from '@/lib/response-code';
 import { z } from 'zod';
 import { ServiceUtils } from "./core";
+import { SubscriptionService } from "./subscription";
 import { 
   SteadfastOrderRequest, 
   SteadfastBulkOrderRequest,
@@ -1128,9 +1129,13 @@ export class AuthService {
     email: string;
     password: string;
     phone?: string;
+    subscriptionPlan?: string;
   }): Promise<UserEntity> {
     try {
       const hashedPassword = await PasswordUtils.hashPassword(data.password);
+      const planName = data.subscriptionPlan || "Free";
+      
+      // Create user
       const user = await db.user.create({
         data: {
           name: data.name,
@@ -1141,9 +1146,13 @@ export class AuthService {
           is_active: true,
           is_superuser: false,
           role: "user",
-          plan: "Free",
+          plan: planName,
         }
       });
+
+      // Create subscription for the user using SubscriptionService
+      await SubscriptionService.createOrUpdateSubscription(user.id, planName, 'active');
+
       return user;
     } catch (error) {
       console.error("[AuthService] Error creating user:", error);

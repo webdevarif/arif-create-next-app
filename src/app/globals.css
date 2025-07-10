@@ -7,7 +7,7 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    --background: 180 8% 95%;
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
     --card-foreground: 240 10% 3.9%;
@@ -36,8 +36,8 @@
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-background: 198.75 57.14% 10.98%;
+    --sidebar-foreground: 180 8% 95%;
     --sidebar-primary: 240 5.9% 10%;
     --sidebar-primary-foreground: 0 0% 98%;
     --sidebar-accent: 240 4.8% 95.9%;
@@ -47,7 +47,7 @@
   }
 
   .dark {
-    --background: 240 10% 3.9%;
+    --background: 240 3% 5%;
     --foreground: 0 0% 98%;
     --card: 240 10% 3.9%;
     --card-foreground: 0 0% 98%;
@@ -75,8 +75,8 @@
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-background: 198.75 57.14% 10.98%;
+    --sidebar-foreground: 180 8% 95%;
     --sidebar-primary: 224.3 76.3% 48%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 240 3.7% 15.9%;
@@ -95,7 +95,7 @@
     @apply h-full;
   }
   body {
-    @apply bg-background text-foreground font-poppins;
+    @apply bg-background text-foreground font-hind-siliguri;
   }
 }
 
@@ -135,4 +135,60 @@
 /* Timeline dot glow effect */
 .timeline-dot-glow {
   box-shadow: 0 0 10px rgba(3, 162, 74, 0.5);
+}
+
+@keyframes stickyHeaderIn {
+  from {
+    transform: translateY(-100%);
+    padding-top: 2rem;
+    border-color: transparent;
+    backdrop-filter: blur(0px);
+  }
+  to {
+    transform: translateY(0);
+    padding-top: 0.5rem;
+    border-color: hsl(var(--border));
+    backdrop-filter: blur(12px);
+  }
+}
+
+.sticky-animate {
+  position: fixed !important;
+  top: 0; left: 0; width: 100%; z-index: 50;
+  animation: stickyHeaderIn 0.5s cubic-bezier(0.4,0,0.2,1) forwards;
+  border-bottom-width: 1px;
+  border-color: hsl(var(--border));
+  backdrop-filter: blur(12px);
+  padding-top: 0.5rem;
+  transform: translateY(0);
+  background: transparent;
+  will-change: transform, padding-top, border-color, backdrop-filter;
+}
+
+@keyframes stickyHeaderOut {
+  from {
+    transform: translateY(0);
+    padding-top: 0.5rem;
+    border-color: hsl(var(--border));
+    backdrop-filter: blur(12px);
+  }
+  to {
+    transform: translateY(0); /* Stay at the top */
+    padding-top: 2rem;
+    border-color: transparent;
+    backdrop-filter: blur(0px);
+  }
+}
+
+.sticky-animate-out {
+  position: absolute !important;
+  top: 0; left: 0; width: 100%; z-index: 10;
+  animation: stickyHeaderOut 0.5s cubic-bezier(0.4,0,0.2,1) forwards;
+  border-bottom-width: 1px;
+  border-color: transparent;
+  backdrop-filter: blur(0px);
+  padding-top: 2rem;
+  transform: translateY(0); /* Stay at the top */
+  background: transparent;
+  will-change: transform, padding-top, border-color, backdrop-filter;
 }

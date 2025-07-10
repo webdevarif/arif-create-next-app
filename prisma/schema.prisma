@@ -153,6 +153,7 @@ model User {
     accounts        Account[]
     sessions        Session[]
     stores          stores[]
+    subscription    Subscription?
 
     @@index([email], map: "idx_email")
     @@index([phone], map: "idx_phone")
@@ -261,4 +262,51 @@ model Abandoned {
   @@index([phone], map: "idx_abandoned_phone")
   @@unique([phone, store_id], map: "unique_abandoned_phone_store")
   @@map("abandoned")
+}
+
+model Subscription {
+  id                Int       @id @default(autoincrement())
+  user_id           Int       @unique // Links to the User model
+  plan_name         String    @db.VarChar(50) // e.g., "Free", "Basic", "Pro", "Enterprise"
+  status            String    @db.VarChar(50) // e.g., "active", "canceled", "past_due", "trialing"
+  billing_cycle     String    @default("monthly") @db.VarChar(20)
+  start_date        DateTime  @db.DateTime(0)
+  end_date          DateTime? @db.DateTime(0) // Null for active subscriptions
+  last_renewed_at   DateTime? @db.DateTime(0) // Tracks last billing cycle
+  next_billing_at   DateTime? @db.DateTime(0) // Next billing date
+
+  // Feature Limits
+  max_stores        Int       @default(1) // Max number of stores (-1 for unlimited)
+  max_orders        Int       @default(100) // Max orders per month (-1 for unlimited)
+  max_customers     Int       @default(1000) // Max customers (-1 for unlimited)
+  max_otps          Int       @default(100) // Max OTPs per month (-1 for unlimited)
+  ai_summary_enabled Boolean   @default(false) // Access to AI summary feature
+  blacklist_enabled  Boolean   @default(false) // Access to blacklist feature
+  abandoned_cart_enabled Boolean @default(false) // Access to abandoned cart feature
+  courier_integrations String  @default("steadfast") @db.VarChar(255) // Comma-separated list of enabled courier integrations
+
+  // Usage Tracking
+  current_orders    Int       @default(0) // Orders used in current billing cycle
+  current_customers Int       @default(0) // Customers used in current billing cycle
+  current_otps      Int       @default(0) // OTPs used in current billing cycle
+
+  // Payment Information
+  stripe_subscription_id String? @db.VarChar(255) // Stripe subscription ID
+  stripe_customer_id     String? @db.VarChar(255) // Stripe customer ID
+  payment_method_id      String? @db.VarChar(100) // ID from payment gateway
+  transaction_id         String? @db.VarChar(100) // Last transaction ID
+  amount                 Float?  @db.Float // Subscription price
+  currency               String  @default("USD") @db.VarChar(3)
+
+  // Relations
+  user                  User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  created_at            DateTime @default(now()) @db.DateTime(0)
+  updated_at            DateTime @default(now()) @db.DateTime(0)
+
+  @@index([user_id], map: "idx_subscription_user")
+  @@index([plan_name], map: "idx_subscription_plan")
+  @@index([status], map: "idx_subscription_status")
+  @@index([stripe_subscription_id], map: "idx_subscription_stripe")
+  @@map("subscriptions")
 }

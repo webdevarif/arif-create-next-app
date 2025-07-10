@@ -20,7 +20,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { name, username, email, password, phone } = validatedFields.data;
+    const { name, username, email, password, phone, subscriptionPlan } = validatedFields.data;
+    
+    console.log('Registration request:', { name, username, email, phone, subscriptionPlan }); // Debug log
 
     // Check if user already exists
     const existingUser = await AuthService.userExists(email || '', username, phone);
@@ -41,6 +43,7 @@ export async function POST(request: NextRequest) {
       email: email || '',
       password,
       phone,
+      subscriptionPlan,
     });
 
     return NextResponse.json(

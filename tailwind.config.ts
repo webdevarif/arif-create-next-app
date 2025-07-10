@@ -13,7 +13,8 @@ const config = {
   theme: {
   	fontFamily: {
   		'sofia-pro': 'var(--font-sofia-pro)',
-  		poppins: 'var(--font-poppins)'
+  		poppins: 'var(--font-poppins)',
+  		'hind-siliguri': 'var(--font-hind-siliguri)'
   	},
   	container: {
   		center: true,
