@@ -5,7 +5,7 @@ import React, { useState, FormEvent, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Icons } from '@/components/common/icons';
+import { Icons } from '@/components/icons';
 import { toast } from 'sonner';
 import { useStore } from '@/hooks/useStore';
 import Error from '@/components/common/error';

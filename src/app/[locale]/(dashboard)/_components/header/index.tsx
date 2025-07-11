@@ -13,7 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useCurrentUser } from '@/hooks/useAuth';
 import Link from 'next/link';
 import { SidebarTrigger } from "@/components/ui/sidebar"
-import { Icons } from '@/components/common/icons';
+import { Icons } from '@/components/icons';
 import LangChanger from '@/app/[locale]/_components/common/lang-switcher';
 import { signOut } from 'next-auth/react';
 import { ThemeChanger } from '@/app/[locale]/_components/common/theme-changer';

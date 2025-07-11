@@ -1,60 +1,20 @@
 import React from 'react';
 import { allPagesMetadata } from '@/lib/seo';
+import Hero from './_components/hero';
+import Features from '../components/Features';
 
 export const metadata = allPagesMetadata.home;
 
 const HomePage = () => {
   return (
-    <div className='container mx-auto'>
-      <div className='flex flex-col items-center justify-center'>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
-        <h1 className='text-4xl font-bold'>HomePage</h1>
+    <React.Fragment>
+      <Hero />
+      <Features />
+      <div className="container">
+        Lorem ipsum dolor sit amet consectetur adipisicing elit. Architecto incidunt rem illo iure corrupti ipsa modi ipsam, nesciunt consectetur sapiente adipisci voluptates omnis, culpa eos? Officia, eos accusantium! Voluptatum, itaque!
       </div>
-    </div>
-  )
-}
+    </React.Fragment>
+  );
+};
 
-export default HomePage
+export default HomePage;

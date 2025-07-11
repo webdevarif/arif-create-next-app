@@ -1,7 +1,7 @@
 // index.ts
 "use client";
 import React, { useRef, useEffect, useState } from 'react';
-import Link from 'next/link';
+import { Link } from '@/lib/navigation';
 import Image from 'next/image';
 import { Menu } from 'lucide-react';
 import { FRONTEND_ROUTES } from '@/lib/routes';
@@ -14,7 +14,9 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
-import { Icons } from '@/components/common/icons';
+import { Icons } from '@/components/icons';
+import { usePathname } from '@/lib/navigation';
+import { cn } from '@/lib/utils';
 
 const Header: React.FC = () => {
     const [isOpen, setIsOpen] = React.useState(false);
@@ -23,10 +25,11 @@ const Header: React.FC = () => {
     const timeoutRef = useRef<NodeJS.Timeout | null>(null);
     // Safe default for SSR
     const [paddingTop, setPaddingTop] = useState('2rem');
+    const pathname = usePathname();
 
     useEffect(() => {
         const handleResize = () => {
-            setPaddingTop(window.innerWidth >= 768 ? '2rem' : '0');
+            setPaddingTop(window.innerWidth >= 768 ? '2rem' : '1rem');
         };
         window.addEventListener('resize', handleResize);
         handleResize();
@@ -53,7 +56,7 @@ const Header: React.FC = () => {
                                 if (window.innerWidth >= 768) {
                                     headerRef.current.style.paddingTop = '2rem';
                                 } else {
-                                    headerRef.current.style.paddingTop = '0';
+                                    headerRef.current.style.paddingTop = '1rem';
                                 }
                             }
                         }, 500);
@@ -96,7 +99,7 @@ const Header: React.FC = () => {
                 left: 0,
                 width: '100%',
                 zIndex: 10,
-                borderBottomWidth: '1px',
+                borderBottomWidth: '0px',
                 borderColor: 'transparent',
                 background: 'transparent',
                 paddingTop,
@@ -106,7 +109,7 @@ const Header: React.FC = () => {
             }}
         >
             <div className="container mx-auto px-4">
-                <div className="flex h-16 items-center justify-between">
+                <div className="bg-success/[0.075] p-3 lg:p-4 rounded-2xl flex items-center justify-between">
                     {/* Logo */}
                     <div className="flex items-center">
                         <Link href={FRONTEND_ROUTES.HOME} className="flex items-center space-x-2">
@@ -126,10 +129,16 @@ const Header: React.FC = () => {
                             <Link
                                 key={item.handle}
                                 href={item.url}
-                                className="text-base font-medium transition-colors hover:text-primary relative group"
+                                className={cn(
+                                    'text-base font-medium hover:text-destructive transition-colors relative group',
+                                    pathname === item.url ? 'text-destructive' : ''
+                                )}
                             >
                                 {item.label}
-                                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full"></span>
+                                <span className={cn(
+                                    'absolute -bottom-1 left-0 w-0 h-0.5 bg-destructive transition-all group-hover:w-full',
+                                    pathname === item.url ? 'w-full' : ''
+                                )}></span>
                             </Link>
                         ))}
                     </nav>
@@ -138,10 +147,10 @@ const Header: React.FC = () => {
 
                     {/* Desktop Auth Buttons */}
                     <div className="hidden md:flex items-center space-x-3">
-                        <Button className="bg-[#F57141] hover:bg-[#F57141]/90 rounded-full min-w-[120px]" asChild>
+                        <Button variant="destructive" className="rounded-full relative min-w-[120px]" asChild>
                             <Link href={FRONTEND_ROUTES.LOGIN}>লগ ইন</Link>
                         </Button>
-                        <Button className="bg-[#205A52] hover:bg-[#205A52]/90 rounded-full min-w-[120px]" asChild>
+                        <Button variant="success" className="rounded-full min-w-[120px]" asChild>
                             <Link href={FRONTEND_ROUTES.REGISTER}>রেজিস্টার</Link>
                         </Button>
                     </div>
@@ -178,7 +187,10 @@ const Header: React.FC = () => {
                                                 key={item.handle}
                                                 href={item.url}
                                                 onClick={handleNavigationClick}
-                                                className="block text-lg font-medium transition-colors hover:text-primary py-2 px-0 rounded-md hover:bg-muted"
+                                                className={
+                                                    `block text-lg font-medium transition-colors hover:text-primary py-2 px-0 rounded-md hover:bg-muted` +
+                                                    (pathname === item.url ? ' text-des' : '')
+                                                }
                                             >
                                                 {item.label}
                                             </Link>
@@ -191,12 +203,12 @@ const Header: React.FC = () => {
                                     <div className="space-y-2">
                                         <h3 className="text-base font-medium text-muted-foreground">অ্যাকাউন্ট</h3>
                                         <div className="space-y-2">
-                                            <Button className="w-full justify-start text-base py-2 bg-[#F57141] hover:bg-[#F57141]/90 rounded-full min-w-[120px]" asChild>
+                                            <Button variant="destructive" className="w-full justify-center text-base py-2 rounded-full min-w-[120px]" asChild>
                                                 <Link href={FRONTEND_ROUTES.LOGIN} onClick={handleNavigationClick}>
                                                     লগ ইন
                                                 </Link>
                                             </Button>
-                                            <Button className="w-full justify-start text-base py-2 bg-[#205A52] hover:bg-[#205A52]/90 rounded-full min-w-[120px]" asChild>
+                                            <Button variant="success" className="w-full justify-center text-base py-2 rounded-full min-w-[120px]" asChild>
                                                 <Link href={FRONTEND_ROUTES.REGISTER} onClick={handleNavigationClick}>
                                                     রেজিস্টার
                                                 </Link>

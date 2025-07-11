@@ -21,11 +21,11 @@
     --muted-foreground: 240 3.8% 46.1%;
     --accent: 240 4.8% 95.9%;
     --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 16 90% 60.78%;
     --destructive-foreground: 0 0% 98%;
     --warning: 39.84 100% 49.61%;
     --warning-foreground: 0 0% 98%;
-    --success: 144.63 64.42% 40.78%;
+    --success: 167.76 96.08% 10%;
     --success-foreground: 0 0% 98%;
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
@@ -61,11 +61,11 @@
     --muted-foreground: 215 20.2% 65.1%;
     --accent: 240 5.9% 10%;
     --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
+    --destructive: 16 90% 60.78%;
     --destructive-foreground: 0 0% 98%;
     --warning: 39.84 100% 49.61%;
     --warning-foreground: 0 0% 98%;
-    --success: 144.63 64.42% 40.78%;
+    --success: 167.76 96.08% 10%;
     --success-foreground: 0 0% 98%;
     --border: 240 5.9% 10%;
     --input: 240 5.9% 10%;
@@ -191,4 +191,22 @@
   transform: translateY(0); /* Stay at the top */
   background: transparent;
   will-change: transform, padding-top, border-color, backdrop-filter;
+}
+
+
+.animated-border-btn:after {
+  content: "";
+  position: absolute;
+  left: -50%;
+  top: -50%;
+  width: 200%;
+  height: 200%;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-size: 50% 50%, 50% 50%;
+  background-position: 0 0, 100% 0, 100% 100%, 0 100%;
+  background-image: radial-gradient(circle, #3fedfb, #fc466b00 71%), linear-gradient(transparent, transparent), linear-gradient(transparent, transparent), linear-gradient(transparent, transparent);
+  animation: borderRotate 4s linear infinite;
+  z-index: -1;
+  pointer-events: none;
 }

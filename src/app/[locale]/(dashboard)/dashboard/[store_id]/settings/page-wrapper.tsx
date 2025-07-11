@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { Icons } from '@/components/common/icons';
+import { Icons } from '@/components/icons';
 import Heading from './heading';
 import StoreInformationForm from './_components/store-information-form';
 import CourierConfigurationForm from './_components/courier-configuration-form';

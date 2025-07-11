@@ -6,17 +6,25 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import StoreLayout from '@/components/layouts/StoreLayout';
 import PageWrapper from './page-wrapper';
-import { StoreService } from '@/services/data';
+import { StoreService } from '@/services/main';
+import { notFound } from 'next/navigation';
 
 export const metadata = allPagesMetadata.stores;
 
 const StoreOrderPage = async ({ params }: { params: Promise<{ store_id: string }> }) => {
   const { store_id } = await params;
   
-  const store = await StoreService.getStoreById(parseInt(store_id, 10));
   const session = await auth();
   if (!session?.user?.id) {
     return redirect('/login');  
+  }
+
+  const ownerId = parseInt(session.user.id, 10);
+  const store = await StoreService.getStoreByIdAndOwnerId(parseInt(store_id, 10), ownerId);
+  
+  // If store doesn't exist or user doesn't own it, show 404
+  if (!store) {
+    notFound();
   }
   
   return (
@@ -24,7 +32,7 @@ const StoreOrderPage = async ({ params }: { params: Promise<{ store_id: string }
       storeId={parseInt(store_id, 10)}
       sidebarFooter={<MenuCard />}
       >
-        {store && store.id && <PageWrapper store={store} storeId={parseInt(store_id, 10)} />}
+        <PageWrapper store={store} storeId={parseInt(store_id, 10)} />
     </StoreLayout> 
   );
 };

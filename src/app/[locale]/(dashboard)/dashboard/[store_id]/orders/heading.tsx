@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { StoreEntityData } from '@/types';
 import { Button } from '@/components/ui/button';
-import { Icons } from '@/components/common/icons';
+import { Icons } from '@/components/icons';
 import AddOrderForm from '@/app/[locale]/_components/forms/orderForms/add-order-form';
 
 interface HeadingProps {

@@ -24,8 +24,7 @@ export default async function DashLayout({ children, sidebarFooter }: Props) {
             "--sidebar-width": "17rem",
             "--header-height": "4rem",
             } as React.CSSProperties
-        }
-            >
+        }>
             <AppSidebar 
                 variant="sidebar" 
                 className="text-white"

@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label"
 import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertCircle } from "lucide-react"
-import { Icons } from '@/components/common/icons'
+import { Icons } from '@/components/icons'
 import { API_ROUTES } from '@/lib/routes'
 
 interface AddSiteModalProps {

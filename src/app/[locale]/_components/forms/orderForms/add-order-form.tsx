@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useAddOrder } from '@/hooks/useOrder';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Icons } from '@/components/common/icons';
+import { Icons } from '@/components/icons';
 import { Textarea } from '@/components/ui/textarea';
 import { DistrictSelect } from './select-district';
 import { CustomerSelect } from './select-customer';

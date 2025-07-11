@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from 'react'
 import CreatableSelect from 'react-select/creatable'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Icons } from '@/components/common/icons'
+import { Icons } from '@/components/icons'
 import { useCustomers } from '@/hooks/useCustomer'
 import { toast } from 'sonner'
 

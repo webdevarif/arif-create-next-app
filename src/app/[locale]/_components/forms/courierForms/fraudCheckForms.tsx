@@ -15,7 +15,7 @@ import { StoreEntityData } from '@/types'
 import { API_ROUTES } from '@/lib/routes'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Icons } from '@/components/common/icons'
+import { Icons } from '@/components/icons'
 
 interface CourierData {
   status: string;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from "@/components/ui/card";
-import { Icons } from '@/components/common/icons';
+import { Icons } from '@/components/icons';
 
 const MenuCard = () => {
   return (

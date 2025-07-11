@@ -1,7 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import AddStoreForm from '@/app/[locale]/_components/forms/storeForms/add-store-form';
-import { Icons } from '@/components/common/icons';
+import { Icons } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 

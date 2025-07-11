@@ -9,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Icons } from "@/components/common/icons"
+import { Icons } from "@/components/icons"
 import { Skeleton } from "@/components/ui/skeleton"
 
 interface ThemeChangerProps {

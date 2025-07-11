@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { Icons } from '@/components/common/icons';
+import { Icons } from '@/components/icons';
 import { CustomerData } from '@/types';
 import Image from 'next/image';
 import { Progress } from '@/components/ui/progress';

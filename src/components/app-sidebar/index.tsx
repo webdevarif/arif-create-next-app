@@ -25,8 +25,8 @@ const AppSidebar = ({ children, footer, ...props }: AppSidebarProps) => {
       <SidebarHeader className="ps-[32px] pt-[32px] pb-[40px]">
         <SidebarMenu>
           <SidebarMenuItem>
-            <Link href={DASHBOARD_ROUTES.DASHBOARD.url} className="inline-flex [&_>img]:max-w-[180px] [&_>img]:max-h-[70px]">
-              <Image src="/images/logo-dark.svg" width={300} height={85} alt="logo" />
+            <Link href={DASHBOARD_ROUTES.DASHBOARD.url} className="inline-flex [&_>img]:max-w-[180px] [&_>img]:w-auto [&_>img]:max-h-[45px]">
+              <Image src="/images/logo-dark.svg" width={200} height={45} alt="logo" />
             </Link>
           </SidebarMenuItem>
         </SidebarMenu>
