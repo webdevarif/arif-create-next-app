@@ -5,103 +5,32 @@ import { Icons } from '@/components/icons';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-
+import { SUBSCRIPTION_PLANS } from '@/lib/subscription-config';
+import { useTranslations } from 'next-intl';
+import { PLANS } from './data';
+import { Link } from '@/lib/navigation';
 const Pricing = () => {
     const [selectedPlan, setSelectedPlan] = useState(1); // Default to Basic plan
-
-    const pricing = [
-        {
-            id: 0,
-            title: 'ফ্রী প্লান',
-            price_symbol: '৳',
-            price: '500',
-            price_unit: 'মাসিক',
-            description: 'মৌলিক ই-কমার্স সমাধান',
-            badge: null,
-            features: [
-                { title: '1টি স্টোর পরিচালনা', is_available: true },
-                { title: '50টি অর্ডার/মাস', is_available: true },
-                { title: '100 কাস্টমার ট্র্যাকিং', is_available: true },
-                { title: 'স্টিডফাস্ট ও পাঠাও সংযোগ', is_available: true },
-                { title: 'এআই-চালিত সামারি', is_available: false },
-                { title: 'ফ্রড চেক ফিচার', is_available: false },
-                { title: 'ব্ল্যাকলিস্ট ম্যানেজমেন্ট', is_available: false },
-            ],
-        },
-        {
-            id: 1,
-            title: 'বেসিক প্লান',
-            price_symbol: '৳',
-            price: '1,500',
-            price_unit: 'মাসিক',
-            description: 'উন্নত পরিচালনা সমাধান',
-            badge: null,
-            features: [
-                { title: '3টি স্টোর পরিচালনা', is_available: true },
-                { title: '500 অর্ডার/মাস', is_available: true },
-                { title: '1,000 কাস্টমার ট্র্যাকিং', is_available: true },
-                { title: 'স্টিডফাস্ট ও পাঠাও সংযোগ', is_available: true },
-                { title: 'এআই-চালিত সামারি', is_available: true },
-                { title: 'ফ্রড চেক ফিচার', is_available: true },
-                { title: 'ব্ল্যাকলিস্ট ম্যানেজমেন্ট', is_available: false },
-            ],
-        },
-        {
-            id: 2,
-            title: 'প্রো প্লান',
-            price_symbol: '৳',
-            price: '2,600',
-            price_unit: 'মাসিক',
-            description: 'পূর্ণাঙ্গ ব্যবসায়িক সমাধান',
-            badge: 'সর্বাধিক জনপ্রিয়',
-            features: [
-                { title: '10টি স্টোর পরিচালনা', is_available: true },
-                { title: '5,000 অর্ডার/মাস', is_available: true },
-                { title: '10,000 কাস্টমার ট্র্যাকিং', is_available: true },
-                { title: 'স্টিডফাস্ট ও পাঠাও সংযোগ', is_available: true },
-                { title: 'এআই-চালিত সামারি', is_available: true },
-                { title: 'ফ্রড চেক ফিচার', is_available: true },
-                { title: 'ব্ল্যাকলিস্ট ম্যানেজমেন্ট', is_available: true },
-            ],
-        },
-        {
-            id: 3,
-            title: 'এন্টারপ্রাইজ প্লান',
-            price_symbol: '৳',
-            price: '7,000',
-            price_unit: 'মাসিক',
-            description: 'কাস্টমাইজড এন্টারপ্রাইজ সমাধান',
-            badge: null,
-            features: [
-                { title: 'সীমাহীন স্টোর পরিচালনা', is_available: true },
-                { title: 'সীমাহীন অর্ডার/মাস', is_available: true },
-                { title: 'সীমাহীন কাস্টমার ট্র্যাকিং', is_available: true },
-                { title: 'সব কুরিয়ার সংযোগ', is_available: true },
-                { title: 'এআই ইনসাইটস', is_available: true },
-                { title: 'উন্নত ফ্রড চেক', is_available: true },
-                { title: '24/7 প্রিমিয়াম সমর্থন', is_available: true },
-            ],
-        },
-    ];
-
-    const selectedPlanData = pricing[selectedPlan];
+    const t = useTranslations('plans');
+ 
+    const selectedPlanData = PLANS[selectedPlan];
 
     return (
         <section className="py-20 bg-gradient-to-br from-gray-50 to-white">
             <div className="container">
                 <div className="text-center mb-16">
                     <Heading as='h2' size='3xl' className='font-hind-siliguri font-bold text-gray-900 mb-4'>
-                        মেম্বারশিপ প্লান
+                        {t('title')}
                     </Heading>
                     <Text as='p' size='lg' className='text-gray-600 max-w-2xl mx-auto'>
-                        আপনার ব্যবসার জন্য উপযুক্ত প্লান নির্বাচন করুন এবং আপনার ই-কমার্স ব্যবসাকে পরবর্তী স্তরে নিয়ে যান
+                        {t('description')}
                     </Text>
                 </div>
 
                 <div className="max-w-7xl mx-auto grid lg:grid-cols-4 md:grid-cols-2 gap-6 mb-12">
-                    {pricing.map((plan, index) => (
+                    {PLANS.map((plan, index) => (
                         <Card 
-                            key={plan.id}
+                            key={index}
                             className={cn(
                                 "relative cursor-pointer transition-all duration-300 hover:scale-105 border-2",
                                 selectedPlan === index 
@@ -110,10 +39,10 @@ const Pricing = () => {
                             )}
                             onClick={() => setSelectedPlan(index)}
                         >
-                            {plan.badge && (
+                            {plan.popular && (
                                 <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
                                     <span className="bg-success text-white text-xs px-3 py-1 rounded-full font-medium">
-                                        {plan.badge}
+                                        {plan.popular}
                                     </span>
                                 </div>
                             )}
@@ -124,14 +53,14 @@ const Pricing = () => {
                                         <Icons.crown className="w-6 h-6 text-success" />
                                     </div>
                                     <Heading as='h3' size='xl' className='font-hind-siliguri font-bold text-gray-900 mb-2'>
-                                        {plan.title}
+                                        {plan.display_name}
                                     </Heading>
                                     <Text as='p' size='sm' className='text-gray-600 mb-4'>
                                         {plan.description}
                                     </Text>
                                     <div className="mb-4">
-                                        <span className="text-3xl font-bold text-gray-900">{plan.price_symbol}{plan.price}</span>
-                                        <span className="text-gray-500 text-sm">/{plan.price_unit}</span>
+                                        <span className="text-3xl font-bold text-gray-900">{plan.currency}{plan.price}</span>
+                                        <span className="text-gray-500 text-sm">/{plan.billing_cycle}</span>
                                     </div>
                                 </div>
 
@@ -161,12 +90,12 @@ const Pricing = () => {
                                     className={cn(
                                         "w-full rounded-full transition-all duration-300",
                                         selectedPlan === index 
-                                            ? "bg-success hover:bg-success/90 text-white" 
+                                            ? "" 
                                             : "bg-gray-100 hover:bg-gray-200 text-gray-700"
                                     )}
-                                    variant={selectedPlan === index ? "default" : "ghost"}
+                                    variant={selectedPlan === index ? "success" : "ghost"}
                                 >
-                                    {selectedPlan === index ? 'নির্বাচিত প্লান' : 'প্লান চয়ন করুন'}
+                                    {selectedPlan === index ? t('selected_plan') : t('select_plan')}
                                 </Button>
                             </CardContent>
                         </Card>
@@ -183,7 +112,7 @@ const Pricing = () => {
                                 </div>
                                 <div>
                                     <Heading as='h3' size='2xl' className='font-hind-siliguri font-bold text-gray-900'>
-                                        {selectedPlanData.title}
+                                        {selectedPlanData.display_name}
                                     </Heading>
                                     <Text as='p' size='lg' className='text-gray-600'>
                                         {selectedPlanData.description}
@@ -191,8 +120,8 @@ const Pricing = () => {
                                 </div>
                             </div>
                             <div className="text-center">
-                                <span className="text-4xl font-bold text-gray-900">{selectedPlanData.price_symbol}{selectedPlanData.price}</span>
-                                <span className="text-gray-500 text-lg">/{selectedPlanData.price_unit}</span>
+                                <span className="text-4xl font-bold text-gray-900">{selectedPlanData.currency}{selectedPlanData.price}</span>
+                                <span className="text-gray-500 text-lg">/{selectedPlanData.billing_cycle}</span>
                             </div>
                         </CardHeader>
                         
@@ -200,7 +129,7 @@ const Pricing = () => {
                             <div className="grid md:grid-cols-2 gap-8">
                                 <div>
                                     <Heading as='h4' size='lg' className='font-hind-siliguri font-semibold text-gray-900 mb-4'>
-                                        প্লানের বৈশিষ্ট্যসমূহ
+                                        {t('plan_features')}
                                     </Heading>
                                     <div className="space-y-3">
                                         {selectedPlanData.features.map((feature, index) => (
@@ -215,7 +144,7 @@ const Pricing = () => {
                                                     size='base' 
                                                     className={cn(
                                                         "font-medium",
-                                                        feature.is_available ? "text-gray-700" : "text-gray-400 line-through"
+                                                        feature ? "text-gray-700" : "text-gray-400 line-through"
                                                     )}
                                                 >
                                                     {feature.title}
@@ -227,7 +156,7 @@ const Pricing = () => {
                                 
                                 <div className="space-y-4">
                                     <Heading as='h4' size='lg' className='font-hind-siliguri font-semibold text-gray-900'>
-                                        কেন এই প্লান?
+                                        {t('why_choose_plan')}
                                     </Heading>
                                     <div className="space-y-3">
                                         <div className="flex items-start gap-3">
@@ -251,10 +180,14 @@ const Pricing = () => {
                                     </div>
                                     
                                     <Button 
+                                        variant="success"
                                         size="lg" 
-                                        className="w-full bg-success hover:bg-success/90 text-white rounded-full mt-6"
+                                        className="w-full rounded-full mt-6"
+                                        asChild
                                     >
-                                        এখনই শুরু করুন
+                                        <Link href={`/register?plan=${selectedPlanData.name}`}>
+                                            এখনই শুরু করুন
+                                        </Link>
                                     </Button>
                                 </div>
                             </div>

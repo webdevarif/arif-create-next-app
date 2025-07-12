@@ -24,5 +24,80 @@
   },
   "LocaleSwitcher": {
     "switchLocale": "{locale, select, bn {বাংলা} en {ইংরেজি} other {অজানা}} ভাষায় পরিবর্তন করুন"
+  },
+  "plans": {
+    "title": "আমাদের প্ল্যানসমূহ",
+    "description": "আপনার ব্যবসার জন্য উপযুক্ত প্ল্যান নির্বাচন করুন",
+    "select_plan": "প্ল্যান নির্বাচন করুন",
+    "selected_plan": "নির্বাচিত প্ল্যান",
+    "plan_features": "প্ল্যানের বৈশিষ্ট্যসমূহ",
+    "why_choose_plan": "কেন এই প্ল্যান নির্বাচন করবেন",
+    "free": {
+      "name": "ফ্রি",
+      "description": "মৌলিক কুরিয়ার ব্যবস্থাপনার জন্য আদর্শ",
+      "price": "0",
+      "currency": "৳",
+      "billing_cycle": "মাসিক",
+      "features": {
+        "1_STORE": "১টি স্টোর",
+        "50_ORDERS": "৫০টি অর্ডার/মাস",
+        "100_CUSTOMERS": "১০০ জন ক্লায়েন্ট",
+        "50_OTPS": "৫০টি ওটিপি/মাস",
+        "AI_SUMMARY": "এআই রিস্ক বিশ্লেষণ",
+        "BLACKLIST": "কাস্টমার ব্লাকলিস্ট ব্যবস্থাপনা",
+        "ABANDONED_CART": "অবাধ্যতার কার্ট পুনরুদ্ধার",
+        "COURIER_INTEGRATIONS": "মৌলিক স্টেডফাস্ট ইন্টিগ্রেশন",
+        "EMAIL_SUPPORT": "ইমেইল সাপোর্ট"
+      }
+    },
+    "basic": {
+      "name": "বেসিক",
+      "description": "মাঝারি অর্ডার ভলিউম সহ বর্ধমান ব্যবসার জন্য পারফেক্ট",
+      "price": "1500",
+      "currency": "৳",
+      "billing_cycle": "মাসিক",
+      "features": {
+        "3_STORE": "৩টি স্টোর",
+        "500_ORDERS": "৫০০টি অর্ডার/মাস",
+        "1000_CUSTOMERS": "১০০০ জন ক্লায়েন্ট",
+        "200_OTPS": "২০০টি ওটিপি/মাস",
+        "AI_SUMMARY": "এআই রিস্ক বিশ্লেষণ",
+        "COURIER_INTEGRATIONS": "স্টেডফাস্ট ও পাঠাও ইন্টিগ্রেশন"
+      }
+    },
+    "pro": {
+      "name": "প্রো",
+      "description": "প্রতিষ্ঠিত ব্যবসার জন্য উন্নত বৈশিষ্ট্য",
+      "price": "2600",
+      "currency": "৳",
+      "billing_cycle": "মাসিক",
+      "features": {
+        "10_STORE": "১০টি স্টোর",
+        "5000_ORDERS": "৫০০০টি অর্ডার/মাস",
+        "1000_OTPS": "১০০০টি ওটিপি/মাস",
+        "AI_SUMMARY": "এআই রিস্ক বিশ্লেষণ",
+        "CUSTOMER_BLACKLIST": "কাস্টমার ব্লাকলিস্ট ব্যবস্থাপনা",
+        "COURIER_INTEGRATIONS": "সব কুরিয়ার ইন্টিগ্রেশন",
+        "EMAIL_SUPPORT": "অগ্রাধিকার সাপোর্ট"
+      }
+    },
+    "enterprise": {
+      "name": "এন্টারপ্রাইজ",
+      "description": "বৃহৎ আকারের অপারেশনের জন্য সীমাহীন বৈশিষ্ট্য",
+      "price": "7000",
+      "currency": "৳",
+      "billing_cycle": "মাসিক",
+      "features": {
+        "UNLIMITED_STORES": "সীমাহীন স্টোর",
+        "UNLIMITED_ORDERS": "সীমাহীন অর্ডার",
+        "UNLIMITED_CUSTOMERS": "সীমাহীন ক্লায়েন্ট",
+        "UNLIMITED_OTPS": "সীমাহীন ওটিপি",
+        "AI_SUMMARY": "এআই রিস্ক বিশ্লেষণ",
+        "COURIER_INTEGRATIONS": "সব কুরিয়ার ইন্টিগ্রেশন",
+        "EMAIL_SUPPORT": "নিবেদিত সাপোর্ট",
+        "ADVANCED_ANALYSIS": "উন্নত বিশ্লেষণ",
+        "CUSTOM_INTEGRATIONS": "কাস্টম ইন্টিগ্রেশন"
+      }
+    }
   }
 } 

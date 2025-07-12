@@ -585,7 +585,10 @@ export interface SubscriptionPlan {
   courier_integrations: string[];
   
   // Features
-  features: string[];
+  features: {
+    title: string;
+    is_available: boolean;
+  }[];
   popular?: boolean;
 }
 

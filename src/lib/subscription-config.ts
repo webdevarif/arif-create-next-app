@@ -2,12 +2,12 @@ import { SubscriptionPlan } from '@/types/core';
 
 export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
   {
-    name: 'Free',
-    display_name: 'Free',
-    description: 'Perfect for getting started with basic courier management',
+    name: 'FREE',
+    display_name: 'ফ্রী প্ল্যান',
+    description: 'মৌলিক কুরিয়ার ব্যবস্থাপনার জন্য আদর্শ',
     price: 0,
-    currency: 'USD',
-    billing_cycle: 'monthly',
+    currency: '৳',
+    billing_cycle: 'মাসিক',
     
     // Feature Limits
     max_stores: 1,
@@ -21,21 +21,51 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     
     // Features
     features: [
-      '1 Store',
-      '50 Orders per month',
-      '100 Customers',
-      '50 OTPs per month',
-      'Basic Steadfast Integration',
-      'Email Support'
+      {
+        title: '1 স্টোর',
+        is_available: true
+      },
+      {
+        title: '50 অর্ডার/মাস',
+        is_available: true
+      },
+      {
+        title: '100 কাস্টমার',
+        is_available: true
+      },
+      {
+        title: '50 ওটিপি/মাস',
+        is_available: true
+      },
+      {
+        title: 'বেসিক স্টিডফাস্ট ইন্টিগ্রেশন',
+        is_available: true
+      },
+      {
+        title: 'এআই ঝুঁকি বিশ্লেষণ',
+        is_available: false
+      },
+      {
+        title: 'ব্ল্যাকলিস্ট ম্যানেজমেন্ট',
+        is_available: false
+      },
+      {
+        title: 'ইমেইল সাপোর্ট',
+        is_available: false
+      },
+      {
+        title: 'ইমেইল সাপোর্ট',
+        is_available: false
+      },
     ]
   },
   {
-    name: 'Basic',
-    display_name: 'Basic',
-    description: 'Great for small businesses with growing order volumes',
-    price: 29.99,
-    currency: 'USD',
-    billing_cycle: 'monthly',
+    name: 'বেসিক প্ল্যান',
+    display_name: 'বেসিক প্ল্যান',
+    description: 'বৃদ্ধিশীল অর্ডার ভলিউম সহ ছোট ব্যবসার জন্য আদর্শ',
+    price: 1500,
+    currency: '৳',
+    billing_cycle: 'মাসিক',
     
     // Feature Limits
     max_stores: 3,
@@ -49,22 +79,40 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     
     // Features
     features: [
-      '3 Stores',
-      '500 Orders per month',
-      '1,000 Customers',
-      '200 OTPs per month',
-      'AI Risk Assessment',
-      'Steadfast & Pathao Integration',
-      'Priority Email Support'
+      {
+        title: '3 স্টোর',
+        is_available: true
+      },
+      {
+        title: '500 অর্ডার/মাস',
+        is_available: true
+      },
+      {
+        title: '1,000 কাস্টমার',
+        is_available: true
+      },
+      {
+        title: '200 ওটিপি/মাস',
+        is_available: true
+      },
+      {
+        title: 'এআই ঝুঁকি বিশ্লেষণ',
+        is_available: true
+      },
+      {
+        title: 'স্টিডফাস্ট & পাঠাও ইন্টিগ্রেশন',
+        is_available: true
+      },
+      
     ]
   },
   {
-    name: 'Pro',
-    display_name: 'Pro',
-    description: 'Advanced features for established businesses',
-    price: 99.99,
-    currency: 'USD',
-    billing_cycle: 'monthly',
+    name: 'প্রো প্ল্যান',
+    display_name: 'প্রো প্ল্যান',
+    description: 'প্রতিষ্ঠিত ব্যবসার জন্য উন্নত ফিচার',
+    price: 2600,
+    currency: '৳',
+    billing_cycle: 'মাসিক',
     
     // Feature Limits
     max_stores: 10,
@@ -77,27 +125,45 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     courier_integrations: ['steadfast', 'pathao'],
     
     // Features
-    features: [
-      '10 Stores',
-      '5,000 Orders per month',
-      '10,000 Customers',
-      '1,000 OTPs per month',
-      'AI Risk Assessment',
-      'Customer Blacklist Management',
-      'Abandoned Cart Recovery',
-      'All Courier Integrations',
-      'Priority Support',
-      'Advanced Analytics'
+    features: [ 
+      {
+        title: '10 স্টোর',
+        is_available: true
+      },
+      {
+        title: '5,000 অর্ডার/মাস',
+        is_available: true
+      },
+      {
+        title: '1,000 ওটিপি/মাস',
+        is_available: true
+      },
+      {
+        title: 'এআই ঝুঁকি বিশ্লেষণ',
+        is_available: true
+      },
+      {
+        title: 'কাস্টমার ব্ল্যাকলিস্ট ব্যবস্থাপনা',
+        is_available: true
+      },
+      {
+        title: 'সব কুরিয়ার ইন্টিগ্রেশন',
+        is_available: true
+      },
+      {
+        title: 'অগ্রাধিকার ইমেইল সাপোর্ট',
+        is_available: true
+      },
     ],
     popular: true
   },
   {
-    name: 'Enterprise',
-    display_name: 'Enterprise',
-    description: 'Unlimited features for large-scale operations',
-    price: 299.99,
-    currency: 'USD',
-    billing_cycle: 'monthly',
+    name: 'এন্টারপ্রাইজ প্ল্যান',
+    display_name: 'এন্টারপ্রাইজ প্ল্যান',
+    description: 'বৃহৎ আকারের অপারেশনের জন্য সীমাহীন ফিচার',
+    price: 7000,
+    currency: '৳',
+    billing_cycle: 'মাসিক',
     
     // Feature Limits
     max_stores: -1, // Unlimited
@@ -111,18 +177,42 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     
     // Features
     features: [
-      'Unlimited Stores',
-      'Unlimited Orders',
-      'Unlimited Customers',
-      'Unlimited OTPs',
-      'AI Risk Assessment',
-      'Customer Blacklist Management',
-      'Abandoned Cart Recovery',
-      'All Courier Integrations',
-      'Dedicated Support',
-      'Advanced Analytics',
-      'Custom Integrations',
-      'SLA Guarantee'
+      {
+        title: 'অসীম স্টোর',
+        is_available: true
+      },
+      {
+        title: 'অসীম অর্ডার',
+        is_available: true
+      },
+      {
+        title: 'অসীম কাস্টমার',
+        is_available: true
+      },
+      {
+        title: 'অসীম ওটিপি',
+        is_available: true
+      },
+      {
+        title: 'এআই ঝুঁকি বিশ্লেষণ',
+        is_available: true
+      },
+      {
+        title: 'সব কুরিয়ার ইন্টিগ্রেশন',
+        is_available: true
+      },
+      {
+        title: 'ডিজিটাল সাপোর্ট',
+        is_available: true
+      },
+      {
+        title: 'উন্নত বিশ্লেষণ',
+        is_available: true
+      },
+      {
+        title: 'কাস্টম ইন্টিগ্রেশন',
+        is_available: true
+      },
     ]
   }
 ];

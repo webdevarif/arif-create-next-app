@@ -23,5 +23,80 @@
   "Secret": {
     "title": "Secret page",
     "description": "This page is only visible for logged in users."
+  },
+  "plans": {
+    "title": "Our Plans",
+    "description": "Choose the perfect plan for your business",
+    "select_plan": "Select Plan",
+    "selected_plan": "Selected Plan",
+    "plan_features": "Plan Features",
+    "why_choose_plan": "Why Choose This Plan",
+    "free": {
+      "name": "Free",
+      "description": "Ideal for basic courier management",
+      "price": "0",
+      "currency": "$",
+      "billing_cycle": "Monthly",
+      "features": {
+        "1_STORE": "1 Store",
+        "50_ORDERS": "50 Orders/Month",
+        "100_CUSTOMERS": "100 Customers",
+        "50_OTPS": "50 OTPs/Month",
+        "AI_SUMMARY": "AI Risk Analysis",
+        "BLACKLIST": "Customer Blacklist Management",
+        "ABANDONED_CART": "Abandoned Cart Recovery",
+        "COURIER_INTEGRATIONS": "Basic Steadfast Integration",
+        "EMAIL_SUPPORT": "Email Support"
+      }
+    },
+    "basic": {
+      "name": "Basic",
+      "description": "Perfect for growing businesses with moderate order volume",
+      "price": "1500",
+      "currency": "$",
+      "billing_cycle": "Monthly",
+      "features": {
+        "3_STORE": "3 Stores",
+        "500_ORDERS": "500 Orders/Month",
+        "1000_CUSTOMERS": "1,000 Customers",
+        "200_OTPS": "200 OTPs/Month",
+        "AI_SUMMARY": "AI Risk Analysis",
+        "COURIER_INTEGRATIONS": "Steadfast & Pathao Integration"
+      }
+    },
+    "pro": {
+      "name": "Pro",
+      "description": "Advanced features for established businesses",
+      "price": "2600",
+      "currency": "$",
+      "billing_cycle": "Monthly",
+      "features": {
+        "10_STORE": "10 Stores",
+        "5000_ORDERS": "5,000 Orders/Month",
+        "1000_OTPS": "1,000 OTPs/Month",
+        "AI_SUMMARY": "AI Risk Analysis",
+        "CUSTOMER_BLACKLIST": "Customer Blacklist Management",
+        "COURIER_INTEGRATIONS": "All Courier Integrations",
+        "EMAIL_SUPPORT": "Priority Support"
+      }
+    },
+    "enterprise": {
+      "name": "Enterprise",
+      "description": "Unlimited features for large-scale operations",
+      "price": "7000",
+      "currency": "$",
+      "billing_cycle": "Monthly",
+      "features": {
+        "UNLIMITED_STORES": "Unlimited Stores",
+        "UNLIMITED_ORDERS": "Unlimited Orders",
+        "UNLIMITED_CUSTOMERS": "Unlimited Customers",
+        "UNLIMITED_OTPS": "Unlimited OTPs",
+        "AI_SUMMARY": "AI Risk Analysis",
+        "COURIER_INTEGRATIONS": "All Courier Integrations",
+        "EMAIL_SUPPORT": "Dedicated Support",
+        "ADVANCED_ANALYSIS": "Advanced Analytics",
+        "CUSTOM_INTEGRATIONS": "Custom Integration"
+      }
+    }
   }
 }
