@@ -293,7 +293,7 @@ const RegisterForm = () => {
                                                                         {plan.features.map((feature, index) => (
                                                                             <li key={index} className="flex items-center">
                                                                                 <span className="mr-2 text-green-500">✓</span>
-                                                                                {feature}
+                                                                                {feature.title}
                                                                             </li>
                                                                         ))}
                                                                     </ul>
