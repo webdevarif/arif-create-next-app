@@ -19,7 +19,7 @@ import {
 const intlMiddleware = createMiddleware({
   locales,
   localePrefix: 'as-needed',
-  defaultLocale: 'en'
+  defaultLocale: 'bn'
 });
 
 // Function to check if the pathname matches any of the routes in the provided list
