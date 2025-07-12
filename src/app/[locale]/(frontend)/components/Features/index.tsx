@@ -61,7 +61,7 @@ const Features = () => {
                             <Icons.basketRemove />
                         </div>
                         <Heading as='h3' size='2xl' className='font-hind-siliguri font-bold text-success'>কুরিয়ার ম্যানেজমেন্ট</Heading>
-                        <Text className='text-gray-700'>আপনার ব্যবসায় কুরিয়ার ম্যানেজমেন্ট করুন এবং আপনার কুরিয়ারদের সমস্যা সমাধান করুন।</Text>
+                        <Text className='text-gray-700'>আপনার ব্যবসায় কুরিয়ার ( SteadFast & Pathao ) ম্যানেজ করুন এবং আপনার কুরিয়ারদের সমস্যা সমাধান করুন।</Text>
                     </div>
                 </div>
                 <div className='grid__item p-6 pb-0 ps-0 sm:ps-6 lg:ps-0 border-b-2 lg:border-b-0 lg:border-e-2 border-success/5'>

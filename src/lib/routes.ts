@@ -145,6 +145,7 @@ export const FRONTEND_ROUTES = {
     ABOUT_US: '/about-us',
     WORDPRESS_PLUGINS: '/wordpress-plugins',
     PRICING: '/pricing',
+    FEATURES: '/features',
     CONTACT: '/contact',
     LOGIN: '/login',
     REGISTER: '/register',

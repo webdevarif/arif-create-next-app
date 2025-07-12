@@ -2,6 +2,8 @@ import React from 'react';
 import { allPagesMetadata } from '@/lib/seo';
 import Hero from './_components/hero';
 import Features from '../components/Features';
+import AboutUs from '../components/AboutUs';
+import Pricing from '../components/Pricing';
 
 export const metadata = allPagesMetadata.home;
 
@@ -9,10 +11,9 @@ const HomePage = () => {
   return (
     <React.Fragment>
       <Hero />
+      <AboutUs />
       <Features />
-      <div className="container">
-        Lorem ipsum dolor sit amet consectetur adipisicing elit. Architecto incidunt rem illo iure corrupti ipsa modi ipsam, nesciunt consectetur sapiente adipisci voluptates omnis, culpa eos? Officia, eos accusantium! Voluptatum, itaque!
-      </div>
+      <Pricing />
     </React.Fragment>
   );
 };

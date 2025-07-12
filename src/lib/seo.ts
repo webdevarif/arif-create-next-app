@@ -1,13 +1,13 @@
 const baseMetadata = {
   siteName:
-    "Fast Courier | a Quickier Courier Management System",
+    "Nipun Bebsa | a Quickier Courier Management System",
   defaultDescription:
-    "Fast Courier is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
+    "Nipun Bebsa is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
   defaultImage: {
     url: "/images/share.png",
     width: 1600,
     height: 900,
-    alt: "Fast Courier",
+    alt: "Nipun Bebsa",
   },
 };
 
@@ -40,20 +40,28 @@ const createPageMetadata = (
 
 export const allPagesMetadata = {
   home: createPageMetadata(
-    "Fast Courier | a Quickier Courier Management System",
-    "Fast Courier is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
+    "Nipun Bebsa | a Quickier Courier Management System",
+    "Nipun Bebsa is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
     true
   ),
+  aboutUs: createPageMetadata(
+    "About Us | Nipun Bebsa",
+    "Nipun Bebsa is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
+  ),
+  features: createPageMetadata(
+    "Features | Nipun Bebsa",
+    "Nipun Bebsa is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
+  ),
   dashboard: createPageMetadata(
-    "Dashboard | Fast Courier",
-    "Fast Courier is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
+    "Dashboard | Nipun Bebsa",
+    "Nipun Bebsa is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
   ),
   stores: createPageMetadata(
-    "Stores | Fast Courier",
-    "Fast Courier is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
+    "Stores | Nipun Bebsa",
+    "Nipun Bebsa is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
   ),
   pricing: createPageMetadata(
-    "Pricing | Fast Courier",
-    "Fast Courier is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
+    "Pricing | Nipun Bebsa",
+    "Nipun Bebsa is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
   ),
 }; 

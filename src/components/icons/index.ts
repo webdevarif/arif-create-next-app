@@ -31,6 +31,8 @@ import HugeBasketRemoveIcon from './HugeBasketRemoveIcon';
 import HugeFacebookIcon from './HugeFacebookIcon';
 import HugeUserCloseIcon from './HugeUserCloseIcon';
 import HugeBasketCheckIcon from './HugeBasketCheckIcon';
+import HugeCheckCircleIcon from './HugeCheckCircleIcon';
+import HugeCrownIcon from './HugeCrownIcon';
 
 export const Icons = {
     // Core icons
@@ -39,7 +41,7 @@ export const Icons = {
     search: HugeSearchIcon,
     plus: HugePlusIcon,
     check: HugeCheckIcon,
-    checkCircle: HugeCheckIcon,
+    checkCircle: HugeCheckCircleIcon,
     close: HugeCloseIcon,
     loader: HugeLoaderIcon,
     alert: HugeAlertIcon,
@@ -86,4 +88,6 @@ export const Icons = {
     facebook: HugeFacebookIcon,
     userClose: HugeUserCloseIcon,
     basketCheck: HugeBasketCheckIcon,
+
+    crown: HugeCrownIcon,
 };

@@ -82,7 +82,7 @@ const Header: React.FC = () => {
         { label: "হোম", handle: "home", url: FRONTEND_ROUTES.HOME },
         { label: "আমাদের সম্পর্কে", handle: "about-us", url: FRONTEND_ROUTES.ABOUT_US },
         { label: "ওয়ার্ডপ্রেস প্লাগিন", handle: "wordpress-plugins", url: FRONTEND_ROUTES.WORDPRESS_PLUGINS },
-        { label: "প্রিমিয়াম", handle: "pricing", url: FRONTEND_ROUTES.PRICING },
+        { label: "ফিচারস", handle: "features", url: FRONTEND_ROUTES.FEATURES },
         { label: "যোগাযোগ", handle: "contact", url: FRONTEND_ROUTES.CONTACT },
     ];
 
