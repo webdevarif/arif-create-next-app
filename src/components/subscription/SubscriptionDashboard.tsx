@@ -61,7 +61,7 @@ export function SubscriptionDashboard() {
             <IconCrown className="h-12 w-12 mx-auto mb-4 text-gray-400" />
             <h3 className="text-lg font-semibold mb-2">No Active Subscription</h3>
             <p className="text-gray-600 mb-4">
-              You don't have an active subscription. Please choose a plan to get started.
+              You don&apos;t have an active subscription. Please choose a plan to get started.
             </p>
             <Button>Choose Plan</Button>
           </div>
@@ -165,7 +165,7 @@ export function SubscriptionDashboard() {
                     className="h-2"
                     indicatorColor={getUsageColor(usage.orders_percentage)}
                   />
-                )}
+                )}  
               </div>
 
               {/* Customers Usage */}

@@ -19,7 +19,7 @@ export default function StoreNotFound() {
             Store Not Found
           </h1>
           <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-            The store you're looking for doesn't exist or you don't have permission to access it. It might have been deleted or moved.
+            The store you&apos;re looking for doesn&apos;t exist or you don&apos;t have permission to access it. It might have been deleted or moved.
           </p>
         </div>
 

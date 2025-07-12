@@ -444,7 +444,7 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
             </div>
             <div>
               <h4 className="text-base font-bold text-red-800">CUSTOMER BLACKLISTED</h4>
-              <p className="text-xs text-red-600">This customer is in your store's blacklist</p>
+              <p className="text-xs text-red-600">This customer is in your store&apos;s blacklist</p>
             </div>
           </div>
           
@@ -459,7 +459,7 @@ const RiskAssessmentContent = ({ customer, phone, storeId, totalAmount, refreshK
               {blacklistStatus.blacklistData.notes && (
                 <div>
                   <span className="text-sm font-medium text-red-700">Notes:</span>
-                  <p className="text-sm text-gray-800 mt-1 italic">"{blacklistStatus.blacklistData.notes}"</p>
+                  <p className="text-sm text-gray-800 mt-1 italic">&quot;{blacklistStatus.blacklistData.notes}&quot;</p>
                 </div>
               )}
               <div className="text-xs text-gray-500">
@@ -1793,7 +1793,7 @@ export default function OrdersTable({ storeId, store, onOrderAdded }: OrdersTabl
                     {selectedOrder.order_notes && (
                       <div>
                         <span className="text-blue-600 font-medium text-sm">Notes:</span>
-                        <p className="text-sm text-gray-700 italic mt-1">"{selectedOrder.order_notes}"</p>
+                        <p className="text-sm text-gray-700 italic mt-1">&quot;{selectedOrder.order_notes}&quot;</p>
                       </div>
                     )}
                   </div>

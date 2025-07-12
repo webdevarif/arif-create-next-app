@@ -40,7 +40,7 @@ const StoresPage = async () => {
                   No stores found
                 </h3>
                 <p className="text-slate-600 dark:text-slate-400 text-center mb-6 max-w-md">
-                  You haven't added any stores yet. Get started by adding your first store to manage your courier services.
+                  You haven&apos;t added any stores yet. Get started by adding your first store to manage your courier services.
                 </p>
                 <button className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors">
                   <Icons.plus className="h-4 w-4 mr-2" />

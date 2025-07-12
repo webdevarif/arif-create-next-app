@@ -1,9 +1,9 @@
 'use client';
 import { StoreEntityData } from '@/types';
 import { Button } from '@/components/ui/button';
-import { HugePlusIcon } from '@/components/icons';
 import { AddBlacklistModal } from '@/app/[locale]/_components/modals/AddBlacklistModal';
 import { useState } from 'react';
+import { Icons } from '@/components/icons';
 
 interface HeadingProps {
   store: StoreEntityData | null;
@@ -28,7 +28,7 @@ const Heading = ({ store, onBlacklistAdded }: HeadingProps) => {
       </div>
       <div className="flex items-center gap-2">
         <Button onClick={() => setModalOpen(true)}>
-          <HugePlusIcon className="mr-2 h-4 w-4" />
+          <Icons.plus className="mr-2 h-4 w-4" />
           Add to Blacklist
         </Button>
       </div>

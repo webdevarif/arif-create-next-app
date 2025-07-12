@@ -387,7 +387,7 @@ function ResultCard({ result, onGenerateAi }: { result: FraudCheckResult; onGene
                     <p className="text-base font-medium">{aiSummary}</p>
                 ) : (
                     <p className="text-base font-medium text-purple-600">
-                        Click "Generate AI Recommendations" to get AI-powered risk analysis
+                        Click &quot;Generate AI Recommendations&quot; to get AI-powered risk analysis
                     </p>
                 )}
             </div>
