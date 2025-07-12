@@ -18,8 +18,8 @@ const LangChanger = () => {
   }, []);
 
   const languages = [
-    { code: 'en' as const, name: 'English' },
-    { code: 'bn' as const, name: 'বাংলা' }
+    { code: 'bn' as const, name: 'বাংলা' },
+    { code: 'en' as const, name: 'English' }
   ];
 
   const currentLanguage = languages.find(lang => lang.code === locale) || languages[0];
