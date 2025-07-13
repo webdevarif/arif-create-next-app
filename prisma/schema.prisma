@@ -155,6 +155,7 @@ model User {
     sessions        Session[]
     stores          stores[]
     subscription    Subscription?
+    notifications   Notification[]
 
     @@index([email], map: "idx_email")
     @@index([phone], map: "idx_phone")
@@ -310,4 +311,46 @@ model Subscription {
   @@index([status], map: "idx_subscription_status")
   @@index([stripe_subscription_id], map: "idx_subscription_stripe")
   @@map("subscriptions")
+}
+
+model Notification {
+  id              Int       @id @default(autoincrement())
+  user_id         Int       // User who will receive the notification
+  
+  // Notification Type
+  type            String    @db.VarChar(50) // "new_order", "courier_update", "abandoned_cart", "subscription", "store_verified", etc.
+  
+  // Notification Content
+  title           String    @db.VarChar(255) // Short title for the notification
+  message         String    @db.Text         // Detailed message content
+  data            String?   @db.LongText     // JSON data for additional context
+  
+  // Related Entity Information
+  entity_type     String?   @db.VarChar(50)  // "order", "store", "subscription", "abandoned", etc.
+  entity_id       Int?      // ID of the related entity (order_id, store_id, etc.)
+  
+  // Notification Status
+  is_read         Boolean   @default(false)  // Whether user has read the notification
+  is_archived     Boolean   @default(false)  // Whether user has archived the notification
+  
+  // Priority and Category
+  priority        String    @default("normal") @db.VarChar(20) // "low", "normal", "high", "urgent"
+  category        String?   @db.VarChar(50)  // "orders", "courier", "subscription", "store", "system"
+  
+  // Timestamps
+  created_at      DateTime  @default(now()) @db.DateTime(0)
+  read_at         DateTime? @db.DateTime(0)  // When user read the notification
+  archived_at     DateTime? @db.DateTime(0)  // When user archived the notification
+  link            String?   @db.VarChar(255) // <--- Add this line
+  
+  // Relations
+  user            User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  
+  @@index([user_id], map: "idx_notification_user")
+  @@index([type], map: "idx_notification_type")
+  @@index([is_read], map: "idx_notification_read")
+  @@index([created_at], map: "idx_notification_created")
+  @@index([priority], map: "idx_notification_priority")
+  @@index([category], map: "idx_notification_category")
+  @@map("notifications")
 }

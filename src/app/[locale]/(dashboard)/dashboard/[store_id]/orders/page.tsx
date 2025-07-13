@@ -6,7 +6,7 @@ import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import StoreLayout from '@/components/layouts/StoreLayout';
 import PageWrapper from './page-wrapper';
-import { StoreService } from '@/services/main';
+import { StoreService } from '@/app/[locale]/services/main';
 import { notFound } from 'next/navigation';
 
 export const metadata = allPagesMetadata.stores;

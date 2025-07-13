@@ -1,7 +1,7 @@
 // src/app/api/stores/[id]/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
-import { StoreService } from "@/services/main";
+import { StoreService } from "@/app/[locale]/services/main";
 import RESPONSE_CODE from '@/lib/response-code';
 import {
   createErrorResponse,

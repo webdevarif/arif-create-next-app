@@ -10,7 +10,8 @@ import {
   API_AUTH_PREFIX, 
   AUTH_ROUTES, 
   PROTECTED_ROUTES, 
-  DEFAULT_LOGIN_REDIRECT }
+  DEFAULT_LOGIN_REDIRECT,
+}
   from '@/lib/routes';
   
 // export const runtime = "experimental-edge";
@@ -36,7 +37,7 @@ const authMiddleware = auth(async (req) => {
   const isAuthRoute = isRouteMatched(pathname, AUTH_ROUTES); // Check if it's an authentication route
   const isPublicRoute = isRouteMatched(pathname, PUBLIC_ROUTES); // Check if it's a public route
   const isProtectedRoute = isRouteMatched(pathname, PROTECTED_ROUTES); // Check if it's a protected route
-
+  
   // Handle different route scenarios
   if (isApiRoute) {
     return; // Don't modify API authentication routes

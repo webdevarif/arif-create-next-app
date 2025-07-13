@@ -8,7 +8,7 @@ import { CustomerData } from '@/types';
 import Image from 'next/image';
 import { Progress } from '@/components/ui/progress';
 import { Card, CardContent } from '@/components/ui/card';
-import { CourierService } from '@/services/main';
+import { CourierService } from '@/app/[locale]/services/main';
 import { toast } from 'sonner';
 import { useParams } from 'next/navigation';
 

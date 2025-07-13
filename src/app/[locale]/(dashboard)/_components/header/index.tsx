@@ -19,6 +19,7 @@ import { signOut } from 'next-auth/react';
 import { ThemeChanger } from '@/app/[locale]/_components/common/theme-changer';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
+import NotificationsDropdown from '@/app/[locale]/_components/common/notifications-dropdown';
 
 const Header = () => {
     const user = useCurrentUser();
@@ -70,20 +71,7 @@ const Header = () => {
                     <Icons.ai className="h-5 w-5" />
                     <span className="sr-only">Toggle AI</span>
                 </Button>
-                <Button
-                    variant={'outline'}
-                    size={'icon'}
-                    className='h-9 w-9 relative'
-                >
-                    <Icons.bell className="h-5 w-5" />
-                    <Badge
-                        className="h-5 min-w-5 rounded-full px-1 text-xs tabular-nums absolute -top-2 -right-2"
-                        variant="destructive"
-                        >
-                        9+
-                    </Badge>
-                    <span className="sr-only">Toggle notifications</span>
-                </Button>
+                <NotificationsDropdown />
                 <ThemeChanger variant='dropdown' />
                 <LangChanger />
             </div>

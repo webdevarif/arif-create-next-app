@@ -3,7 +3,7 @@ import useSWRMutation from 'swr/mutation';
 import { StoreWithConnection, StoreResult, DistrictEntity, DistrictResult } from '@/types';
 import { API_ROUTES } from '@/lib/routes';
 import { useState, useEffect, useCallback } from 'react';
-import { ConnectionService, StoreConnectionStatus } from '@/services/main';
+import { ConnectionService, StoreConnectionStatus } from '@/app/[locale]/services/main';
 
 // Store API keys using centralized routes
 const STORE_KEYS = {

@@ -11,7 +11,7 @@ import React, { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createStoreTableColumns, createStoreTableActions } from '@/components/common/store-components';
 import { useConnectionStatus } from '@/hooks/useStore';
-import { StoreConnectionStatus } from '@/services/main';
+import { StoreConnectionStatus } from '@/app/[locale]/services/main';
 
 // Store status type
 type StoreStatus = StoreConnectionStatus;

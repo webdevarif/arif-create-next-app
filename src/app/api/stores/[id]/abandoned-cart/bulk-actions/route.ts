@@ -1,6 +1,6 @@
 // src/app/api/stores/[id]/abandoned-cart/bulk-actions/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { AbandonedService, StoreService } from '@/services/main';
+import { AbandonedService, StoreService } from '@/app/[locale]/services/main';
 import { createErrorResponse } from '@/lib/utils';
 import RESPONSE_CODE from '@/lib/response-code';
 

@@ -3,7 +3,7 @@ import useSWRMutation from 'swr/mutation';
 import { CourierData, CourierUpdateResult } from '@/types';
 import { useState, useCallback } from 'react';
 
-import { CourierService } from '@/services/external';
+import { CourierService } from '@/app/[locale]/services/external';
 import { SteadfastOrderRequest, SteadfastBulkOrderRequest } from '@/types/schemas';
 import { API_ROUTES } from '@/lib/routes';
 

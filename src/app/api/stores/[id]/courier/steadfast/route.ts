@@ -9,7 +9,7 @@ import {
   getCourierApiConfig,
   makeSteadfastRequest
 } from '@/lib/utils';
-import { StoreService, OrderService } from '@/services/main';
+import { StoreService, OrderService } from '@/app/[locale]/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
 
 export async function POST(

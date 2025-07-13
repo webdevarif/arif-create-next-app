@@ -6,7 +6,7 @@ import {
   createSuccessResponse,
   handleApiError
 } from '@/lib/utils';
-import { StoreService } from '@/services/main';
+import { StoreService } from '@/app/[locale]/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
 import { EXTERNAL_COURIER_URLS } from '@/lib/routes';
 

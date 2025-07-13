@@ -9,7 +9,9 @@ export type ExtendedUser = DefaultSession["user"] & {
     phone?: string;
     role?: string;
     plan?: string;
-    // isTwoFactorEnabled: boolean;
+    paymentStatus?: string;
+    planLimits?: any;  // isTwoFactorEnabled: boolean;
+    endDate?: string | null;
     isOauth: boolean;
 };
 

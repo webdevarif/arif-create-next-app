@@ -1,6 +1,6 @@
 // src/app/api/stores/[id]/abandoned-cart/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { AbandonedService, StoreService } from '@/services/main';
+import { AbandonedService, StoreService } from '@/app/[locale]/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
 import {
   extractPaginationParams,

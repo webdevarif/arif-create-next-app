@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
-import { SubscriptionService } from '@/services/subscription';
+import { SubscriptionService } from '@/app/[locale]/services/subscription';
 
 export interface SubscriptionCheckOptions {
   requireActive?: boolean;

@@ -5,6 +5,9 @@
 /* Import NProgress styles */
 @import '../styles/nprogress.css';
 
+/* Import react-day-picker styles */
+@import 'react-day-picker/dist/style.css';
+
 @layer base {
   :root {
     --background: 180 8% 95%;

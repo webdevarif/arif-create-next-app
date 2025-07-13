@@ -8,8 +8,8 @@ import {
   handleApiError,
   validatePhoneNumber
 } from '@/lib/utils';
-import { StoreService } from '@/services/main';
-import { OpenAiService } from '@/services/external';
+import { StoreService } from '@/app/[locale]/services/main';
+import { OpenAiService } from '@/app/[locale]/services/external';
 
 // BDCourier API integration
 async function fetchBDCourierData(phone: string): Promise<any> {

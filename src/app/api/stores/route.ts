@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { StoreService } from "@/services/main";
+import { StoreService } from "@/app/[locale]/services/main";
 import RESPONSE_CODE from "@/lib/response-code";
 
 export const dynamic = 'force-dynamic'

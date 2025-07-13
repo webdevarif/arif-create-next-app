@@ -5,22 +5,22 @@ import { store } from '@/store';
 import { useSession } from 'next-auth/react';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
-import { setSubscription } from '@/store/subscriptionSlice';
+import { fetchSubscriptionData, clearSubscription } from '@/store/subscriptionSlice';
+import { AppDispatch } from '@/store';
 
 function SubscriptionSyncProvider({ children }: { children: React.ReactNode }) {
   const { data: session } = useSession();
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
 
   useEffect(() => {
-    console.log('Session in SubscriptionSyncProvider:', session);
-    if (session?.user) {
-      dispatch(setSubscription({
-        plan: session.user.plan ?? null,
-        planLimits: (session.user as any).planLimits ?? null,
-        paymentStatus: (session.user as any).paymentStatus ?? null,
-      }));
+    if (session?.user?.id) {
+      // Use Redux thunk to fetch subscription data
+      dispatch(fetchSubscriptionData());
+    } else {
+      // Clear subscription data when no session
+      dispatch(clearSubscription());
     }
-  }, [session, dispatch]);
+  }, [session?.user?.id, dispatch]);
 
   return <>{children}</>;
 }

@@ -1,7 +1,7 @@
 // src/app/api/stores/add/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { StoreService } from "@/services/main";
+import { StoreService } from "@/app/[locale]/services/main";
 import { extractDomain, createErrorResponse, createSuccessResponse, handleApiError } from "@/lib/utils";
 import RESPONSE_CODE from "@/lib/response-code";
 

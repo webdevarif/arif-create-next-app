@@ -3,7 +3,7 @@ import { allPagesMetadata } from '@/lib/seo';
 import Heading from './heading';
 import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
-import { StoreService } from '@/services/main';
+import { StoreService } from '@/app/[locale]/services/main';
 import StoreLayout from '@/components/layouts/StoreLayout';
 import { notFound } from 'next/navigation';
 

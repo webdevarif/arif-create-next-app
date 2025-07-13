@@ -3,7 +3,7 @@ import DashLayout from '@/components/layouts/DashLayout';
 import MenuCard from '@/components/app-sidebar/menu-card';
 import { allPagesMetadata } from '@/lib/seo';
 import Heading from './heading';
-import { StoreService } from '@/services/main';
+import { StoreService } from '@/app/[locale]/services/main';
 import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import StoreTable from './store-table';

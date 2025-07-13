@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
 import RESPONSE_CODE from '@/lib/response-code';
-import { EmailVerificationService } from '@/services/auth';
+import { EmailVerificationService } from '@/app/[locale]/services/auth';
 
 export async function POST(request: NextRequest) {
   try {

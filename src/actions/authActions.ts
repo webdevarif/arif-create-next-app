@@ -1,12 +1,12 @@
 'use server';
 
-import { AuthService } from '@/services/external';
-import { StoreUtils } from '@/services/core';
+import { AuthService } from '@/app/[locale]/services/external';
+import { StoreUtils } from '@/app/[locale]/services/core';
 import { PasswordUtils } from '@/lib/utils';
 import { loginFormSchema, registerFormSchema } from '@/types/schemas';
 import { LoginFormSchemaType, RegisterFormSchemaType } from '@/types';
 import { revalidatePath } from 'next/cache';
-import { EmailVerificationService } from '@/services/auth';
+import { EmailVerificationService } from '@/app/[locale]/services/auth';
 import { UpdateUserProfileData, UserUpdateResult, ChangeUserPasswordData, PasswordChangeResult, PlanChangeResult } from '@/types/core';
 
 // Validation functions for uniqueness checks
@@ -226,7 +226,7 @@ export async function registerAction(
         const planId = parseInt(subscriptionPlan) || 1;
         
         // Use the main service to create store
-        const { StoreService } = await import('@/services/main');
+        const { StoreService } = await import('@/app/[locale]/services/main');
         await StoreService.createStore({
           name: `${name}'s Store`,
           url: website_url,
@@ -281,7 +281,7 @@ export async function resendVerificationEmailAction(identifier: string) {
 export async function updateProfileAction(data: UpdateUserProfileData): Promise<UserUpdateResult> {
   try {
     const { auth } = await import('@/lib/auth');
-    const { AuthService } = await import('@/services/external');
+    const { AuthService } = await import('@/app/[locale]/services/external');
     const { updateProfileSchema } = await import('@/types/schemas');
 
     const session = await auth();
@@ -324,7 +324,7 @@ export async function updateProfileAction(data: UpdateUserProfileData): Promise<
 export async function changePasswordAction(data: ChangeUserPasswordData): Promise<PasswordChangeResult> {
   try {
     const { auth } = await import('@/lib/auth');
-    const { AuthService } = await import('@/services/external');
+    const { AuthService } = await import('@/app/[locale]/services/external');
     const { changePasswordSchema } = await import('@/types/schemas');
 
     const session = await auth();
@@ -369,7 +369,7 @@ export async function changePlanAction(data: {
 }): Promise<PlanChangeResult> {
   try {
     const { auth } = await import('@/lib/auth');
-    const { AuthService } = await import('@/services/external');
+    const { AuthService } = await import('@/app/[locale]/services/external');
     const { changePlanSchema } = await import('@/types/schemas');
 
     const session = await auth();

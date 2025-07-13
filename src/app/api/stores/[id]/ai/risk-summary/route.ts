@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { OpenAiService } from '@/services/external';
+import { OpenAiService } from '@/app/[locale]/services/external';
 import {
   authenticateApiRequest,
   createErrorResponse,
@@ -9,7 +9,7 @@ import {
 } from '@/lib/utils';
 import { courierDataSchema } from '@/types/schemas';
 import RESPONSE_CODE from '@/lib/response-code';
-import { StoreService, BlacklistService, OrderService, CourierService } from '@/services/main';
+import { StoreService, BlacklistService, OrderService, CourierService } from '@/app/[locale]/services/main';
 import { db } from '@/lib/db';
 
 // BDCourier API integration (copied from fraud-check route)

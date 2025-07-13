@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { loginFormSchema } from '@/types/schemas';
-import { AuthService } from '@/services/external';
+import { AuthService } from '@/app/[locale]/services/external';
 import { PasswordUtils } from '@/lib/utils';
 
 export async function POST(request: NextRequest) {

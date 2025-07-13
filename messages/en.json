@@ -129,5 +129,49 @@
     "feature_26": "Unlimited Customers",
     "feature_27": "Unlimited OTPs",
     "feature_28": "Unlimited Stop Duplicate Orders"
+  },
+  "SidebarCard": {
+    "pendingTitle": "Account Pending",
+    "pendingMessage": "Contact support to activate your account.",
+    "contactSupport": "Contact Support",
+    "whatsappMessage": "I want to activate my account",
+    "expiredTitle": "Plan Expired",
+    "expiredMessage": "Your plan has expired. Please renew to continue using the service.",
+    "renewButton": "Renew Plan",
+    "planTitle": "{plan} Plan",
+    "upgradeMessage": "Upgrade to unlock more features.",
+    "upgradeButton": "Upgrade Plan"
+  },
+  "subscription_update": {
+    "title": "Subscription Plan Updated",
+    "message": "Your subscription has been updated by {updatedBy}. Changes: {changes}."
+  },
+  "subscription_activated": {
+    "title": "Subscription Activated",
+    "message": "Your {plan} subscription has been activated by {activatedBy}."
+  },
+  "subscription_deactivated": {
+    "title": "Subscription Deactivated",
+    "message": "Your {plan} subscription has been deactivated by {deactivatedBy}.{reason}"
+  },
+  "subscription_expired": {
+    "title": "Subscription Expired",
+    "message": "Your {plan} subscription has expired on {expiredDate}. Please renew to continue using premium features."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all read",
+    "loading": "Loading...",
+    "noNotifications": "No notifications",
+    "allCaughtUp": "You're all caught up!",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "markAsRead": "Mark as read",
+    "delete": "Delete",
+    "viewMore": "View more",
+    "viewAllNotifications": "View all notifications",
+    "notificationMarkedAsRead": "Notification marked as read",
+    "allNotificationsMarkedAsRead": "All notifications marked as read",
+    "notificationDeleted": "Notification deleted"
   }
 }

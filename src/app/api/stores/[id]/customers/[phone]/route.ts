@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
-import { StoreService, CustomerService } from '@/services/main';
+import { StoreService, CustomerService } from '@/app/[locale]/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
 
 // GET /api/stores/[id]/customers/[phone]

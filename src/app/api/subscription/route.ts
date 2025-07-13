@@ -1,36 +1,54 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
-import { SubscriptionService } from '@/services/subscription';
-import { createErrorResponse, createSuccessResponse } from '@/lib/utils';
-import RESPONSE_CODE from '@/lib/response-code';
+import { SubscriptionService } from '@/app/[locale]/services/subscription';
+import { SUBSCRIPTION_PLANS } from '@/lib/subscription-config';
 
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
+    
     if (!session?.user?.id) {
-      return createErrorResponse(
-        'Authentication required',
-        RESPONSE_CODE.AUTHENTICATION_REQUIRED,
-        401
+      return NextResponse.json(
+        { success: false, error: 'Unauthorized' },
+        { status: 401 }
       );
     }
 
     const userId = Number(session.user.id);
+    
+    // Get user's subscription
     const subscription = await SubscriptionService.getUserSubscription(userId);
-    const usage = await SubscriptionService.getSubscriptionUsage(userId);
-    const limits = await SubscriptionService.checkSubscriptionLimits(userId);
-
-    return createSuccessResponse({
-      subscription,
-      usage,
-      limits
-    }, 'Subscription data retrieved successfully');
+    
+    // Determine payment status based on subscription
+    let paymentStatus = null;
+    if (subscription) {
+      // Only set as PAID if there's a transaction_id (actual payment)
+      if (subscription.status === 'active' && subscription.transaction_id) {
+        paymentStatus = 'PAID';
+      } else {
+        // If no transaction_id, it means not paid yet, so keep as null
+        paymentStatus = null;
+      }
+    }
+    
+    // Get plan limits
+    const planLimits = SUBSCRIPTION_PLANS.find(plan => plan.handle === session.user.plan);
+    
+    return NextResponse.json({
+      success: true,
+      data: {
+        plan: session.user.plan ?? 'FREE',
+        planLimits: planLimits || null,
+        paymentStatus: paymentStatus,
+        endDate: subscription?.end_date ? subscription.end_date.toISOString() : null,
+      }
+    });
+    
   } catch (error) {
     console.error('[Subscription API] Error:', error);
-    return createErrorResponse(
-      'Failed to retrieve subscription data',
-      RESPONSE_CODE.ERROR,
-      500
+    return NextResponse.json(
+      { success: false, error: 'Internal server error' },
+      { status: 500 }
     );
   }
 }

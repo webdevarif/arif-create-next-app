@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from "next/server";
-import { OTPService } from "@/services/external";
+import { OTPService } from "@/app/[locale]/services/external";
 import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
 import { otpStatusSchema } from '@/types/schemas';
 

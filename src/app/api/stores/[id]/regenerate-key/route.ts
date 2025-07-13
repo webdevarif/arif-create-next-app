@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { StoreService } from '@/services/main';
+import { StoreService } from '@/app/[locale]/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
 import {
   createErrorResponse,

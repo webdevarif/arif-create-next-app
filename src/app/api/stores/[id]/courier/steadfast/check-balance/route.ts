@@ -6,7 +6,7 @@ import {
   handleApiError,
   validateSteadfastCredentials
 } from '@/lib/utils';
-import { StoreService } from '@/services/main';
+import { StoreService } from '@/app/[locale]/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
 
 export async function POST(

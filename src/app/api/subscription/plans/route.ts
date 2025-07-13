@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { SubscriptionService } from '@/services/subscription';
+import { SubscriptionService } from '@/app/[locale]/services/subscription';
 import { createSuccessResponse } from '@/lib/utils';
 
 export async function GET(request: NextRequest) {

@@ -2,10 +2,8 @@
 import Credentials from "next-auth/providers/credentials";
 import { loginFormSchema } from "@/types/schemas";
 import Google from "next-auth/providers/google";
-import { UserEntity } from "@/types/core";
 import { PasswordUtils } from "@/lib/utils";
-import { db } from "@/lib/db";
-import { AuthService } from '@/services/external';
+import { AuthService } from '@/app/[locale]/services/external';
 
 const authConfig = {
     providers: [

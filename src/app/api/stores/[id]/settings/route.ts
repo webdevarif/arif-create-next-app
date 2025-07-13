@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { StoreService } from '@/services/main';
+import { StoreService } from '@/app/[locale]/services/main';
 import { createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
 
 // Helper to get store's API key and base domain (fetch from DB)

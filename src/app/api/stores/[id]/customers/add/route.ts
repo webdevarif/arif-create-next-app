@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { addCustomerFormSchema } from '@/types/schemas';
-import { CustomerService } from '@/services/main';
+import { CustomerService } from '@/app/[locale]/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
 import {
   authenticateApiRequest,

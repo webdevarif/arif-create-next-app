@@ -2,7 +2,7 @@ import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import { CustomerData, AddCustomerFormSchemaType } from '@/types';
 import { useState, useEffect, useCallback } from 'react';
-import { CustomerService } from '@/services/main';
+import { CustomerService } from '@/app/[locale]/services/main';
 import { API_ROUTES, getCustomerSearchUrl } from '@/lib/routes';
 
 interface CustomerSearchResult {

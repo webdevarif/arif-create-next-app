@@ -7,7 +7,7 @@ import RESPONSE_CODE from '@/lib/response-code';
 import { v4 as uuidv4 } from 'uuid';
 import { locales } from '@/lib/navigation';
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
-import { StoreService } from '@/services/main';
+import { StoreService } from '@/app/[locale]/services/main';
 
 /**
  * Combines class names with Tailwind CSS merge

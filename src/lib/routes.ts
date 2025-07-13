@@ -8,6 +8,7 @@ export const REGISTER = "/register";
 export const ERROR = "/error";
 export const ROOT = "/";
 export const DASHBOARD = "/dashboard";
+export const MANAGEMENT = "/management";
 export const DEFAULT_LOGIN_REDIRECT = DASHBOARD;
 export const API_AUTH_PREFIX = [
     "/api"
@@ -26,6 +27,7 @@ export const AUTH_ROUTES = [
 
 export const PROTECTED_ROUTES = [
     DEFAULT_LOGIN_REDIRECT,
+    MANAGEMENT,
 ];
 
 // API Base URLs

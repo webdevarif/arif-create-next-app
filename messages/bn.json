@@ -132,5 +132,49 @@
     "feature_26": "আনলিমিটেড কাস্টমার",
     "feature_27": "আনলিমিটেড ওটিপি",
     "feature_28": "আনলিমিটেড স্টপ ডুপ্লিকেট অর্ডার"
+  },
+  "SidebarCard": {
+    "pendingTitle": "অ্যাকাউন্ট সক্রিয় নয়",
+    "pendingMessage": "আপনার অ্যাকাউন্ট সক্রিয় করতে সাপোর্টে যোগাযোগ করুন।",
+    "contactSupport": "সাপোর্টে যোগাযোগ করুন",
+    "whatsappMessage": "আমি আমার অ্যাকাউন্ট সক্রিয় করতে চাই",
+    "expiredTitle": "প্ল্যানের মেয়াদ শেষ",
+    "expiredMessage": "আপনার প্ল্যানের মেয়াদ শেষ হয়েছে। চালিয়ে যেতে দয়া করে পুনর্নবীকরণ করুন।",
+    "renewButton": "প্ল্যান পুনর্নবীকরণ করুন",
+    "planTitle": "{plan} প্ল্যান",
+    "upgradeMessage": "আরও ফিচার আনলক করতে আপগ্রেড করুন।",
+    "upgradeButton": "প্ল্যান আপগ্রেড করুন"
+  },
+  "subscription_update": {
+    "title": "সাবস্ক্রিপশন প্ল্যান আপডেট হয়েছে",
+    "message": "আপনার সাবস্ক্রিপশন {updatedBy} দ্বারা আপডেট হয়েছে। পরিবর্তনসমূহ: {changes}।"
+  },
+  "subscription_activated": {
+    "title": "সাবস্ক্রিপশন সক্রিয় হয়েছে",
+    "message": "আপনার {plan} সাবস্ক্রিপশন {activatedBy} দ্বারা সক্রিয় হয়েছে।"
+  },
+  "subscription_deactivated": {
+    "title": "সাবস্ক্রিপশন নিষ্ক্রিয় হয়েছে",
+    "message": "আপনার {plan} সাবস্ক্রিপশন {deactivatedBy} দ্বারা নিষ্ক্রিয় হয়েছে।{reason}"
+  },
+  "subscription_expired": {
+    "title": "সাবস্ক্রিপশন মেয়াদোত্তীর্ণ",
+    "message": "আপনার {plan} সাবস্ক্রিপশন {expiredDate} তারিখে মেয়াদোত্তীর্ণ হয়েছে। চালিয়ে যেতে দয়া করে পুনরায় সাবস্ক্রিপশন করুন।"
+  },
+  "notifications": {
+    "title": "বিজ্ঞপ্তি",
+    "markAllRead": "সব পঠিত হিসেবে চিহ্নিত করুন",
+    "loading": "লোড হচ্ছে...",
+    "noNotifications": "কোনো বিজ্ঞপ্তি নেই",
+    "allCaughtUp": "আপনি সবকিছু দেখেছেন!",
+    "expand": "প্রসারিত করুন",
+    "collapse": "সংকুচিত করুন",
+    "markAsRead": "পঠিত হিসেবে চিহ্নিত করুন",
+    "delete": "মুছুন",
+    "viewMore": "আরও দেখুন",
+    "viewAllNotifications": "সব বিজ্ঞপ্তি দেখুন",
+    "notificationMarkedAsRead": "বিজ্ঞপ্তি পঠিত হিসেবে চিহ্নিত করা হয়েছে",
+    "allNotificationsMarkedAsRead": "সব বিজ্ঞপ্তি পঠিত হিসেবে চিহ্নিত করা হয়েছে",
+    "notificationDeleted": "বিজ্ঞপ্তি মুছে ফেলা হয়েছে"
   }
 } 

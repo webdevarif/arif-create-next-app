@@ -1,6 +1,6 @@
 // /api/stores/[id]/customers/bulk-actions
 import { NextRequest, NextResponse } from 'next/server';
-import { CustomerService } from '@/services/main';
+import { CustomerService } from '@/app/[locale]/services/main';
 import RESPONSE_CODE from '@/lib/response-code';
 import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
 
