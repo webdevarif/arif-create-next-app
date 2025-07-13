@@ -10,12 +10,73 @@
   "LocaleLayout": {
     "title": "next-intl with Auth.js example"
   },
-  "Login": {
-    "title": "Login",
-    "username": "Username",
-    "password": "Password",
-    "submit": "Login",
-    "error": "{error, select, CredentialsSignin {Invalid username or password} other {Unknown error}}"
+  "Auth": {
+    "login": {
+      "title": "Sign in to your account",
+      "description": "Welcome back! Please sign in to continue",
+      "fields": {
+        "username": "Email/Username/Phone",
+        "password": "Password"
+      },
+      "submit": "Sign in",
+      "submitting": "Signing in...",
+      "loading_message": "Please wait while we authenticate your credentials",
+      "success": "Login successful",
+      "success_title": "Login Successful",
+      "error": "Login failed",
+      "error_title": "Login Failed",
+      "url_error": "Email not linked to account",
+      "email_not_verified": "Please verify your email address before logging in. Check your inbox for a verification link.",
+      "account_inactive": "Account is inactive. Please contact support.",
+      "dont_have_account": "Don't have an account?",
+      "register": "Sign up",
+      "resend_verification": "Resend verification email",
+      "resending": "Resending..."
+    },
+    "register": {
+      "title": "Create an account",
+      "description": "Welcome! Please create an account to continue",
+      "next_step": "Next Step",
+      "previous_step": "Previous",
+      "step1_title": "Personal Information",
+      "step2_title": "Choose Your Plan",
+      "fields": {
+        "name": "Full Name",
+        "username": "Username",
+        "phone": "Phone",
+        "email": "Email",
+        "website_url": "Website URL",
+        "password": "Password",
+        "confirm_password": "Confirm Password",
+        "username_already_taken": "Username is already taken",
+        "email_already_taken": "Email is already taken",
+        "phone_already_taken": "Phone is already taken",
+        "website_url_already_taken": "Website URL is already taken"
+      },
+      "submit": "Create Account",
+      "submitting": "Creating Account...",
+      "success": "Account created successfully",
+      "error": "Failed to create account",
+      "already_have_account": "Already have an account?",
+      "login": "Login"
+    },
+    "verifyEmail": {
+      "title": "Email Verification",
+      "description": "Verify your email address to complete registration",
+      "verifying": "Verifying Email",
+      "verifying_description": "Please wait while we verify your email address...",
+      "success_title": "Email Verified!",
+      "success_description": "Your email address has been successfully verified",
+      "success_message": "Email verified successfully!",
+      "error_title": "Verification Failed",
+      "error_description": "We couldn't verify your email address",
+      "error_no_token": "No verification token provided",
+      "error_verification_failed": "Verification failed",
+      "error_general": "An error occurred during verification",
+      "login_button": "Login to Your Account",
+      "home_button": "Go to Home",
+      "go_to_login": "Go to Login"
+    }
   },
   "LocaleSwitcher": {
     "switchLocale": "Switch to {locale, select, de {German} en {English} other {Unknown}}"
@@ -24,7 +85,7 @@
     "title": "Secret page",
     "description": "This page is only visible for logged in users."
   },
-  "plans": {
+  "Plans": {
     "TITLE": "Membership Plans",
     "DESCRIPTION": "Manage your courier service with ease",
     "FREE": "Free Plan",

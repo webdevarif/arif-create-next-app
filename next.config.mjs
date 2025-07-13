@@ -31,6 +31,11 @@ const nextConfig = {
         // BULKSMSBD
         BULKSMS_API_KEY: process.env.BULKSMS_API_KEY,
         BULKSMS_SENDER_ID: process.env.BULKSMS_SENDER_ID,
+
+        // BREVO
+        BREVO_API_KEY: process.env.BREVO_API_KEY,
+        BREVO_SENDER_EMAIL: process.env.BREVO_SENDER_EMAIL,
+        BREVO_SENDER_NAME: process.env.BREVO_SENDER_NAME,
     },
     
     images: {

@@ -155,16 +155,7 @@ export class StoreService {
     try {
       // This would typically fetch from WordPress API
       // For now, return mock data
-      const districts: DistrictEntity[] = [
-        { value: "dhaka", label: "Dhaka" },
-        { value: "chittagong", label: "Chittagong" },
-        { value: "sylhet", label: "Sylhet" },
-        { value: "rajshahi", label: "Rajshahi" },
-        { value: "khulna", label: "Khulna" },
-        { value: "barisal", label: "Barisal" },
-        { value: "rangpur", label: "Rangpur" },
-        { value: "mymensingh", label: "Mymensingh" },
-      ];
+      const districts: DistrictEntity[] = [];
 
       return ServiceUtils.createSuccessResult(
         districts,

@@ -7,13 +7,15 @@ import Header from "@/app/[locale]/(dashboard)/_components/header";
 import AppSidebar from "@/components/app-sidebar";
 import Navbar from '@/components/app-sidebar/navbar';
 import { getDashboardMenusByKeys } from '@/lib/routes';
+import { cn } from '@/lib/utils';
 
 type Props = {
     children?: ReactNode;
     sidebarFooter?: ReactNode;
+    className?: string;
 };
 
-export default async function DashLayout({ children, sidebarFooter }: Props) {
+export default function DashLayout({ children, sidebarFooter, className }: Props) {
     const dashMenus = getDashboardMenusByKeys();
     
     return (
@@ -33,7 +35,7 @@ export default async function DashLayout({ children, sidebarFooter }: Props) {
                 <Navbar menus={dashMenus} />
             </AppSidebar>
 
-            <SidebarInset className="bg-background">
+            <SidebarInset className={cn("bg-background", className)}>
                 <Header />
                 <div className="p-4 xl:p-8">
                     {children}

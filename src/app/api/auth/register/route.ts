@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AuthService } from '@/services/external';
 import { registerFormSchema } from '@/types/schemas';
+import { normalizePhoneNumber } from '@/lib/utils';
+import { StoreService } from '@/services/main';
 
 export async function POST(request: NextRequest) {
   try {
+    // No authentication check here!
     const body = await request.json();
     
     // Validate the request body
@@ -20,12 +23,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { name, username, email, password, phone, subscriptionPlan } = validatedFields.data;
+    const { name, username, email, password, phone, subscriptionPlan, website_url } = validatedFields.data;
+    const normalizedPhone = normalizePhoneNumber(phone) || phone;
     
-    console.log('Registration request:', { name, username, email, phone, subscriptionPlan }); // Debug log
-
     // Check if user already exists
-    const existingUser = await AuthService.userExists(email || '', username, phone);
+    const existingUser = await AuthService.userExists(email || '', username, normalizedPhone);
     if (existingUser) {
       return NextResponse.json(
         { 
@@ -42,9 +44,26 @@ export async function POST(request: NextRequest) {
       username,
       email: email || '',
       password,
-      phone,
+      phone: normalizedPhone,
       subscriptionPlan,
     });
+
+    // Create a default store for the user if website_url is provided
+    let store = null;
+    if (website_url && user.id) {
+      try {
+        const storeResult = await StoreService.createStore(
+          { url: website_url, name: `${name}'s Store` },
+          user.id
+        );
+        if (storeResult.success) {
+          store = storeResult.store;
+        }
+      } catch (error) {
+        console.error('[REGISTER API] Error creating store:', error);
+        // Don't fail registration if store creation fails
+      }
+    }
 
     return NextResponse.json(
       { 
@@ -56,39 +75,21 @@ export async function POST(request: NextRequest) {
           username: user.username,
           email: user.email,
           role: user.role
-        }
+        },
+        store: store ? {
+          id: store.id,
+          name: store.name,
+          url: store.url,
+          api_key: store.api_key
+        } : null
       },
       { status: 201 }
     );
 
   } catch (error: any) {
     console.error('[REGISTER API] Error:', error);
-    
-    // Handle specific database errors
-    if (error.message?.includes('Unique constraint')) {
-      if (error.message.includes('username')) {
-        return NextResponse.json(
-          { success: false, error: 'Username already exists' },
-          { status: 409 }
-        );
-      } else if (error.message.includes('email')) {
-        return NextResponse.json(
-          { success: false, error: 'Email already exists' },
-          { status: 409 }
-        );
-      } else if (error.message.includes('phone')) {
-        return NextResponse.json(
-          { success: false, error: 'Phone number already exists' },
-          { status: 409 }
-        );
-      }
-    }
-
     return NextResponse.json(
-      { 
-        success: false, 
-        error: 'Registration failed. Please try again.' 
-      },
+      { success: false, error: 'Registration failed', details: error?.message },
       { status: 500 }
     );
   }

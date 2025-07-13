@@ -27,16 +27,53 @@ export const loginFormSchema = z.object({
 });
 
 export const registerFormSchema = z.object({
-  name: z.string().min(1, "Name is required"),
-  username: z.string().min(1, "Username is required"),
-  email: z.string().email("Invalid email address").optional().or(z.literal('')),
+  name: z.string().min(1, "Full name is required"),
+  username: commonSchemas.username,
+  phone: commonSchemas.phone,
+  email: commonSchemas.email,
   password: z.string().min(6, "Password must be at least 6 characters"),
   confirmPassword: z.string().min(6, "Confirm password must be at least 6 characters"),
-  phone: commonSchemas.phone,
   subscriptionPlan: z.string().min(1, "Please select a subscription plan"),
+  website_url: z.string().url("Invalid website URL"),
 }).refine((data) => data.password === data.confirmPassword, { 
   message: "Passwords do not match", 
   path: ["confirmPassword"] 
+});
+
+// User Profile Update Schema
+export const updateProfileSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  username: z.string().min(3, 'Username must be at least 3 characters'),
+  phone: z.string().min(10, 'Phone number must be at least 10 characters'),
+});
+
+// Change Password Schema
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z.string().min(8, 'New password must be at least 8 characters'),
+});
+
+// Change Password Form Schema (with confirm password)
+export const changePasswordFormSchema = changePasswordSchema.extend({
+  confirmPassword: z.string().min(1, 'Please confirm your password'),
+}).refine((data) => data.newPassword === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ["confirmPassword"],
+});
+
+// Change Plan Schema
+export const changePlanSchema = z.object({
+  plan: z.enum(['FREE', 'BASIC', 'PRO', 'ENTERPRISE'], {
+    errorMap: () => ({ message: 'Invalid plan selected' })
+  }),
+});
+
+// Account Form Schema (for the form component)
+export const accountFormSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  username: z.string().min(3, 'Username must be at least 3 characters'),
+  email: z.string().email('Invalid email address'),
+  phone: z.string().min(10, 'Phone number must be at least 10 characters'),
 });
 
 // ===== STORE SCHEMAS =====
@@ -546,6 +583,13 @@ export interface StoreConnectionStatus {
 // Auth Types
 export type LoginFormSchemaType = z.infer<typeof loginFormSchema>;
 export type RegisterFormSchemaType = z.infer<typeof registerFormSchema>;
+
+// User Update Types
+export type UpdateProfileSchemaType = z.infer<typeof updateProfileSchema>;
+export type ChangePasswordSchemaType = z.infer<typeof changePasswordSchema>;
+export type ChangePasswordFormSchemaType = z.infer<typeof changePasswordFormSchema>;
+export type ChangePlanSchemaType = z.infer<typeof changePlanSchema>;
+export type AccountFormSchemaType = z.infer<typeof accountFormSchema>;
 
 // Store Types
 export type AddStoreFormSchemaType = z.infer<typeof addStoreFormSchema>;

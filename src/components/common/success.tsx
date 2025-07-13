@@ -62,6 +62,7 @@ import React from 'react';
 import { CheckCircle, ExternalLink, ArrowRight, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Icons } from '@/components/icons';
 
 interface SuccessProps {
   // Success content
@@ -114,19 +115,19 @@ const Success: React.FC<SuccessProps> = ({
   // Variant configurations
   const variants = {
     default: {
-      icon: <CheckCircle className="h-6 w-6 text-green-500" />,
-      bgColor: "bg-green-50",
-      borderColor: "border-green-200",
-      textColor: "text-green-800",
+      icon: <Icons.checkCircle className="h-6 w-6 text-success" />,
+      bgColor: "bg-success/5",
+      borderColor: "border-success/10",
+      textColor: "text-gray-600",
     },
     success: {
-      icon: <CheckCircle className="h-6 w-6 text-green-600" />,
-      bgColor: "bg-green-50",
-      borderColor: "border-green-200",
-      textColor: "text-green-800",
+      icon: <Icons.checkCircle className="h-6 w-6 text-success" />,
+      bgColor: "bg-success/5",
+      borderColor: "border-success/20",
+      textColor: "text-gray-600",
     },
     info: {
-      icon: <CheckCircle className="h-6 w-6 text-blue-500" />,
+      icon: <Icons.checkCircle className="h-6 w-6 text-blue-500" />,
       bgColor: "bg-blue-50",
       borderColor: "border-blue-200",
       textColor: "text-blue-800",

@@ -10,7 +10,7 @@ import { getPlans } from './data';
 import { Link } from '@/lib/navigation';
 
 const Pricing = () => {
-    const t = useTranslations('plans');
+    const t = useTranslations('Plans');
     const plans = getPlans(t);
     const [selectedPlan, setSelectedPlan] = useState(1); // Default to Basic plan
     const selectedPlanData = plans[selectedPlan];

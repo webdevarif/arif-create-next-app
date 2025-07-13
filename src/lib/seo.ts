@@ -48,6 +48,10 @@ export const allPagesMetadata = {
     "About Us | Nipun Bebsa",
     "Nipun Bebsa is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
   ),
+  settings: createPageMetadata(
+    "Settings | Nipun Bebsa",
+    "Nipun Bebsa is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",
+  ),
   features: createPageMetadata(
     "Features | Nipun Bebsa",
     "Nipun Bebsa is a better, quicker courier management system. We offer same day delivery, next day delivery, and international delivery. We are a trusted courier service that delivers to over 200 countries.",

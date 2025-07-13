@@ -811,3 +811,38 @@ export function formatDate(date: Date | string | number): string {
     minute: '2-digit'
   });
 } 
+
+// ===== INPUT HANDLERS FOR FORMS =====
+
+/**
+ * Restricts input to letters, numbers, and underscores (for usernames)
+ */
+export function handleUsernameInput(field: any) {
+  return (e: React.FormEvent<HTMLInputElement>) => {
+    const input = e.target as HTMLInputElement;
+    input.value = input.value.replace(/[^a-zA-Z0-9_]/g, '');
+    field.onChange(e);
+  };
+}
+
+/**
+ * Restricts input to digits and plus sign (for phone numbers)
+ */
+export function handlePhoneInput(field: any) {
+  return (e: React.FormEvent<HTMLInputElement>) => {
+    const input = e.target as HTMLInputElement;
+    input.value = input.value.replace(/[^0-9+]/g, '');
+    field.onChange(e);
+  };
+}
+
+/**
+ * Restricts input to no spaces (for email, website, etc.)
+ */
+export function handleNoSpacesInput(field: any) {
+  return (e: React.FormEvent<HTMLInputElement>) => {
+    const input = e.target as HTMLInputElement;
+    input.value = input.value.replace(/\s/g, '');
+    field.onChange(e);
+  };
+} 

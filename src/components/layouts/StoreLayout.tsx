@@ -14,7 +14,7 @@ type Props = {
     sidebarFooter?: ReactNode;
 };
 
-export default async function StoreLayout({ children, sidebarFooter, storeId }: Props) {
+export default function StoreLayout({ children, sidebarFooter, storeId }: Props) {
     const dashMenus = getDashboardMenusByKeys(["STORE_DASHBOARD", "STORE_ORDERS", "STORE_CUSTOMERS", "STORE_BLACKLIST",  "STORE_ABANDONED", "STORE_FRAUD_CHECK", "SETTINGS"],  `/dashboard/${storeId}`);
 
     return (

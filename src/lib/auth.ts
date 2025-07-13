@@ -4,6 +4,9 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import { ERROR, LOGIN } from "@/lib/routes";
 import { db as database } from "@/lib/db";
 import authConfig from "@/lib/auth.config";
+import { CustomerService } from '@/services/main'; // adjust path as needed
+
+
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
     pages: {
@@ -39,9 +42,19 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
                 token.name = user.name;
                 token.username = user.username;
                 token.email = user.email;
+                token.phone = user.phone;
                 token.role = user.role;
                 token.isOauth = account.provider !== 'credentials';
             }
+
+            // If phone is missing, fetch from DB (for session refresh, etc)
+            if (!token.phone && token.sub) {
+                const dbUser = await CustomerService.getUserPhoneById(Number(token.sub));
+                if (dbUser) {
+                    token.phone = dbUser.phone;
+                }
+            }
+
             return token;
         },
         async session({ session, token }) {
@@ -51,6 +64,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
                 session.user.name = token.name as string;
                 session.user.username = token.username as string;
                 session.user.email = token.email as string;
+                session.user.phone = token.phone as string;
                 session.user.role = token.role as string;
                 session.user.isOauth = token.isOauth as boolean;
             }

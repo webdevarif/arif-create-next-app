@@ -25,6 +25,7 @@ import {
 import RESPONSE_CODE from '@/lib/response-code';
 import { z } from 'zod';
 import { ServiceUtils, StoreUtils, CustomerUtils, OrderUtils } from "./core";
+import { EmailVerificationService } from "./auth";
 import { 
   StoreEntityData, 
   CustomerEntity, 
@@ -38,7 +39,6 @@ import {
   DistrictResult
 } from "@/types/schemas";
 import { API_ROUTES, WP_API_BASE } from '@/lib/routes';
-import { Prisma, PrismaClient } from '@prisma/client';
 
 // Type definitions for validation results
 interface ValidationResult {
@@ -467,6 +467,15 @@ export class StoreService {
  * Customer Service - Handles customer-related operations
  */
 export class CustomerService {
+  
+  // Add to src/services/main.ts
+  static async getUserPhoneById(userId: number) {
+    return db.user.findUnique({
+      where: { id: userId },
+      select: { phone: true }
+    });
+  }
+
   /**
    * Get customers by store with pagination
    */
@@ -1909,9 +1918,9 @@ export class BlacklistService {
       // Build sort conditions
       const orderBy = sort ? 
         sort.startsWith('-') ? 
-          { [sort.substring(1)]: Prisma.SortOrder.desc } : 
-          { [sort]: Prisma.SortOrder.asc } 
-        : { created_at: Prisma.SortOrder.desc };
+          { [sort.substring(1)]: 'desc' as const } : 
+          { [sort]: 'asc' as const } 
+        : { created_at: 'desc' as const };
 
       // Get blacklists with pagination
       const [blacklists, total] = await Promise.all([
@@ -2288,7 +2297,7 @@ export class AbandonedService {
           { email: { contains: search } },
         ];
       }
-      const orderBy = sort === 'created_at_asc' ? { created_at: Prisma.SortOrder.asc } : { created_at: Prisma.SortOrder.desc };
+      const orderBy = sort === 'created_at_asc' ? { created_at: 'asc' as const } : { created_at: 'desc' as const };
       const [abandoned, total] = await Promise.all([
         db.abandoned.findMany({
           where,
@@ -2436,7 +2445,7 @@ export class AbandonedService {
       }
 
       // Use database transaction to ensure atomicity
-      const result = await db.$transaction(async (tx) => {
+      const result = await db.$transaction(async (tx: any) => {
         // Map abandoned cart to order data
         const orderData = {
           name: abandoned.name || 'N/A',
@@ -2578,7 +2587,7 @@ export class AbandonedService {
       }
 
       // All carts are valid, proceed with conversion using transaction
-      const result = await db.$transaction(async (tx) => {
+      const result = await db.$transaction(async (tx: any) => {
         const results = [];
         let successCount = 0;
         let errorCount = 0;

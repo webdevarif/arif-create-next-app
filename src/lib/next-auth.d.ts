@@ -6,7 +6,9 @@ export type ExtendedUser = DefaultSession["user"] & {
     name: string;
     username?: string;
     email?: string;
+    phone?: string;
     role?: string;
+    plan?: string;
     // isTwoFactorEnabled: boolean;
     isOauth: boolean;
 };
@@ -21,6 +23,8 @@ declare module "next-auth" {
         name: string;
         username?: string;
         email?: string;
+        phone?: string;
         role?: string;
+        plan?: string;
     }
 }

@@ -18,13 +18,38 @@ import LangChanger from '@/app/[locale]/_components/common/lang-switcher';
 import { signOut } from 'next-auth/react';
 import { ThemeChanger } from '@/app/[locale]/_components/common/theme-changer';
 import { Badge } from '@/components/ui/badge';
-
+import { toast } from 'sonner';
 
 const Header = () => {
     const user = useCurrentUser();
+    const [isLoggingOut, setIsLoggingOut] = React.useState(false);
 
-    const handleLogout = () => {
-        signOut();
+    const handleLogout = async () => {
+        if (isLoggingOut) return; // Prevent multiple clicks
+        
+        setIsLoggingOut(true);
+        console.log('[Header] Starting logout process...');
+        
+        try {
+            console.log('[Header] Calling signOut...');
+            const result = await signOut({
+                callbackUrl: '/login',
+                redirect: false
+            });
+            console.log('[Header] signOut result:', result);
+            
+            // If signOut was successful, redirect manually
+            if (result?.url) {
+                window.location.href = result.url;
+            } else {
+                // Fallback redirect
+                window.location.href = '/login';
+            }
+        } catch (error) {
+            console.error('[Header] Logout error:', error);
+            toast.error('Failed to logout. Please try again.');
+            setIsLoggingOut(false);
+        }
     }
     
     const getInitials = () => {
@@ -76,7 +101,12 @@ const Header = () => {
                         <DropdownMenuItem asChild><Link href={'/settings'}>Settings</Link></DropdownMenuItem>
                         <DropdownMenuItem asChild><Link href={'/'}>Support</Link></DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => handleLogout()}>Logout</DropdownMenuItem>
+                        <DropdownMenuItem 
+                            onClick={handleLogout}
+                            disabled={isLoggingOut}
+                        >
+                            {isLoggingOut ? 'Logging out...' : 'Logout'}
+                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>

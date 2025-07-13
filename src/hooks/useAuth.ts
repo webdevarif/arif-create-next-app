@@ -3,11 +3,16 @@ import { ExtendedUser } from "@/lib/next-auth";
 import { LoginFormSchemaType } from "@/types";
 import { useState } from 'react';
 import { RegisterFormSchemaType } from '@/types';
+import { loginAction, registerAction } from '@/actions/authActions';
 
 // Hook to get current authenticated user
 export function useCurrentUser(): ExtendedUser | null {
   const { data: session } = useSession();
-  return session?.user || null;
+  const user = session?.user;
+  if (user && typeof user.id === 'string') {
+    return user as ExtendedUser;
+  }
+  return null;
 }
 
 // Hook to get authentication state and user data
@@ -22,7 +27,7 @@ export function useAuth() {
   };
 }
 
-// Client-side login function using NextAuth
+// Client-side login function using server actions
 export async function login(
   credentials: LoginFormSchemaType,
   callbackUrl?: string
@@ -33,33 +38,36 @@ export async function login(
   redirectUrl?: string;
 }> {
   try {
-    const result = await signIn('credentials', {
+    // Use server action for login validation
+    const result = await loginAction(credentials);
+
+    if (!result.success) {
+      return {
+        success: false,
+        error: result.error || 'Login failed'
+      };
+    }
+
+    // If login successful, sign in with NextAuth
+    const signInResult = await signIn('credentials', {
       username: credentials.username,
       password: credentials.password,
       redirect: false,
     });
 
-    if (result?.error) {
+    if (signInResult?.error) {
       return {
         success: false,
-        error: result.error === 'CredentialsSignin' 
-          ? 'Invalid username or password' 
-          : result.error
-      };
-    }
-
-    if (result?.ok) {
-      return {
-        success: true,
-        message: 'Login successful!',
-        redirectUrl: callbackUrl || '/dashboard'
+        error: 'Session creation failed. Please try again.'
       };
     }
 
     return {
-      success: false,
-      error: 'Login failed. Please try again.'
+      success: true,
+      message: 'Login successful!',
+      redirectUrl: callbackUrl || '/dashboard'
     };
+
   } catch (error) {
     console.error('[LOGIN] Error:', error);
     return {
@@ -78,18 +86,10 @@ export const useRegistration = () => {
     setError(null);
 
     try {
-      // Use the existing API route for registration
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(data),
-      });
+      // Use server action for registration
+      const result = await registerAction(data);
 
-      const result = await response.json();
-
-      if (!response.ok) {
+      if (!result.success) {
         setError(result.error || 'Registration failed');
         return { success: false, error: result.error };
       }

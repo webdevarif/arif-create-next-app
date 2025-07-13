@@ -13,7 +13,6 @@ import {
   isUnlimited,
   calculateUsagePercentage 
 } from '@/lib/subscription-config';
-import { ServiceUtils } from './core';
 
 // Temporary type assertion until Prisma client is regenerated
 const dbWithSubscription = db as any;
@@ -63,15 +62,14 @@ export class SubscriptionService {
           blacklist_enabled: plan.blacklist_enabled,
           abandoned_cart_enabled: plan.abandoned_cart_enabled,
           courier_integrations: plan.courier_integrations.join(','),
-          amount: plan.price,
-          currency: plan.currency,
+          // Removed: amount, currency, billing_cycle (not in SubscriptionPlan)
           updated_at: new Date()
         },
         create: {
           user_id: userId,
           plan_name: planName,
           status: status,
-          billing_cycle: plan.billing_cycle,
+          billing_cycle: 'monthly', // Default or set as needed
           start_date: new Date(),
           next_billing_at: new Date(new Date().setMonth(new Date().getMonth() + 1)),
           max_stores: plan.max_stores,
@@ -85,8 +83,7 @@ export class SubscriptionService {
           current_orders: 0,
           current_customers: 0,
           current_otps: 0,
-          amount: plan.price,
-          currency: plan.currency
+          // Removed: amount, currency (not in SubscriptionPlan)
         },
         include: { user: true }
       });
@@ -118,16 +115,28 @@ export class SubscriptionService {
       const customers_percentage = calculateUsagePercentage(subscription.current_customers, subscription.max_customers);
       const otps_percentage = calculateUsagePercentage(subscription.current_otps, subscription.max_otps);
 
+      // Return correct SubscriptionUsage structure
       return {
-        current_orders: subscription.current_orders,
-        current_customers: subscription.current_customers,
-        current_otps: subscription.current_otps,
-        max_orders: subscription.max_orders,
-        max_customers: subscription.max_customers,
-        max_otps: subscription.max_otps,
-        orders_percentage,
-        customers_percentage,
-        otps_percentage
+        stores: {
+          current: await db.stores.count({ where: { owner_id: userId } }),
+          limit: subscription.max_stores,
+        },
+        orders: {
+          current: subscription.current_orders,
+          limit: subscription.max_orders,
+        },
+        customers: {
+          current: subscription.current_customers,
+          limit: subscription.max_customers,
+        },
+        duplicate_order_stop: {
+          current: 0, // Not tracked, set to 0
+          limit: 0,   // Not tracked, set to 0
+        },
+        otps: {
+          current: subscription.current_otps,
+          limit: subscription.max_otps,
+        },
       };
     } catch (error) {
       console.error('[SubscriptionService] Error getting subscription usage:', error);
@@ -149,9 +158,16 @@ export class SubscriptionService {
           can_create_customer: false,
           can_send_otp: false,
           can_use_ai_summary: false,
+          can_use_facebook_pixels: false,
+          can_use_courier: () => false,
+          can_use_duplicate_order_stop: false,
           can_use_blacklist: false,
           can_use_abandoned_cart: false,
-          can_use_courier: () => false
+          can_use_incomplete_order: false,
+          can_use_fraud_check: false,
+          can_use_ai_chat: false,
+          can_use_ai_recommendations: false,
+          can_use_ai_risk_assessment: false,
         };
       }
 
@@ -193,9 +209,16 @@ export class SubscriptionService {
         can_create_customer: isUnlimited(subscription.max_customers) || currentMonthCustomers < subscription.max_customers,
         can_send_otp: isUnlimited(subscription.max_otps) || currentMonthOtps < subscription.max_otps,
         can_use_ai_summary: subscription.ai_summary_enabled,
+        can_use_facebook_pixels: false, // Not implemented
+        can_use_courier: (courier: string) => allowedCouriers.includes(courier),
+        can_use_duplicate_order_stop: false, // Not implemented
         can_use_blacklist: subscription.blacklist_enabled,
         can_use_abandoned_cart: subscription.abandoned_cart_enabled,
-        can_use_courier: (courier: string) => allowedCouriers.includes(courier)
+        can_use_incomplete_order: false, // Not implemented
+        can_use_fraud_check: false, // Not implemented
+        can_use_ai_chat: false, // Not implemented
+        can_use_ai_recommendations: false, // Not implemented
+        can_use_ai_risk_assessment: false, // Not implemented
       };
     } catch (error) {
       console.error('[SubscriptionService] Error checking subscription limits:', error);
@@ -205,9 +228,16 @@ export class SubscriptionService {
         can_create_customer: false,
         can_send_otp: false,
         can_use_ai_summary: false,
+        can_use_facebook_pixels: false,
+        can_use_courier: () => false,
+        can_use_duplicate_order_stop: false,
         can_use_blacklist: false,
         can_use_abandoned_cart: false,
-        can_use_courier: () => false
+        can_use_incomplete_order: false,
+        can_use_fraud_check: false,
+        can_use_ai_chat: false,
+        can_use_ai_recommendations: false,
+        can_use_ai_risk_assessment: false,
       };
     }
   }

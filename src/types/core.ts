@@ -261,6 +261,39 @@ export interface UserEntity extends BaseEntity {
   is_superuser: boolean | null;
   plan: string;
   role: string;
+  emailVerified?: Date | null;
+}
+
+// User Update Types
+export interface UpdateUserProfileData {
+  name: string;
+  username: string;
+  phone: string;
+}
+
+export interface ChangeUserPasswordData {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface UserUpdateResult {
+  success: boolean;
+  user?: UserEntity;
+  error?: string;
+  message?: string;
+}
+
+export interface PasswordChangeResult {
+  success: boolean;
+  error?: string;
+  message?: string;
+}
+
+export interface PlanChangeResult {
+  success: boolean;
+  user?: UserEntity;
+  error?: string;
+  message?: string;
 }
 
 export interface ProductEntity {
@@ -340,6 +373,12 @@ export interface ApiResponse<T = any> {
 // ===== COMMON VALIDATION SCHEMAS =====
 
 export const commonSchemas = {
+  // Username validation
+  username: z.string()
+  .min(3, "Username must be at least 3 characters")
+  .max(20, "Username must be at most 20 characters")
+  .regex(/^[a-zA-Z0-9_]+$/, "Username can only contain letters, numbers, and underscores")
+  .transform(val => val.toLowerCase()),
   // Phone number validation using proper Bangladesh phone validation
   phone: z.string().refine(
     (phone) => {
@@ -365,8 +404,11 @@ export const commonSchemas = {
     }
   ),
   
-  // Email validation
-  email: z.string().email('Invalid email address').optional().or(z.literal('')),
+  // Required email (must be present and valid)
+  email: z.string().email('Invalid email address'), // required
+
+  // Optional email (can be empty or omitted, but if present must be valid)
+  optionalEmail: z.string().email('Invalid email address').optional().or(z.literal('')), // optional
   
   // Store ID validation
   storeId: z.string().min(1, 'Store ID is required').transform(val => parseInt(val)),
@@ -394,6 +436,12 @@ export const commonSchemas = {
   
   // Array validation
   array: z.array(z.any()).min(1, 'At least one item is required'),
+
+  // Domain validation (e.g., "example.com", "my-site.org")
+  domain: z.string().regex(
+    /^(?!:\/\/)([a-zA-Z0-9-_]+\.)+[a-zA-Z]{2,}$/,
+    'Invalid domain format'
+  ),
 };
 
 export interface CourierSummary {
@@ -567,13 +615,7 @@ export interface Subscription {
 }
 
 export interface SubscriptionPlan {
-  name: string;
-  display_name: string;
-  description: string;
-  price: number;
-  currency: string;
-  billing_cycle: string;
-  
+  handle: string;
   // Feature Limits
   max_stores: number;
   max_orders: number;
@@ -583,25 +625,29 @@ export interface SubscriptionPlan {
   blacklist_enabled: boolean;
   abandoned_cart_enabled: boolean;
   courier_integrations: string[];
-  
-  // Features
-  features: {
-    title: string;
-    is_available: boolean;
-  }[];
-  popular?: boolean;
 }
 
 export interface SubscriptionUsage {
-  current_orders: number;
-  current_customers: number;
-  current_otps: number;
-  max_orders: number;
-  max_customers: number;
-  max_otps: number;
-  orders_percentage: number;
-  customers_percentage: number;
-  otps_percentage: number;
+  stores: {
+    current: number;
+    limit: number;
+  };
+  orders: {
+    current: number;
+    limit: number;
+  };
+  customers: {
+    current: number;
+    limit: number;
+  };
+  duplicate_order_stop: {
+    current: number;
+    limit: number;
+  };
+  otps: {
+    current: number;
+    limit: number;
+  };
 }
 
 export interface SubscriptionLimits {
@@ -610,7 +656,14 @@ export interface SubscriptionLimits {
   can_create_customer: boolean;
   can_send_otp: boolean;
   can_use_ai_summary: boolean;
+  can_use_facebook_pixels: boolean;
+  can_use_courier: (courier: string) => boolean;
+  can_use_duplicate_order_stop: boolean;
   can_use_blacklist: boolean;
   can_use_abandoned_cart: boolean;
-  can_use_courier: (courier: string) => boolean;
-} 
+  can_use_incomplete_order: boolean;
+  can_use_fraud_check: boolean;
+  can_use_ai_chat: boolean;
+  can_use_ai_recommendations: boolean;
+  can_use_ai_risk_assessment: boolean;
+}

@@ -34,7 +34,12 @@ import {
   AuthResult,
   CourierSummary,
   CourierInfo,
-  OpenAiPayload
+  OpenAiPayload,
+  UpdateUserProfileData,
+  UserUpdateResult,
+  ChangeUserPasswordData,
+  PasswordChangeResult,
+  PlanChangeResult
 } from "@/types";
 
 /**
@@ -1133,7 +1138,7 @@ export class AuthService {
   }): Promise<UserEntity> {
     try {
       const hashedPassword = await PasswordUtils.hashPassword(data.password);
-      const planName = data.subscriptionPlan || "Free";
+      const planName = data.subscriptionPlan || "FREE";
       
       // Create user
       const user = await db.user.create({
@@ -1213,6 +1218,175 @@ export class AuthService {
     } catch (error) {
       console.error("[AuthService] Error getting user by identifier:", error);
       return null;
+    }
+  }
+
+  /**
+   * Update user profile
+   */
+  static async updateUserProfile(userId: number, data: UpdateUserProfileData): Promise<UserUpdateResult> {
+    try {
+      // Get current user to check if username/phone are being changed
+      const currentUser = await this.getUserById(userId);
+      if (!currentUser) {
+        return {
+          success: false,
+          error: 'User not found'
+        };
+      }
+
+      // Check if username is being changed and if it's already taken
+      if (data.username !== currentUser.username) {
+        const existingUser = await this.userExists('', data.username, '');
+        if (existingUser && existingUser.id !== userId) {
+          return {
+            success: false,
+            error: 'Username is already taken'
+          };
+        }
+      }
+
+      // Check if phone is being changed and if it's already taken
+      if (data.phone !== currentUser.phone) {
+        const existingUser = await this.userExists('', '', data.phone);
+        if (existingUser && existingUser.id !== userId) {
+          return {
+            success: false,
+            error: 'Phone number is already taken'
+          };
+        }
+      }
+
+      // Update user profile
+      const updatedUser = await db.user.update({
+        where: { id: userId },
+        data: {
+          name: data.name,
+          username: data.username,
+          phone: data.phone,
+          updated_at: new Date(),
+        },
+      });
+
+      return {
+        success: true,
+        user: updatedUser,
+        message: 'Profile updated successfully'
+      };
+
+    } catch (error) {
+      console.error("[AuthService] Error updating user profile:", error);
+      return {
+        success: false,
+        error: 'Failed to update profile'
+      };
+    }
+  }
+
+  /**
+   * Change user password
+   */
+  static async changeUserPassword(userId: number, data: ChangeUserPasswordData): Promise<PasswordChangeResult> {
+    try {
+      // Get current user with password
+      const user = await db.user.findUnique({
+        where: { id: userId },
+        select: { password: true }
+      });
+
+      if (!user?.password) {
+        return {
+          success: false,
+          error: 'User not found or no password set'
+        };
+      }
+
+      // Verify current password
+      const isCurrentPasswordValid = await PasswordUtils.comparePassword(
+        data.currentPassword,
+        user.password
+      );
+
+      if (!isCurrentPasswordValid) {
+        return {
+          success: false,
+          error: 'Current password is incorrect'
+        };
+      }
+
+      // Hash new password
+      const hashedNewPassword = await PasswordUtils.hashPassword(data.newPassword);
+
+      // Update password
+      await db.user.update({
+        where: { id: userId },
+        data: {
+          password: hashedNewPassword,
+          updated_at: new Date(),
+        },
+      });
+
+      return {
+        success: true,
+        message: 'Password changed successfully'
+      };
+
+    } catch (error) {
+      console.error("[AuthService] Error changing user password:", error);
+      return {
+        success: false,
+        error: 'Failed to change password'
+      };
+    }
+  }
+
+  /**
+   * Change user plan
+   */
+  static async changeUserPlan(userId: number, plan: 'FREE' | 'BASIC' | 'PRO' | 'ENTERPRISE'): Promise<PlanChangeResult> {
+    try {
+      // Get current user
+      const user = await this.getUserById(userId);
+
+      if (!user) {
+        return {
+          success: false,
+          error: 'User not found'
+        };
+      }
+
+      // Check if user is already on the selected plan
+      if (user.plan === plan) {
+        return {
+          success: false,
+          error: 'You are already on this plan'
+        };
+      }
+
+      // Update user plan
+      const updatedUser = await db.user.update({
+        where: { id: userId },
+        data: {
+          plan: plan,
+          updated_at: new Date(),
+        },
+      });
+
+      // Update subscription in SubscriptionService
+      await SubscriptionService.createOrUpdateSubscription(userId, plan, 'active');
+
+      return {
+        success: true,
+        user: updatedUser,
+        message: `Successfully changed to ${plan} plan`
+      };
+
+    } catch (error) {
+      console.error("[AuthService] Error changing user plan:", error);
+      return {
+        success: false,
+        error: 'Failed to change plan'
+      };
     }
   }
 } 

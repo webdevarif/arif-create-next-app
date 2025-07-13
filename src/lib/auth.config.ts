@@ -37,7 +37,7 @@ const authConfig = {
                 
                 try {
                     // Get user from database
-                    let user = await AuthService.getUserByUsernameOrEmail(username);
+                    let user = await AuthService.getUserByIdentifier(username);
 
                     if (!user) {
                         // User doesn't exist - this could be a registration attempt
@@ -63,11 +63,24 @@ const authConfig = {
 
                     if (passwordsMatch) {
                         console.log("[NEXTAUTH] Login successful for user:", user.username);
+                       
+                       // Check if user is active
+                       if (!user.is_active) {
+                           console.log("[NEXTAUTH] User account is inactive:", user.username);
+                           return null;
+                       }
+                       
+                       // Check if email is verified
+                       if (!user.emailVerified) {
+                           console.log("[NEXTAUTH] User email not verified:", user.username);
+                           return null;
+                       }
+                       
                         return {
                             id: user.id?.toString() || "",
                             name: user.name || "",
                             username: user.username,
-                            email: user.email,
+                            email: user.email || undefined,
                             role: user.role,
                             is_active: user.is_active,
                             is_superuser: user.is_superuser,
