@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
-import { getPlans } from './data';
+import { getPlans } from '@/app/[locale]/_components/data/plans';
 import { Link } from '@/lib/navigation';
 
 const Pricing = () => {

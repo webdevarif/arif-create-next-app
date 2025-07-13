@@ -8,6 +8,8 @@ import { SWRProvider } from "@/components/providers/swr-provider";
 import GsapProvider from "@/components/providers/gsap-provider";
 import { LenisProvider } from "@/components/providers/lenis-provider";
 import NProgressProvider from "@/components/providers/nprogress-provider";
+import { SessionProvider } from 'next-auth/react';
+import ReduxProvider from '@/components/providers/redux-provider';
 
 export const metadata: Metadata = {
   title: "Fast Courier | a Quickier Courier Management System",
@@ -36,18 +38,22 @@ export default function RootLayout({
   return (
     <html suppressHydrationWarning>
       <body className={`${sofia_pro.variable} ${hind_siliguri.variable} ${poppins.variable} min-h-screen bg-background`}>
-        <SWRProvider>
-          <ThemeProvider>
-            <GsapProvider>
-              <LenisProvider>
-                <NProgressProvider>
-                  {children}
-                </NProgressProvider>
-              </LenisProvider>
-            </GsapProvider>
-          </ThemeProvider>
-          <Toaster />
-        </SWRProvider>
+        <SessionProvider>
+          <ReduxProvider>
+            <SWRProvider>
+              <ThemeProvider>
+                <GsapProvider>
+                  <LenisProvider>
+                    <NProgressProvider>
+                      {children}
+                    </NProgressProvider>
+                  </LenisProvider>
+                </GsapProvider>
+              </ThemeProvider>
+              <Toaster />
+            </SWRProvider>
+          </ReduxProvider>
+        </SessionProvider>
       </body>
     </html>
   );

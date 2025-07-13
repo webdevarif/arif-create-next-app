@@ -187,7 +187,7 @@ export const DASHBOARD_ROUTES = {
         id: 6,
         name: 'Customers',
         icon: Icons.usersAlt,
-        url: '/customers',
+        url: 'dashboard/customers',
     },
     STORE_CUSTOMERS: {
         id: 7,
@@ -217,7 +217,7 @@ export const DASHBOARD_ROUTES = {
         id: 11,
         name: 'Settings',
         icon: Icons.cogs,
-        url: '/settings',
+        url: '/dashboard/settings',
     },
 }
 

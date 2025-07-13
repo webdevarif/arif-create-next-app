@@ -8,7 +8,6 @@ interface HugeLoaderIconProps extends React.SVGProps<SVGSVGElement> {
 const HugeLoaderIcon: React.FC<HugeLoaderIconProps> = ({ 
   size = 24, 
   color = "currentColor", 
-  className = "",
   ...props 
 }) => (
   <svg
@@ -17,14 +16,13 @@ const HugeLoaderIcon: React.FC<HugeLoaderIconProps> = ({
     viewBox="0 0 24 24"
     fill="none"
     stroke={color}
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={`animate-spin ${className}`}
     {...props}
   >
-    <path d="M21 12a9 9 0 11-6.219-8.56" />
+  <path d="M15.1667 0.999756L15.7646 2.11753C16.1689 2.87322 16.371 3.25107 16.2374 3.41289C16.1037 3.57471 15.6635 3.44402 14.7831 3.18264C13.9029 2.92131 12.9684 2.78071 12 2.78071C6.75329 2.78071 2.5 6.90822 2.5 11.9998C2.5 13.6789 2.96262 15.2533 3.77093 16.6093" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+  <path opacity="0.4" d="M8.83246 22.9999L8.23448 21.8821C7.8302 21.1264 7.62806 20.7486 7.76173 20.5868C7.89539 20.4249 8.33561 20.5556 9.21601 20.817C10.0962 21.0783 11.0307 21.219 11.9991 21.219C17.2458 21.219 21.4991 17.0914 21.4991 11.9999C21.4991 10.3207 21.0365 8.74638 20.2282 7.39038" stroke={color} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
   </svg>
+
+
 );
 
 export default HugeLoaderIcon; 

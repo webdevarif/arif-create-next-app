@@ -23,5 +23,6 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "src/__auth.config.ts", "next-env.d.ts"],
-  "exclude": ["node_modules", "**/*.copy.tsx", "src/app/[locale]/(dashboard)/dashboard/[store_id]/orders/page copy.tsx", "src/app/[locale]/(dashboard)/dashboard/[store_id]/orders/page copy.tsx"]
+  "exclude": ["node_modules", "**/*.copy.tsx", "src/app/[locale]/(dashboard)/dashboard/[store_id]/orders/page copy.tsx", "src/app/[locale]/(dashboard)/dashboard/[store_id]/orders/page copy.tsx"],
+  "typeRoots": ["./node_modules/@types", "./src/types"]
 }
