@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { validatePhoneNumber } from '@/lib/utils';
+import { validatePhoneNumber } from '@/app/[locale]/lib/utils';
 import { 
   BaseResult, 
   CustomerEntity, 

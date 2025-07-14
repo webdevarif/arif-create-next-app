@@ -1,9 +1,9 @@
 // src/app/api/stores/add/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import { auth } from "@/app/[locale]/lib/auth";
 import { StoreService } from "@/app/[locale]/services/main";
-import { extractDomain, createErrorResponse, createSuccessResponse, handleApiError } from "@/lib/utils";
-import RESPONSE_CODE from "@/lib/response-code";
+import { extractDomain, createErrorResponse, createSuccessResponse, handleApiError } from "@/app/[locale]/lib/utils";
+import RESPONSE_CODE from "@/app/[locale]/lib/response-code";
 
 export async function POST(request: NextRequest) {
     try {

@@ -1,7 +1,7 @@
 import MenuCard from '@/components/app-sidebar/menu-card';
 import { Metadata } from 'next';
-import { allPagesMetadata } from '@/lib/seo';
-import { auth } from '@/lib/auth';
+import { allPagesMetadata } from '@/app/[locale]/lib/seo';
+import { auth } from '@/app/[locale]/lib/auth';
 import { redirect } from 'next/navigation';
 import { StoreService } from '@/app/[locale]/services/main';
 import StoreLayout from '@/components/layouts/StoreLayout';

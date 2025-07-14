@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from 'next/server';
-import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/app/[locale]/lib/utils';
 
 export async function GET(
     request: NextRequest,

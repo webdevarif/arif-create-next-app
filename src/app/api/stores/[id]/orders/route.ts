@@ -2,14 +2,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { addOrderFormSchema } from '@/types/schemas';
 import { OrderService, StoreService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import {
   extractPaginationParams,
   createErrorResponse,
   createSuccessResponse,
   handleApiError,
   parseAndValidateRequest
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 
 // GET - List orders
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {

@@ -1,7 +1,7 @@
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
 import { StoreWithConnection, StoreResult, DistrictEntity, DistrictResult } from '@/types';
-import { API_ROUTES } from '@/lib/routes';
+import { API_ROUTES } from '@/app/[locale]/lib/routes';
 import { useState, useEffect, useCallback } from 'react';
 import { ConnectionService, StoreConnectionStatus } from '@/app/[locale]/services/main';
 

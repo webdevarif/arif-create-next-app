@@ -5,8 +5,9 @@ import {
   } from "@/components/ui/sidebar";
 import Header from "@/app/[locale]/(dashboard)/_components/header";
 import AppSidebar from "@/components/app-sidebar";
-import { getDashboardMenusByKeys } from '@/lib/routes';
+import { getDashboardMenusByKeys } from '@/app/[locale]/lib/routes';
 import Navbar from '@/components/app-sidebar/navbar';
+import { useTranslations } from 'next-intl';
 
 type Props = {
     storeId: number;
@@ -15,7 +16,8 @@ type Props = {
 };
 
 export default function StoreLayout({ children, sidebarFooter, storeId }: Props) {
-    const dashMenus = getDashboardMenusByKeys(["STORE_DASHBOARD", "STORE_ORDERS", "STORE_CUSTOMERS", "STORE_BLACKLIST",  "STORE_ABANDONED", "STORE_FRAUD_CHECK", "SETTINGS"],  `/dashboard/${storeId}`);
+    const t = useTranslations();
+    const dashMenus = getDashboardMenusByKeys(t, ["STORE_DASHBOARD", "STORE_ORDERS", "STORE_CUSTOMERS", "STORE_BLACKLIST",  "STORE_ABANDONED", "STORE_FRAUD_CHECK", "STORE_SETTINGS"],  `/dashboard/${storeId}`);
 
     return (
         <SidebarProvider

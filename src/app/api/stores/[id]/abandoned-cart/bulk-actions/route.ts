@@ -1,8 +1,8 @@
 // src/app/api/stores/[id]/abandoned-cart/bulk-actions/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { AbandonedService, StoreService } from '@/app/[locale]/services/main';
-import { createErrorResponse } from '@/lib/utils';
-import RESPONSE_CODE from '@/lib/response-code';
+import { createErrorResponse } from '@/app/[locale]/lib/utils';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 
 // DELETE /api/stores/[id]/abandoned-cart/bulk-actions - Delete multiple abandoned carts
 export async function DELETE(

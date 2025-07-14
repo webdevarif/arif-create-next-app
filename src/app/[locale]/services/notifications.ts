@@ -1,5 +1,5 @@
-import { db } from '@/lib/db';
-import { DASHBOARD_ROUTES } from '@/lib/routes';
+import { db } from '@/app/[locale]/lib/db';
+import { DASHBOARD_ROUTES } from '@/app/[locale]/lib/routes';
 import { 
   NotificationType, 
   NotificationPriority, 
@@ -27,15 +27,6 @@ async function getUserLanguage(userId: number): Promise<'en' | 'bn'> {
     console.error('[NotificationService] Error getting user language:', error);
     return 'en';
   }
-}
-
-// Helper to convert locale to language code
-function localeToLanguage(locale?: string): 'en' | 'bn' {
-  console.log('[NotificationService] Converting locale to language:', locale);
-  if (!locale) return 'en';
-  const language = locale.startsWith('bn') ? 'bn' : 'en';
-  console.log('[NotificationService] Converted to language:', language);
-  return language;
 }
 
 /**
@@ -139,6 +130,29 @@ export class NotificationService {
           prompt = isEnglish
             ? `${styleInstructionEn}\nContext: ${name}'s ${data.plan || 'Plan'} subscription expired on ${expiredDate}. Write a friendly message explaining this and encouraging them to renew their subscription to continue using our services.`
             : `${styleInstructionBn}\nপ্রসঙ্গ: ${name} এর ${data.plan || 'প্ল্যান'} সাবস্ক্রিপশন ${expiredDateBn} মেয়াদোত্তীর্ণ হয়েছে। এটি ব্যাখ্যা করে একটি বন্ধুত্বপূর্ণ বার্তা লিখুন এবং আমাদের সেবা ব্যবহার চালিয়ে যাওয়ার জন্য তাদের সাবস্ক্রিপশন নবায়নের উৎসাহ দিন।`;
+          break;
+
+        case 'plan_request':
+          const requestType = data.requestType || 'change';
+          const requestedPlan = data.requestedPlan || 'new plan';
+          const currentPlan = data.currentPlan || 'current plan';
+          const status = data.status || 'pending';
+          const adminNotes = data.adminNotes || '';
+          
+          if (status === 'approved') {
+            prompt = isEnglish
+              ? `${styleInstructionEn}\nContext: ${name}'s plan change request from ${currentPlan} to ${requestedPlan} has been approved. Write a friendly message confirming this approval and welcoming them to their new plan.${adminNotes ? ` Admin notes: ${adminNotes}` : ''}`
+              : `${styleInstructionBn}\nপ্রসঙ্গ: ${name} এর ${currentPlan} থেকে ${requestedPlan} প্ল্যান পরিবর্তনের অনুরোধ অনুমোদিত হয়েছে। এই অনুমোদন নিশ্চিত করে একটি বন্ধুত্বপূর্ণ বার্তা লিখুন এবং তাদের নতুন প্ল্যানে স্বাগত জানান।${adminNotes ? ` অ্যাডমিন নোট: ${adminNotes}` : ''}`;
+          } else if (status === 'rejected') {
+            prompt = isEnglish
+              ? `${styleInstructionEn}\nContext: ${name}'s plan change request from ${currentPlan} to ${requestedPlan} has been rejected. Write a helpful message explaining this and suggesting they contact support if they have questions.${adminNotes ? ` Admin notes: ${adminNotes}` : ''}`
+              : `${styleInstructionBn}\nপ্রসঙ্গ: ${name} এর ${currentPlan} থেকে ${requestedPlan} প্ল্যান পরিবর্তনের অনুরোধ বাতিল হয়েছে। এটি ব্যাখ্যা করে একটি সহায়ক বার্তা লিখুন এবং তাদের প্রশ্ন থাকলে সাপোর্টে যোগাযোগ করার পরামর্শ দিন।${adminNotes ? ` অ্যাডমিন নোট: ${adminNotes}` : ''}`;
+          } else {
+            // For admin notifications about new requests
+            prompt = isEnglish
+              ? `${styleInstructionEn}\nContext: User ${name} has submitted a new plan change request from ${currentPlan} to ${requestedPlan} (${requestType}). Write a brief notification message for admin dashboard.`
+              : `${styleInstructionBn}\nপ্রসঙ্গ: ব্যবহারকারী ${name} ${currentPlan} থেকে ${requestedPlan} (${requestType}) প্ল্যান পরিবর্তনের নতুন অনুরোধ জমা দিয়েছেন। অ্যাডমিন ড্যাশবোর্ডের জন্য একটি সংক্ষিপ্ত বিজ্ঞপ্তি বার্তা লিখুন।`;
+          }
           break;
 
         default:
@@ -354,7 +368,7 @@ export class NotificationService {
       priority,
       category: 'subscription',
       link: DASHBOARD_ROUTES.SETTINGS.url as string,
-      language: localeToLanguage(locale),
+      language,
       useAI
     });
   }
@@ -399,7 +413,7 @@ export class NotificationService {
       priority: 'high',
       category: 'subscription',
       link: DASHBOARD_ROUTES.SETTINGS.url as string,
-      language: localeToLanguage(locale),
+      language,
       useAI
     });
   }
@@ -441,7 +455,7 @@ export class NotificationService {
       priority: 'urgent',
       category: 'subscription',
       link: DASHBOARD_ROUTES.SETTINGS.url as string,
-      language: localeToLanguage(locale),
+      language,
       useAI
     });
   }
@@ -477,7 +491,7 @@ export class NotificationService {
       priority: 'urgent',
       category: 'subscription',
       link: DASHBOARD_ROUTES.SETTINGS.url as string,
-      language: localeToLanguage(locale),
+      language,
       useAI
     });
   }
@@ -503,15 +517,11 @@ export class NotificationService {
     } = {}
   ): Promise<{ success: boolean; notification?: any; error?: string }> {
     // Auto-detect language if not provided
-    let language = options.language;
-    if (!language) {
-      language = await getUserLanguage(userId);
-    }
-
+    let language = options.language || 'en';
     return this.createNotification(userId, type, title, message, {
       ...options,
       data,
-      language: localeToLanguage(options.locale),
+      language,
       useAI: options.useAI !== false // Default to true
     });
   }

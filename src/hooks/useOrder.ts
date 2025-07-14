@@ -1,7 +1,7 @@
 import useSWR, { mutate } from 'swr';
 import useSWRMutation from 'swr/mutation';
 import { OrderData, OrderResult, CreateOrderSchemaType } from '@/types';
-import { API_ROUTES, getOrderSearchUrl } from '@/lib/routes';
+import { API_ROUTES, getOrderSearchUrl } from '@/app/[locale]/lib/routes';
 
 interface CreateOrderParams {
   data: Partial<OrderData>;

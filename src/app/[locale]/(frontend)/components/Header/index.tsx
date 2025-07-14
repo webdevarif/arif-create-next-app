@@ -1,10 +1,10 @@
 // index.ts
 "use client";
 import React, { useRef, useEffect, useState } from 'react';
-import { Link } from '@/lib/navigation';
+import { Link } from '@/app/[locale]/lib/navigation';
 import Image from 'next/image';
 import { Menu } from 'lucide-react';
-import { FRONTEND_ROUTES } from '@/lib/routes';
+import { FRONTEND_ROUTES } from '@/app/[locale]/lib/routes';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -15,8 +15,8 @@ import {
 } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
 import { Icons } from '@/components/icons';
-import { usePathname } from '@/lib/navigation';
-import { cn } from '@/lib/utils';
+import { usePathname } from '@/app/[locale]/lib/navigation';
+import { cn } from '@/app/[locale]/lib/utils';
 
 const Header: React.FC = () => {
     const [isOpen, setIsOpen] = React.useState(false);

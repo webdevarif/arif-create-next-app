@@ -1,6 +1,6 @@
 'use server';
 
-import { auth } from '@/lib/auth';
+import { auth } from '@/app/[locale]/lib/auth';
 import { ManagementService } from '@/app/[locale]/services/management';
 import {
   ManagementFilters,
@@ -43,7 +43,10 @@ export async function updateUserPlan(
   billingCycle: 'monthly' | 'yearly',
   endDate?: Date,
   status?: string,
-  locale?: string
+  adminName?: string,
+  locale?: string,
+  paymentAmount?: number,
+  paymentMethod?: string
 ): Promise<ManagementResponse> {
   try {
     const session = await auth();
@@ -56,7 +59,7 @@ export async function updateUserPlan(
     // Get admin's name for notification
     const adminName = session.user.name || session.user.username || 'Admin';
 
-    return await ManagementService.updateUserPlan(userId, plan, billingCycle, endDate, status, adminName, locale);
+    return await ManagementService.updateUserPlan(userId, plan, billingCycle, endDate, status, adminName, locale, paymentAmount, paymentMethod);
 
   } catch (error) {
     console.error('[ManagementActions] Error updating user plan:', error);

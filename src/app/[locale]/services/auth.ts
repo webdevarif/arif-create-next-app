@@ -1,6 +1,6 @@
-import { db } from '@/lib/db';
+import { db } from '@/app/[locale]/lib/db';
 import { nanoid } from 'nanoid';
-import { sendVerificationEmail } from '@/lib/mailer';
+import { sendVerificationEmail } from '@/app/[locale]/lib/mailer';
 
 export class EmailVerificationService {
   /**

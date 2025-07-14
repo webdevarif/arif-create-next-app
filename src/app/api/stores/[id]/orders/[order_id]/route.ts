@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { OrderService, StoreService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import {
   createErrorResponse,
   createSuccessResponse,
   handleApiError
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 
 // GET - Get single order
 export async function GET(

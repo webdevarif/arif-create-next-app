@@ -2,13 +2,13 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { StoreService } from "@/app/[locale]/services/main";
-import RESPONSE_CODE from '@/lib/response-code';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import {
   createErrorResponse,
   createSuccessResponse,
   handleApiError,
   parseAndValidateRequest
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 
 // GET store by ID
 export async function GET(

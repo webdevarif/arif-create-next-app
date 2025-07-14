@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Truck, RefreshCw, ChevronUp, ChevronDown } from 'lucide-react';
 import { useCourierData } from '@/hooks/useCourier';
-import { formatDate } from '@/lib/utils';
+import { formatDate } from '@/app/[locale]/lib/utils';
 import Loading from '@/components/common/loading';
 import { ErrorState } from '@/components/common/error-state';
 import { EmptyState } from '@/components/common/empty-state';

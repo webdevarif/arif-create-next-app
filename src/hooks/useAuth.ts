@@ -1,5 +1,5 @@
 import { useSession, signIn } from "next-auth/react";
-import { ExtendedUser } from "@/lib/next-auth";
+import { ExtendedUser } from "@/app/[locale]/lib/next-auth";
 import { LoginFormSchemaType } from "@/types";
 import { useState } from 'react';
 import { RegisterFormSchemaType } from '@/types';

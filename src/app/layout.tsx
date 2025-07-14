@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { sofia_pro } from "@/lib/fonts";
+import { sofia_pro } from "@/app/[locale]/lib/fonts";
 import { Toaster } from "@/components/ui/sonner";
 import { Poppins, Hind_Siliguri } from "next/font/google";
 import { ThemeProvider } from "@/components/providers/theme-provider";

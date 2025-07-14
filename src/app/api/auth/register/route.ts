@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AuthService } from '@/app/[locale]/services/external';
 import { registerFormSchema } from '@/types/schemas';
-import { normalizePhoneNumber } from '@/lib/utils';
+import { normalizePhoneNumber } from '@/app/[locale]/lib/utils';
 import { StoreService } from '@/app/[locale]/services/main';
 
 export async function POST(request: NextRequest) {

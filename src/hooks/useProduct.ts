@@ -1,7 +1,7 @@
 import useSWR from 'swr';
 import { ProductData } from '@/types';
 import { useState, useEffect, useCallback } from 'react';
-import { API_ROUTES, getProductSearchUrl } from '@/lib/routes';
+import { API_ROUTES, getProductSearchUrl } from '@/app/[locale]/lib/routes';
 
 interface ProductSearchResult {
     products: ProductData[];

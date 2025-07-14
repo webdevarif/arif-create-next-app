@@ -20,7 +20,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Link } from '@/lib/navigation';
+import { Link } from '@/app/[locale]/lib/navigation';
 import Error from '@/components/common/error';
 import Success from '@/components/common/success';
 import Loading from '@/components/common/loading';
@@ -30,7 +30,7 @@ import { Icons } from '@/components/icons';
 import { Heading } from '../common/typography';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { checkUsernameUnique, checkEmailUnique, checkPhoneUnique, checkWebsiteUnique } from '@/actions/authActions';
-import { handleUsernameInput, handlePhoneInput, handleNoSpacesInput, normalizePhoneNumber } from '@/lib/utils';
+import { handleUsernameInput, handlePhoneInput, handleNoSpacesInput, normalizePhoneNumber } from '@/app/[locale]/lib/utils';
 
 const RegisterForm = () => {
     const [error, setError] = useState<string | undefined>("");

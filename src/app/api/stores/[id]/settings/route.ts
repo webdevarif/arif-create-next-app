@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { StoreService } from '@/app/[locale]/services/main';
-import { createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+import { createErrorResponse, createSuccessResponse, handleApiError } from '@/app/[locale]/lib/utils';
 
 // Helper to get store's API key and base domain (fetch from DB)
 async function getStoreApiInfo(storeId: number) {
   const store = await StoreService.getStoreById(storeId);
   // Use extractDomain to get the base domain (no protocol)
-  const { extractDomain } = await import('@/lib/utils');
+  const { extractDomain } = await import('@/app/[locale]/lib/utils');
   const baseDomain = store?.url ? extractDomain(store.url) : '';
   return { apiKey: store?.api_key, baseDomain };
 }

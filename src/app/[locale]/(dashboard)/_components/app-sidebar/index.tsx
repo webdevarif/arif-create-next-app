@@ -1,7 +1,7 @@
 "use client"
 import * as React from "react";
-import { cn } from '@/lib/utils';
-import { removeLocalePrefix } from '@/lib/utils';
+import { cn } from '@/app/[locale]/lib/utils';
+import { removeLocalePrefix } from '@/app/[locale]/lib/utils';
 import { usePathname } from 'next/navigation';
 import {
   IconAlertCircle,
@@ -32,7 +32,7 @@ import {
 import { NavMain } from "./nav-main";
 import { Button } from "@/components/ui/button";
 import { dashboardMenu, storeMenu } from './menus';
-import { Link } from "@/lib/navigation";
+import { Link } from "@/app/[locale]/lib/navigation";
 import Image from "next/image";
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

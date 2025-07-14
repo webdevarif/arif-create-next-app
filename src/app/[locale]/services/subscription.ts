@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { db } from '@/app/[locale]/lib/db';
 import { 
   Subscription, 
   SubscriptionPlan, 
@@ -12,7 +12,7 @@ import {
   getDefaultPlan, 
   isUnlimited,
   calculateUsagePercentage 
-} from '@/lib/subscription-config';
+} from '@/app/[locale]/lib/subscription-config';
 
 // Temporary type assertion until Prisma client is regenerated
 const dbWithSubscription = db as any;
@@ -41,7 +41,8 @@ export class SubscriptionService {
   static async createOrUpdateSubscription(
     userId: number, 
     planName: string, 
-    status: string = 'active'
+    status: string = 'active',
+    nextBillingAt?: Date | null
   ): Promise<Subscription | null> {
     try {
       const plan = getPlanByName(planName);
@@ -62,6 +63,7 @@ export class SubscriptionService {
           blacklist_enabled: plan.blacklist_enabled,
           abandoned_cart_enabled: plan.abandoned_cart_enabled,
           courier_integrations: plan.courier_integrations.join(','),
+          next_billing_at: nextBillingAt !== undefined ? nextBillingAt : new Date(new Date().setMonth(new Date().getMonth() + 1)),
           // Removed: amount, currency, billing_cycle (not in SubscriptionPlan)
           updated_at: new Date()
         },
@@ -71,7 +73,7 @@ export class SubscriptionService {
           status: status,
           billing_cycle: 'monthly', // Default or set as needed
           start_date: new Date(),
-          next_billing_at: new Date(new Date().setMonth(new Date().getMonth() + 1)),
+          next_billing_at: nextBillingAt !== undefined ? nextBillingAt : new Date(new Date().setMonth(new Date().getMonth() + 1)),
           max_stores: plan.max_stores,
           max_orders: plan.max_orders,
           max_customers: plan.max_customers,

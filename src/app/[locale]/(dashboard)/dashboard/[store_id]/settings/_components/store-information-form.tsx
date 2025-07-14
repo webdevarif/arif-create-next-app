@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Icons } from '@/components/icons';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { API_ROUTES } from '@/lib/routes';
+import { API_ROUTES } from '@/app/[locale]/lib/routes';
 
 interface StoreInformationFormProps {
   store: StoreEntityData | null;

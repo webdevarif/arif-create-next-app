@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { db } from '@/lib/db';
-import RESPONSE_CODE from '@/lib/response-code';
+import { db } from '@/app/[locale]/lib/db';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import { 
   createErrorResponse, 
   createSuccessResponse, 
   handleApiError,
   validatePhoneNumber
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 import { StoreService } from '@/app/[locale]/services/main';
 import { OpenAiService } from '@/app/[locale]/services/external';
 

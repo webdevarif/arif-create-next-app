@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { BlacklistService, StoreService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
-import { createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
+import { createErrorResponse, createSuccessResponse, handleApiError } from '@/app/[locale]/lib/utils';
 
 // DELETE /api/stores/[id]/blacklist/bulk-actions
 export async function DELETE(

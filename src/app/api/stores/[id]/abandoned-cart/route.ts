@@ -1,14 +1,14 @@
 // src/app/api/stores/[id]/abandoned-cart/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { AbandonedService, StoreService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import {
   extractPaginationParams,
   createErrorResponse,
   createSuccessResponse,
   handleApiError,
   parseAndValidateRequest
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 import { addAbandonedCartSchema } from '@/types/schemas';
 
 // GET - List abandoned carts

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { API_ROUTES } from "@/lib/routes";
+import { API_ROUTES } from "@/app/[locale]/lib/routes";
 import ReactSelect from "react-select";
 
 interface OTPOption {

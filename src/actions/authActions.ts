@@ -2,7 +2,7 @@
 
 import { AuthService } from '@/app/[locale]/services/external';
 import { StoreUtils } from '@/app/[locale]/services/core';
-import { PasswordUtils } from '@/lib/utils';
+import { PasswordUtils } from '@/app/[locale]/lib/utils';
 import { loginFormSchema, registerFormSchema } from '@/types/schemas';
 import { LoginFormSchemaType, RegisterFormSchemaType } from '@/types';
 import { revalidatePath } from 'next/cache';
@@ -280,7 +280,7 @@ export async function resendVerificationEmailAction(identifier: string) {
 // Settings Actions
 export async function updateProfileAction(data: UpdateUserProfileData): Promise<UserUpdateResult> {
   try {
-    const { auth } = await import('@/lib/auth');
+    const { auth } = await import('@/app/[locale]/lib/auth');
     const { AuthService } = await import('@/app/[locale]/services/external');
     const { updateProfileSchema } = await import('@/types/schemas');
 
@@ -323,7 +323,7 @@ export async function updateProfileAction(data: UpdateUserProfileData): Promise<
 
 export async function changePasswordAction(data: ChangeUserPasswordData): Promise<PasswordChangeResult> {
   try {
-    const { auth } = await import('@/lib/auth');
+    const { auth } = await import('@/app/[locale]/lib/auth');
     const { AuthService } = await import('@/app/[locale]/services/external');
     const { changePasswordSchema } = await import('@/types/schemas');
 
@@ -368,7 +368,7 @@ export async function changePlanAction(data: {
   plan: 'FREE' | 'BASIC' | 'PRO' | 'ENTERPRISE';
 }): Promise<PlanChangeResult> {
   try {
-    const { auth } = await import('@/lib/auth');
+    const { auth } = await import('@/app/[locale]/lib/auth');
     const { AuthService } = await import('@/app/[locale]/services/external');
     const { changePlanSchema } = await import('@/types/schemas');
 

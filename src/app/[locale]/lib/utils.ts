@@ -1,11 +1,11 @@
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { db } from '@/lib/db';
-import RESPONSE_CODE from '@/lib/response-code';
+import { auth } from '@/app/[locale]/lib/auth';
+import { db } from '@/app/[locale]/lib/db';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import { v4 as uuidv4 } from 'uuid';
-import { locales } from '@/lib/navigation';
+import { locales } from '@/app/[locale]/lib/navigation';
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import { StoreService } from '@/app/[locale]/services/main';
 

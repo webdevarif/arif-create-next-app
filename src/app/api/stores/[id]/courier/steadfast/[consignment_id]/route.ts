@@ -7,9 +7,9 @@ import {
   handleApiError,
   getCourierApiConfig,
   makeSteadfastRequest
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 import { StoreService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 // import types if needed from '@/types/core' or '@/types/main'
 
 // Helper to fetch Steadfast status by consignment ID using centralized route

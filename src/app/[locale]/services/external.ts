@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { db } from '@/lib/db';
-import { generateOrderId, generateTrackingCode } from '@/lib/utils';
+import { auth } from '@/app/[locale]/lib/auth';
+import { db } from '@/app/[locale]/lib/db';
+import { generateOrderId, generateTrackingCode } from '@/app/[locale]/lib/utils';
 import { 
   validatePhoneNumber, 
   normalizePhoneNumber,
@@ -14,8 +14,8 @@ import {
   parseAndValidateRequest,
   extractPaginationParams,
   createPaginationResponse
-} from '@/lib/utils';
-import RESPONSE_CODE from '@/lib/response-code';
+} from '@/app/[locale]/lib/utils';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import { z } from 'zod';
 import { ServiceUtils } from "./core";
 import { SubscriptionService } from "./subscription";
@@ -1363,6 +1363,12 @@ export class AuthService {
         };
       }
 
+      // Determine if this is an upgrade (moving to a higher tier plan)
+      const planHierarchy = ['FREE', 'BASIC', 'PRO', 'ENTERPRISE'];
+      const currentPlanIndex = planHierarchy.indexOf(user.plan || 'FREE');
+      const newPlanIndex = planHierarchy.indexOf(plan);
+      const isUpgrade = newPlanIndex > currentPlanIndex;
+
       // Update user plan
       const updatedUser = await db.user.update({
         where: { id: userId },
@@ -1372,13 +1378,18 @@ export class AuthService {
         },
       });
 
+      // For upgrades, set status to 'inactive' and next_billing_at to null
+      // For downgrades or same plan, set status to 'active'
+      const subscriptionStatus = isUpgrade ? 'inactive' : 'active';
+      const nextBillingAt = isUpgrade ? null : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days from now
+
       // Update subscription in SubscriptionService
-      await SubscriptionService.createOrUpdateSubscription(userId, plan, 'active');
+      await SubscriptionService.createOrUpdateSubscription(userId, plan, subscriptionStatus, nextBillingAt);
 
       return {
         success: true,
         user: updatedUser,
-        message: `Successfully changed to ${plan} plan`
+        message: `Successfully changed to ${plan} plan${isUpgrade ? ' (payment required)' : ''}`
       };
 
     } catch (error) {

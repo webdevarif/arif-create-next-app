@@ -1,8 +1,8 @@
 // /api/stores/[id]/customers/bulk-actions
 import { NextRequest, NextResponse } from 'next/server';
 import { CustomerService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
-import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
+import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/app/[locale]/lib/utils';
 
 // DELETE /api/stores/[id]/customers/bulk-actions
 export async function DELETE(

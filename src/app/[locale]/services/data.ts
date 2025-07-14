@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db } from "@/app/[locale]/lib/db";
 import { ServiceUtils, StoreUtils, CustomerUtils, OrderUtils } from "./core";
 import { 
   StoreEntityData, 
@@ -12,12 +12,12 @@ import {
   OrderResult,
   DistrictResult
 } from "@/types/schemas";
-import RESPONSE_CODE from "@/lib/response-code";
-import { processOrderAttribution, extractDomain, generateApiKey, generateOrderId, generateTrackingCode } from "@/lib/utils";
+import RESPONSE_CODE from "@/app/[locale]/lib/response-code";
+import { processOrderAttribution, extractDomain, generateApiKey, generateOrderId, generateTrackingCode } from "@/app/[locale]/lib/utils";
 import { v4 as uuidv4 } from 'uuid';
-import { validatePhoneNumber, normalizePhoneNumber } from '@/lib/utils';
+import { validatePhoneNumber, normalizePhoneNumber } from '@/app/[locale]/lib/utils';
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { auth } from '@/app/[locale]/lib/auth';
 import { 
   createErrorResponse, 
   createSuccessResponse, 
@@ -27,7 +27,7 @@ import {
   parseAndValidateRequest,
   extractPaginationParams,
   createPaginationResponse
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 import { z } from 'zod';
 
 /**

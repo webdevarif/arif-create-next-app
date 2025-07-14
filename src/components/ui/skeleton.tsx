@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils"
+import { cn } from "@/app/[locale]/lib/utils"
 
 function Skeleton({
   className,

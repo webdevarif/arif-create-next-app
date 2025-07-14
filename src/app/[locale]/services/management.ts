@@ -1,4 +1,4 @@
-import { db } from '@/lib/db';
+import { db } from '@/app/[locale]/lib/db';
 import { SubscriptionService } from './subscription';
 import { NotificationService } from './notifications';
 import { AuthService } from './external';
@@ -241,7 +241,9 @@ export class ManagementService {
     endDate?: Date,
     status?: string,
     updatedBy?: string,
-    locale?: string
+    locale?: string,
+    paymentAmount?: number,
+    paymentMethod?: string
   ): Promise<ManagementResponse> {
     try {
       // Validate required fields
@@ -288,14 +290,17 @@ export class ManagementService {
         status || 'active'
       );
 
-      // Update subscription with custom end date
+      // Update subscription with custom end date and payment info
       if (subscription) {
         await db.subscription.update({
           where: { user_id: userId },
           data: {
             next_billing_at: calculatedEndDate,
             billing_cycle: billingCycle,
-            status: status || 'active'
+            status: status || 'active',
+            amount: paymentAmount,
+            currency: 'BDT', // Always BDT
+            payment_method: paymentMethod
           }
         });
       }

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import createMiddleware from 'next-intl/middleware';
-import { locales } from '@/lib/navigation';
-import { auth } from "@/lib/auth";
-import { removeLocalePrefix } from '@/lib/utils';
+import { locales } from '@/app/[locale]/lib/navigation';
+import { auth } from "@/app/[locale]/lib/auth";
+import { removeLocalePrefix } from '@/app/[locale]/lib/utils';
 
 import { 
   PUBLIC_ROUTES, 
@@ -12,7 +12,7 @@ import {
   PROTECTED_ROUTES, 
   DEFAULT_LOGIN_REDIRECT,
 }
-  from '@/lib/routes';
+  from '@/app/[locale]/lib/routes';
   
 // export const runtime = "experimental-edge";
 

@@ -1,13 +1,13 @@
 import { Heading, Text } from '@/components/common/typography'
 import { Icons } from '@/components/icons'
 import { Button } from '@/components/ui/button'
-import { Link } from '@/lib/navigation'
+import { Link } from '@/app/[locale]/lib/navigation'
 import React from 'react';
 
 import BGIMAGE2 from './02.jpg';
 import BGIMAGE1 from './01.jpg';
 import Image from 'next/image';
-import { REGISTER } from '@/lib/routes';
+import { REGISTER } from '@/app/[locale]/lib/routes';
 
 const AboutUs = () => {
   return (

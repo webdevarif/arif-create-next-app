@@ -11,7 +11,7 @@ import { CustomerEntity, OrderEntity, StoreEntityData } from '@/types';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useOrders } from '@/hooks/useOrder';
 import { toast } from 'sonner';
-import { API_ROUTES } from '@/lib/routes';
+import { API_ROUTES } from '@/app/[locale]/lib/routes';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetClose } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { useNProgressFetch } from '@/hooks/useNProgress';

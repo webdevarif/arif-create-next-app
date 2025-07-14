@@ -1,9 +1,9 @@
 // auth.ts
 import NextAuth from "next-auth";
 import { PrismaAdapter } from '@auth/prisma-adapter';
-import { ERROR, LOGIN } from "@/lib/routes";
-import { db as database } from "@/lib/db";
-import authConfig from "@/lib/auth.config";
+import { ERROR, LOGIN } from "@/app/[locale]/lib/routes";
+import { db as database } from "@/app/[locale]/lib/db";
+import authConfig from "@/app/[locale]/lib/auth.config";
 
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
@@ -44,7 +44,6 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
                 token.role = user.role;
                 token.isOauth = account.provider !== 'credentials';
             }
-
             return token;
         },
         async session({ session, token }) {

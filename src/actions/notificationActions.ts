@@ -1,6 +1,6 @@
 'use server';
 
-import { auth } from '@/lib/auth';
+import { auth } from '@/app/[locale]/lib/auth';
 import { NotificationService } from '@/app/[locale]/services/notifications';
 import { NotificationFilters, NotificationResponse, NotificationStatsResponse } from '@/types/notifications';
 

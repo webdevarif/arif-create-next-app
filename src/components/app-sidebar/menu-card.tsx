@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from "@/components/ui/card";
 import { Icons } from '@/components/icons';
 import { useAppSelector } from '@/store/hooks';
-import { cn } from '@/lib/utils';
+import { cn } from '@/app/[locale]/lib/utils';
 import { useTranslations } from 'next-intl';
 import { SkeletonCard } from '@/components/common/skeleton';
-import { checkSubscriptionStatus, getSubscriptionStatusMessage } from '@/lib/subscription-utils';
-import { DASHBOARD_ROUTES } from '@/lib/routes';
+import { checkSubscriptionStatus, getSubscriptionStatusMessage } from '@/app/[locale]/lib/subscription-utils';
+import { DASHBOARD_ROUTES } from '@/app/[locale]/lib/routes';
 
 const MenuCard = () => {
   const { plan, planLimits, paymentStatus, endDate } = useAppSelector((state) => state.subscription);
@@ -84,7 +84,9 @@ const MenuCard = () => {
     );
   }
 
-  // Show upgrade message for paid active accounts
+  // Show upgrade message for paid active accounts, or contact support for highest plan
+  const isHighestPlan = plan === 'ENTERPRISE';
+  
   return (
     <Card className="mx-auto mt-6 max-w-[230px] w-full bg-[#205A52] border-none text-white">
       <CardContent>
@@ -95,13 +97,21 @@ const MenuCard = () => {
         </div>
         <div className='flex flex-col gap-2 text-center'>
           <h3 className='text-lg font-semibold'>{t('planTitle', { plan })}</h3>
-          <p className='text-sm text-white/50 font-light mb-4'>{t('upgradeMessage')}</p>
+          <p className='text-sm text-white/50 font-light mb-4'>
+            {isHighestPlan ? t('contactSupportMessage') : t('upgradeMessage')}
+          </p>
           <Button 
             variant={'default'} 
             className='w-full bg-white text-[#205A52] font-semibold hover:bg-white/85'
-            onClick={() => window.location.href = DASHBOARD_ROUTES.SETTINGS.url as string}
+            onClick={() => {
+              if (isHighestPlan) {
+                window.open(getWhatsAppUrl('whatsapp_support'), '_blank');
+              } else {
+                window.location.href = DASHBOARD_ROUTES.SETTINGS.url as string;
+              }
+            }}
           >
-            {t('upgradeButton')}
+            {isHighestPlan ? t('contactSupport') : t('upgradeButton')}
           </Button>
         </div>
       </CardContent>

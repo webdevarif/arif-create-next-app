@@ -1,7 +1,7 @@
-import { db } from "@/lib/db";
+import { db } from "@/app/[locale]/lib/db";
 import { BaseResult } from "@/types/core";
-import RESPONSE_CODE from "@/lib/response-code";
-import { generateApiKey, generateOrderId, validatePhoneNumber, normalizePhoneNumber, extractDomain } from "@/lib/utils";
+import RESPONSE_CODE from "@/app/[locale]/lib/response-code";
+import { generateApiKey, generateOrderId, validatePhoneNumber, normalizePhoneNumber, extractDomain } from "@/app/[locale]/lib/utils";
 import { 
   StoreEntityData, 
   CustomerEntity, 

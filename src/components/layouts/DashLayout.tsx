@@ -6,8 +6,9 @@ import {
 import Header from "@/app/[locale]/(dashboard)/_components/header";
 import AppSidebar from "@/components/app-sidebar";
 import Navbar from '@/components/app-sidebar/navbar';
-import { getDashboardMenusByKeys } from '@/lib/routes';
-import { cn } from '@/lib/utils';
+import { getDashboardMenusByKeys } from '@/app/[locale]/lib/routes';
+import { cn } from '@/app/[locale]/lib/utils';
+import { useTranslations } from 'next-intl';
 
 type Props = {
     children?: ReactNode;
@@ -16,7 +17,8 @@ type Props = {
 };
 
 export default function DashLayout({ children, sidebarFooter, className }: Props) {
-    const dashMenus = getDashboardMenusByKeys();
+    const t = useTranslations();
+    const dashMenus = getDashboardMenusByKeys(t);
     
     return (
         <SidebarProvider

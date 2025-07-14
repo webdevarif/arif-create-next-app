@@ -1,7 +1,7 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { CustomerService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
-import { authenticateApiRequest, validatePhoneNumber, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
+import { authenticateApiRequest, validatePhoneNumber, createErrorResponse, createSuccessResponse, handleApiError } from '@/app/[locale]/lib/utils';
 
 export async function GET(
     request: NextRequest,

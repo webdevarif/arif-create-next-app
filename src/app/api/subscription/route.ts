@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { auth } from '@/app/[locale]/lib/auth';
 import { SubscriptionService } from '@/app/[locale]/services/subscription';
-import { SUBSCRIPTION_PLANS } from '@/lib/subscription-config';
+import { SUBSCRIPTION_PLANS } from '@/app/[locale]/lib/subscription-config';
 
 export async function GET(request: NextRequest) {
   try {

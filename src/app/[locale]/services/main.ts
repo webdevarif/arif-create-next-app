@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import https from 'https';
-import { auth } from '@/lib/auth';
-import { db } from '@/lib/db';
+import { auth } from '@/app/[locale]/lib/auth';
+import { db } from '@/app/[locale]/lib/db';
 import { 
   generateOrderId, 
   generateTrackingCode, 
@@ -21,8 +21,8 @@ import {
   getDeviceType,
   getBrowserAndOS,
   generateInvoiceId
-} from '@/lib/utils';
-import RESPONSE_CODE from '@/lib/response-code';
+} from '@/app/[locale]/lib/utils';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import { z } from 'zod';
 import { ServiceUtils, StoreUtils, CustomerUtils, OrderUtils } from "./core";
 import { EmailVerificationService } from "./auth";
@@ -38,7 +38,7 @@ import {
   OrderResult,
   DistrictResult
 } from "@/types/schemas";
-import { API_ROUTES, WP_API_BASE } from '@/lib/routes';
+import { API_ROUTES, WP_API_BASE } from '@/app/[locale]/lib/routes';
 
 // Type definitions for validation results
 interface ValidationResult {

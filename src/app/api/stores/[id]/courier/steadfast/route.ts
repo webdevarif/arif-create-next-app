@@ -8,9 +8,9 @@ import {
   handleApiError,
   getCourierApiConfig,
   makeSteadfastRequest
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 import { StoreService, OrderService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 
 export async function POST(
   request: NextRequest,

@@ -4,10 +4,10 @@ import { Heading, Text } from '@/components/common/typography';
 import { Icons } from '@/components/icons';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { cn } from '@/app/[locale]/lib/utils';
 import { useTranslations } from 'next-intl';
 import { getPlans } from '@/app/[locale]/_components/data/plans';
-import { Link } from '@/lib/navigation';
+import { Link } from '@/app/[locale]/lib/navigation';
 
 const Pricing = () => {
     const t = useTranslations('Plans');

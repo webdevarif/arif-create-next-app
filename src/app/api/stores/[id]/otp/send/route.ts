@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { OTPService } from '@/app/[locale]/services/external';
-import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/app/[locale]/lib/utils';
 import { sendOtpSchema } from '@/types/schemas';
 
 export async function POST(

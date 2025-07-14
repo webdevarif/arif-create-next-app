@@ -1,3 +1,3 @@
 //pages/api/auth/[...nextauth].js
-import { handlers } from "@/lib/auth";
+import { handlers } from "@/app/[locale]/lib/auth";
 export const { GET, POST } = handlers

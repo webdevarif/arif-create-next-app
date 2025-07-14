@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Link } from '@/lib/navigation';
+import { Link } from '@/app/[locale]/lib/navigation';
 import { loginAction } from '@/actions/authActions';
 import Error from '@/components/common/error';
 import Loading from '@/components/common/loading';

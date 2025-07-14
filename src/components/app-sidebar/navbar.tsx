@@ -2,10 +2,10 @@
 
 import { ReactNode } from 'react'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../ui/sidebar';
-import { Link } from '@/lib/navigation';
+import { Link } from '@/app/[locale]/lib/navigation';
 import { usePathname } from 'next/navigation';
-import { cn } from '@/lib/utils';
-import { removeLocalePrefix } from '@/lib/utils';
+import { cn } from '@/app/[locale]/lib/utils';
+import { removeLocalePrefix } from '@/app/[locale]/lib/utils';
 
 interface NavbarProps {
   menus: {

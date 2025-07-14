@@ -1,6 +1,6 @@
 import { Icons } from "@/components/icons";
 import React from 'react';
-import { getCourierApiConfig } from '@/lib/utils';
+import { getCourierApiConfig } from '@/app/[locale]/lib/utils';
 
 // Base routes
 export const LOGIN = "/login";
@@ -153,71 +153,77 @@ export const FRONTEND_ROUTES = {
     REGISTER: '/register',
 }
 
-// Dashboard Routes
+// Dashboard Routes with translation keys
 export const DASHBOARD_ROUTES = { 
     DASHBOARD: {
         id: 1,
-        name: 'Dashboard',
+        nameKey: 'Menu.dashboard',
         icon: Icons.home,
         url: DASHBOARD,
     },
     STORE_DASHBOARD: {
         id: 2,
-        name: 'Dashboard',
+        nameKey: 'Menu.dashboard',
         icon: Icons.home,
         url: '/',
     },
     STORES: {
         id: 3,
-        name: 'Stores',
+        nameKey: 'Menu.stores',
         icon: Icons.storePlus,
         url: '/dashboard/stores',
     },
     ORDERS: {
         id: 4,
-        name: 'Orders',
+        nameKey: 'Menu.orders',
         icon: Icons.shoppingBagFavorite,
         url: '/dashboard/orders',
     },
     STORE_ORDERS: {
         id: 5,
-        name: 'Orders',
+        nameKey: 'Menu.orders',
         icon: Icons.shoppingBagFavorite,
         url: '/orders',
     },
     CUSTOMERS: {
         id: 6,
-        name: 'Customers',
+        nameKey: 'Menu.customers',
         icon: Icons.usersAlt,
         url: 'dashboard/customers',
     },
     STORE_CUSTOMERS: {
         id: 7,
-        name: 'Customers',
+        nameKey: 'Menu.customers',
         icon: Icons.usersAlt,
         url: '/customers',
     },
     STORE_BLACKLIST: {
         id: 8,
-        name: 'Blacklist',
+        nameKey: 'Menu.blacklist',
         icon: Icons.shieldUser,
         url: '/blacklists',
     },
     STORE_ABANDONED: {
         id: 9,
-        name: 'Abandoned',
+        nameKey: 'Menu.abandoned',
         icon: Icons.abandoned,
         url: '/abandoned',
     },
     STORE_FRAUD_CHECK: {
         id: 10,
-        name: 'Fraud Check',
+        nameKey: 'Menu.fraudCheck',
         icon: Icons.shield,
         url: '/fraud-check',
     },
+    STORE_SETTINGS: {
+        id: 11,
+        nameKey: 'Menu.settings',
+        icon: Icons.cogs,
+        url: '/settings',
+    },
     SETTINGS: {
         id: 11,
-        name: 'Settings',
+        nameKey: 'Menu.settings',
         icon: Icons.cogs,
         url: '/dashboard/settings',
     },
@@ -226,23 +232,26 @@ export const DASHBOARD_ROUTES = {
 // Default dashboard menu items (most commonly used)
 export const DEFAULT_DASHBOARD_MENUS = ['DASHBOARD', 'STORES', 'SETTINGS'];
 
-// Helper function to get all dashboard menu items
-export const getDashboardMenus = () => Object.values(DASHBOARD_ROUTES).map(menu => ({
-  ...menu,
-  icon: typeof menu.icon === 'function' ? React.createElement(menu.icon) : menu.icon,
-}));
-
-// Type for dashboard menu items with icon string key
+// Type for dashboard menu items with translation support
 export type DashboardMenuItemWithIcon = {
   id: number;
   name: string;
+  nameKey: string;
   icon: React.ReactNode;
   url: string;
 };
 
-// Helper function to get specific dashboard menu items with default fallback
+// Helper function to get all dashboard menu items with translations
+export const getDashboardMenus = (t: (key: string) => string) => Object.values(DASHBOARD_ROUTES).map(menu => ({
+  ...menu,
+  name: t(menu.nameKey),
+  icon: typeof menu.icon === 'function' ? React.createElement(menu.icon) : menu.icon,
+}));
+
+// Helper function to get specific dashboard menu items with default fallback and translations
 // Supports both predefined keys and custom menu objects, with optional prefix to prepend to URLs
 export const getDashboardMenusByKeys = (
+    t: (key: string) => string,
     keys?: (keyof typeof DASHBOARD_ROUTES | typeof DASHBOARD_ROUTES[keyof typeof DASHBOARD_ROUTES])[],
     prefix?: string | number
 ): DashboardMenuItemWithIcon[] => {
@@ -252,6 +261,7 @@ export const getDashboardMenusByKeys = (
             const menu = DASHBOARD_ROUTES[key as keyof typeof DASHBOARD_ROUTES];
             return {
                 ...menu,
+                name: t(menu.nameKey),
                 icon: typeof menu.icon === 'function' ? React.createElement(menu.icon) : menu.icon,
             } as DashboardMenuItemWithIcon;
         });
@@ -264,12 +274,14 @@ export const getDashboardMenusByKeys = (
             const menu = DASHBOARD_ROUTES[item];
             return {
                 ...menu,
+                name: t(menu.nameKey),
                 icon: typeof menu.icon === 'function' ? React.createElement(menu.icon) : menu.icon,
             } as DashboardMenuItemWithIcon;
         }
-        // If item is an object (custom menu), ensure icon is rendered
+        // If item is an object (custom menu), ensure icon is rendered and name is translated
         return {
             ...item,
+            name: item.nameKey ? t(item.nameKey) : (item as any).name || '',
             icon: typeof item.icon === 'function' ? React.createElement(item.icon) : item.icon,
         } as DashboardMenuItemWithIcon;
     });
@@ -293,9 +305,9 @@ export const getDashboardMenusByKeys = (
     return menus;
 };
 
-// Helper function to get store-specific dashboard menus with dynamic store ID
-export const getStoreDashboardMenus = (storeId: string | number) => {
-    const storeMenus = getDashboardMenusByKeys(["STORE_DASHBOARD", "ORDERS", "CUSTOMERS", "STORE_BLACKLIST", "STORE_ABANDONED", "STORE_FRAUD_CHECK", "SETTINGS"]);
+// Helper function to get store-specific dashboard menus with dynamic store ID and translations
+export const getStoreDashboardMenus = (t: (key: string) => string, storeId: string | number) => {
+    const storeMenus = getDashboardMenusByKeys(t, ["STORE_DASHBOARD", "ORDERS", "CUSTOMERS", "STORE_BLACKLIST", "STORE_ABANDONED", "STORE_FRAUD_CHECK", "SETTINGS"]);
     
     // Replace the dynamic store_id in URLs
     return storeMenus.map(menu => {

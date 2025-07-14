@@ -143,6 +143,7 @@ export interface DataTableProps<TData> {
   onPageChange?: (page: number) => void
   onPageSizeChange?: (size: number) => void
   isLoading?: boolean
+  noDataComponent?: React.ReactNode;
 }
 
 export function DataTable<TData>({
@@ -160,6 +161,7 @@ export function DataTable<TData>({
   onPageChange,
   onPageSizeChange,
   isLoading = false,
+  noDataComponent,
 }: DataTableProps<TData>) {
   // Use the data prop directly
   const data = initialData;
@@ -295,8 +297,6 @@ export function DataTable<TData>({
       onRowSelectionChange(selectedRows)
     }
   }, [rowSelection, onRowSelectionChange, table])
-
-  console.log('[DataTable] data:', data);
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
@@ -464,7 +464,7 @@ export function DataTable<TData>({
                           colSpan={enhancedColumns.length}
                           className="h-24 text-center"
                         >
-                          No results.
+                          {noDataComponent ?? "No results."}
                         </TableCell>
                       </TableRow>
                     )
@@ -514,7 +514,7 @@ export function DataTable<TData>({
                         colSpan={enhancedColumns.length}
                         className="h-24 text-center"
                       >
-                        No results.
+                        {noDataComponent ?? "No results."}
                       </TableCell>
                     </TableRow>
                   )

@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { DEFAULT_LOGIN_REDIRECT } from '@/lib/routes'
+import { DEFAULT_LOGIN_REDIRECT } from '@/app/[locale]/lib/routes'
 import { signIn } from 'next-auth/react'
 import React from 'react'
 import { FcGoogle } from 'react-icons/fc'

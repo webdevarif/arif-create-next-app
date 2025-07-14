@@ -1,7 +1,7 @@
 import React, { useTransition } from 'react';
 import { CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import CustomCard from '@/components/common/custom-card';
-import { Form, FormControl, FormItem, FormField, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormItem, FormField, FormMessage, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,10 +12,12 @@ import { useStore } from '@/hooks/useStore';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { IconAlertCircle } from '@tabler/icons-react';
+import { useTranslations } from 'next-intl';
 
 const AddStoreForm = () => {
     const [isPending, startTransition] = useTransition();
     const { createStore, isCreating, createError, resetCreate } = useStore();
+    const t = useTranslations('Store');
 
     const form = useForm<AddStoreFormSchemaType>({
         resolver: zodResolver(addStoreFormSchema),
@@ -34,7 +36,7 @@ const AddStoreForm = () => {
                 const result = await createStore({ url: values.url, name: values.name || undefined });
                 
                 if (result) {
-                    toast.success("Site added successfully!");
+                    toast.success(t('success'));
                     form.reset();
                 }
             } catch (error) {
@@ -57,7 +59,7 @@ const AddStoreForm = () => {
     <CustomCard>
         <CardHeader className='p-4 xl:p-6'>
             <CardTitle>
-                <h2 className="text-xl font-medium uppercase">Add Store</h2>
+                <h2 className="text-xl font-medium uppercase">{t('add')}</h2>
             </CardTitle>
         </CardHeader>
         <CardContent className='border-t border-white/10 p-4 xl:p-6'>
@@ -82,12 +84,32 @@ const AddStoreForm = () => {
                         name="url"
                         render={({ field }) => (
                             <FormItem className='w-full'>
+                                <FormLabel>{t('urlLabel')}</FormLabel>
                                 <FormControl>
                                     <Input
                                         {...field}
                                         disabled={isPending || isCreating}
                                         type='url'
-                                        placeholder='https://www.example.com'
+                                        placeholder={t('urlPlaceholder')}
+                                        className='w-full text-black bg-white'
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                    <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                            <FormItem className='w-full'>
+                                <FormLabel>{t('nameLabel')}</FormLabel>
+                                <FormControl>
+                                    <Input
+                                        {...field}
+                                        disabled={isPending || isCreating}
+                                        type='text'
+                                        placeholder={t('nameLabel')}
                                         className='w-full text-black bg-white'
                                     />
                                 </FormControl>
@@ -97,7 +119,7 @@ const AddStoreForm = () => {
                     />
                     <div>
                         <Button variant='primary' className='w-full w-[150px]' disabled={isPending || isCreating || !form.formState.isValid}>
-                            { (isPending || isCreating) ? 'Adding store...' : 'Add Store' }
+                            { (isPending || isCreating) ? t('adding') : t('add') }
                         </Button>
                     </div>
                 </div>

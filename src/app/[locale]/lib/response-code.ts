@@ -178,6 +178,22 @@ const RESPONSE_CODE = {
     ABANDONED_CART_INVALID_EMAIL: "ABANDONED_CART_INVALID_EMAIL", // invalid email for abandoned cart
     ABANDONED_CART_INVALID_STATUS: "ABANDONED_CART_INVALID_STATUS", // invalid status for abandoned cart
     ABANDONED_CART_INVALID_CART_DATA: "ABANDONED_CART_INVALID_CART_DATA", // invalid cart data for abandoned cart
+
+    // PLAN CHANGE REQUEST
+    PLAN_REQUEST_CREATED_SUCCESS: "PLAN_REQUEST_CREATED_SUCCESS", // plan change request created successfully
+    PLAN_REQUEST_CREATED_FAILED: "PLAN_REQUEST_CREATED_FAILED", // failed to create plan change request
+    PLAN_REQUEST_ALREADY_EXISTS: "PLAN_REQUEST_ALREADY_EXISTS", // user already has a pending request
+    PLAN_REQUEST_FETCHED_SUCCESS: "PLAN_REQUEST_FETCHED_SUCCESS", // plan change requests fetched successfully
+    PLAN_REQUEST_FETCHED_FAILED: "PLAN_REQUEST_FETCHED_FAILED", // failed to fetch plan change requests
+    PLAN_REQUEST_NOT_FOUND: "PLAN_REQUEST_NOT_FOUND", // plan change request not found
+    PLAN_REQUEST_PROCESSED_SUCCESS: "PLAN_REQUEST_PROCESSED_SUCCESS", // plan change request processed successfully
+    PLAN_REQUEST_PROCESSED_FAILED: "PLAN_REQUEST_PROCESSED_FAILED", // failed to process plan change request
+    PLAN_REQUEST_ALREADY_PROCESSED: "PLAN_REQUEST_ALREADY_PROCESSED", // request has already been processed
+    PLAN_REQUEST_CANCELLED_SUCCESS: "PLAN_REQUEST_CANCELLED_SUCCESS", // plan change request cancelled successfully
+    PLAN_REQUEST_CANCELLED_FAILED: "PLAN_REQUEST_CANCELLED_FAILED", // failed to cancel plan change request
+    PLAN_REQUEST_CANNOT_CANCEL: "PLAN_REQUEST_CANNOT_CANCEL", // cannot cancel a processed request
+    PLAN_REQUEST_STATS_FETCHED_SUCCESS: "PLAN_REQUEST_STATS_FETCHED_SUCCESS", // plan change request stats fetched successfully
+    PLAN_REQUEST_STATS_FETCHED_FAILED: "PLAN_REQUEST_STATS_FETCHED_FAILED", // failed to fetch plan change request stats
 };
 
 export default RESPONSE_CODE;

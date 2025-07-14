@@ -1,6 +1,6 @@
 import { SessionProvider } from "next-auth/react";
 import {ReactNode} from 'react';
-import { auth } from "@/lib/auth";
+import { auth } from "@/app/[locale]/lib/auth";
 type Props = {
     children?: ReactNode;
 };

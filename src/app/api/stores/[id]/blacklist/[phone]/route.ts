@@ -1,13 +1,13 @@
 // GET/PUT/DELETE/PATCH /api/stores/[id]/blacklist/[phone]
 import { NextRequest, NextResponse } from 'next/server';
 import { BlacklistService, StoreService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import {
   createErrorResponse,
   createSuccessResponse,
   handleApiError,
   parseAndValidateRequest
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 import { updateBlacklistSchema } from '@/types/schemas';
 
 // GET - Get single blacklist

@@ -8,11 +8,11 @@ import {
   SidebarMenu,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { Link } from "@/lib/navigation";
+import { Link } from "@/app/[locale]/lib/navigation";
 import Image from "next/image";
 import { ReactNode } from "react";
 import { SmoothScrollbar } from "@/components/common/smooth-scrollbar";
-import { DASHBOARD_ROUTES } from "@/lib/routes";
+import { DASHBOARD_ROUTES } from "@/app/[locale]/lib/routes";
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   children?: ReactNode;

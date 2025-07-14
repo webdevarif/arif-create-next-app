@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+import { createErrorResponse, createSuccessResponse, handleApiError } from '@/app/[locale]/lib/utils';
 import { StoreService, CustomerService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 
 // GET /api/stores/[id]/customers/[phone]
 export async function GET(

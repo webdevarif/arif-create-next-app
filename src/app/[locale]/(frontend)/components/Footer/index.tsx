@@ -1,14 +1,14 @@
 'use client';
 import React from 'react';
-import { Link } from '@/lib/navigation';
+import { Link } from '@/app/[locale]/lib/navigation';
 import BG from './footer-bg.svg';
 import { Icons } from '@/components/icons';
 import { Heading, Text } from '@/components/common/typography';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { FRONTEND_ROUTES } from '@/lib/routes';
-import { cn } from '@/lib/utils';
-import { usePathname } from '@/lib/navigation';
+import { FRONTEND_ROUTES } from '@/app/[locale]/lib/routes';
+import { cn } from '@/app/[locale]/lib/utils';
+import { usePathname } from '@/app/[locale]/lib/navigation';
 
 
 

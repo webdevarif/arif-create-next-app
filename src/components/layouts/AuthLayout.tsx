@@ -2,7 +2,7 @@ import {ReactNode} from 'react';
 import BG from '@/app/[locale]/(frontend)/components/Footer/footer-bg.svg';
 import ReviewCarousel from '@/app/[locale]/_components/common/review-carousel';
 import { Heading, Text } from '../common/typography';
-import { cn } from '@/lib/utils';
+import { cn } from '@/app/[locale]/lib/utils';
 
 type Props = {
     children?: ReactNode;

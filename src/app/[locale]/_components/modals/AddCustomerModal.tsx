@@ -25,7 +25,7 @@ import Success from "@/components/common/success"
 import { DistrictSelect } from '@/app/[locale]/_components/forms/orderForms/select-district';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { StoreEntityData } from '@/types';
-import { API_ROUTES } from '@/lib/routes';
+import { API_ROUTES } from '@/app/[locale]/lib/routes';
 
 const customerFormSchema = z.object({
   name: z.string().min(1, "Name is required"),

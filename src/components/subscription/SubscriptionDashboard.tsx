@@ -7,7 +7,7 @@ import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { useSubscription } from '@/hooks/useSubscription';
-import { formatLimit, isUnlimited } from '@/lib/subscription-config';
+import { formatLimit, isUnlimited } from '@/app/[locale]/lib/subscription-config';
 import { 
   IconPackage, 
   IconUsers, 

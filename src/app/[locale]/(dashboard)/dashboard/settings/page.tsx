@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2, Eye, EyeOff, Check, Crown, Zap, Star, Building } from 'lucide-react';
-import { SUBSCRIPTION_PLANS, formatLimit } from '@/lib/subscription-config';
+import { SUBSCRIPTION_PLANS, formatLimit } from '@/app/[locale]/lib/subscription-config';
 import { updateProfileAction, changePasswordAction, changePlanAction } from '@/actions/authActions';
 import { 
   accountFormSchema, 

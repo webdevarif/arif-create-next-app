@@ -1,11 +1,11 @@
 import { NextRequest } from 'next/server';
 import { StoreService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import {
   createErrorResponse,
   createSuccessResponse,
   handleApiError
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 
 export async function POST(
   request: NextRequest,

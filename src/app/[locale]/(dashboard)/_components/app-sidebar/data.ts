@@ -1,6 +1,6 @@
 //data.ts
 
-import { DASHBOARD } from "@/lib/routes";
+import { DASHBOARD } from "@/app/[locale]/lib/routes";
 import { IconAuth2fa, IconBrandBlogger, IconBrandGooglePhotos, IconDashboard, IconLockSquareRounded, IconSquares, IconUsers } from "@tabler/icons-react";
 
 export const generalMenu = [

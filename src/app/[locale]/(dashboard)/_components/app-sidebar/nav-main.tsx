@@ -13,7 +13,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import { Link } from "@/lib/navigation";
+import { Link } from "@/app/[locale]/lib/navigation";
 
 export function NavMain({
   items,

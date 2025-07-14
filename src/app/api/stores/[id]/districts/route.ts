@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import RESPONSE_CODE from '@/lib/response-code';
-import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
+import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/app/[locale]/lib/utils';
 
 // Static Bangladesh districts data
 const BANGLADESH_DISTRICTS = [

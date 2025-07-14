@@ -1,5 +1,5 @@
 import React from 'react';
-import { allPagesMetadata } from '@/lib/seo';
+import { allPagesMetadata } from '@/app/[locale]/lib/seo';
 import Hero from './_components/hero';
 import Features from '../components/Features';
 import AboutUs from '../components/AboutUs';

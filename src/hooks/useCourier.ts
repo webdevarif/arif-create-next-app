@@ -5,7 +5,7 @@ import { useState, useCallback } from 'react';
 
 import { CourierService } from '@/app/[locale]/services/external';
 import { SteadfastOrderRequest, SteadfastBulkOrderRequest } from '@/types/schemas';
-import { API_ROUTES } from '@/lib/routes';
+import { API_ROUTES } from '@/app/[locale]/lib/routes';
 
 // Courier API keys using centralized routes
 const COURIER_KEYS = {

@@ -1,6 +1,6 @@
 'use client';
 import React, { useState } from 'react';
-import { cn } from '@/lib/utils';
+import { cn } from '@/app/[locale]/lib/utils';
 import { StoreEntityData } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Icons } from '@/components/icons';

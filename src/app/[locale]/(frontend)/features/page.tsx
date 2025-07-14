@@ -1,5 +1,5 @@
 import React from 'react';
-import { allPagesMetadata } from '@/lib/seo';
+import { allPagesMetadata } from '@/app/[locale]/lib/seo';
 import Features from '../components/Features';
 
 export const metadata = allPagesMetadata.features;

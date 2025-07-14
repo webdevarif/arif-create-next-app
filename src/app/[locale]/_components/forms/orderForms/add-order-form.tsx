@@ -16,7 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { DistrictSelect } from './select-district';
 import { CustomerSelect } from './select-customer';
 import { Label } from '@/components/ui/label';
-import { generateInvoiceId } from '@/lib/utils';
+import { generateInvoiceId } from '@/app/[locale]/lib/utils';
 import { useNProgressForm } from '@/hooks/useNProgress';
 
 interface AddOrderFormProps {

@@ -16,7 +16,7 @@ import { toast } from "sonner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertCircle } from "lucide-react"
 import { Icons } from '@/components/icons'
-import { API_ROUTES } from '@/lib/routes'
+import { API_ROUTES } from '@/app/[locale]/lib/routes'
 
 interface AddSiteModalProps {
   isOpen: boolean

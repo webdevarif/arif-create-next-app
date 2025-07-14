@@ -3,7 +3,7 @@ import useSWRMutation from 'swr/mutation';
 import { BlacklistData, AddBlacklistSchemaType } from '@/types';
 import { useState, useEffect, useCallback } from 'react';
 import { BlacklistService } from '@/app/[locale]/services/main';
-import { getBlacklistSearchUrl } from '@/lib/routes';
+import { getBlacklistSearchUrl } from '@/app/[locale]/lib/routes';
 
 interface BlacklistSearchResult {
     blacklists: BlacklistData[];

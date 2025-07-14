@@ -11,7 +11,7 @@ import { useAbandoned, useConvertAbandonedToOrder } from '@/hooks/useAbandoned';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useRouter } from 'next/navigation';
-import { API_ROUTES } from '@/lib/routes';
+import { API_ROUTES } from '@/app/[locale]/lib/routes';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AbandonedCartOrderForm from './_components/abandoned-cart-order-form';
 

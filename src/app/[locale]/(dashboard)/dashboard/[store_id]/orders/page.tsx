@@ -1,8 +1,8 @@
 import MenuCard from '@/components/app-sidebar/menu-card';
 import { Store } from '@/types';
-import { allPagesMetadata } from '@/lib/seo';
+import { allPagesMetadata } from '@/app/[locale]/lib/seo';
 import Heading from './heading';
-import { auth } from '@/lib/auth';
+import { auth } from '@/app/[locale]/lib/auth';
 import { redirect } from 'next/navigation';
 import StoreLayout from '@/components/layouts/StoreLayout';
 import PageWrapper from './page-wrapper';

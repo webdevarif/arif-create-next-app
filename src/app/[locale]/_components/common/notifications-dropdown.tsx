@@ -15,9 +15,9 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useNotifications } from '@/hooks/useNotifications';
 import { formatDistanceToNow } from 'date-fns';
-import { cn } from '@/lib/utils';
+import { cn } from '@/app/[locale]/lib/utils';
 import { toast } from 'sonner';
-import { X, ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { X, ChevronDown, ChevronUp, ExternalLink, Quote } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 const priorityColors: Record<string, { icon: string; bg: string; dot: string; iconColor: string }> = {
@@ -68,6 +68,7 @@ const NotificationsDropdown = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const limit = 10;
   const {
     notifications,
     stats,
@@ -76,9 +77,16 @@ const NotificationsDropdown = () => {
     markAllAsRead,
     deleteNotificationItem,
     refetch,
+    total,
+    page,
+    totalPages,
+    hasNext,
+    hasPrev,
+    goToPage,
   } = useNotifications({
-    limit: 10,
-    is_read: false,
+    limit,
+    // Show all notifications, not just unread
+    // is_read: undefined,
     autoRefresh: true,
     refreshInterval: 30000,
   });
@@ -141,7 +149,7 @@ const NotificationsDropdown = () => {
       ...data
     };
     
-    console.log('[NotificationsDropdown] Translation data:', translationData);
+    // console.log('[NotificationsDropdown] Translation data:', translationData);
     return translationData;
   };
 
@@ -160,7 +168,7 @@ const NotificationsDropdown = () => {
       }
     } else {
       // If it's not a translation key (contains spaces or is long), return the text as is
-      console.log('[NotificationsDropdown] Treating as plain text:', text);
+      // console.log('[NotificationsDropdown] Treating as plain text:', text);
       return text;
     }
   };
@@ -218,24 +226,35 @@ const NotificationsDropdown = () => {
                 const dotClass = getPriorityDotClass(notification.priority);
                 const isExpanded = expandedId === notification.id;
                 return (
-                  <div
+                                    <div
                     key={notification.id}
                     className={cn(
-                      'relative flex flex-col px-3 py-2 group transition bg-white',
-                      !notification.is_read && 'bg-muted/20',
-                      notification.link ? 'cursor-pointer hover:bg-muted/30 active:bg-muted/40' : 'hover:bg-muted/40',
+                      'relative flex flex-col border-l-4',
+                      notification.is_read 
+                        ? 'bg-white border-l-transparent hover:bg-gray-50' 
+                        : 'bg-blue-50/30 border-l-blue-500 hover:bg-blue-50/50',
+                      notification.link ? 'cursor-pointer' : '',
                     )}
-                    style={{ minHeight: 48 }}
+                    style={{ minHeight: 64 }}
                     onMouseEnter={() => setHoveredId(notification.id)}
                     onMouseLeave={() => setHoveredId(null)}
                   >
-                    <div className="flex items-center gap-2">
+                    {/* Main notification content */}
+                    <div 
+                      className="flex items-start gap-3 px-3 py-2 cursor-pointer"
+                      onClick={() => setExpandedId(isExpanded ? null : notification.id)}
+                    >
                       {/* Avatar with icon */}
-                      {getPriorityAvatar(notification.priority)}
+                      <div className="flex-shrink-0 mt-0.5">
+                        {getPriorityAvatar(notification.priority)}
+                      </div>
                       {/* Main content */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1">
-                          <span className="font-semibold text-xs truncate max-w-[120px]" title={getNotificationText(notification.title, getTranslationData(notification.data))}>
+                          <span className={cn(
+                            "font-semibold text-xs truncate max-w-[120px]",
+                            notification.is_read ? "text-muted-foreground" : "text-foreground"
+                          )} title={getNotificationText(notification.title, getTranslationData(notification.data))}>
                             {getNotificationText(notification.title, getTranslationData(notification.data))}
                           </span>
                           {!notification.is_read && (
@@ -245,75 +264,109 @@ const NotificationsDropdown = () => {
                         <div className="text-xs text-muted-foreground mt-0.5 text-left line-clamp-1">
                           {stripMarkdown(getNotificationText(notification.message, getTranslationData(notification.data)))}
                         </div>
-                      </div>
-                      {/* Expand/collapse icon */}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={(e) => { e.stopPropagation(); setExpandedId(isExpanded ? null : notification.id); }}
-                        className="h-6 w-6 p-0 opacity-70 hover:opacity-100"
-                        title={isExpanded ? t('notifications.collapse') : t('notifications.expand')}
-                      >
-                        {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                      </Button>
-                      {/* Time and actions */}
-                      <div className="flex flex-col items-end justify-between h-full ml-2 min-w-[60px]">
-                        <span className="text-[10px] text-muted-foreground whitespace-nowrap mb-1">
-                          {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
-                        </span>
-                        <div className="flex items-center gap-1">
-                          {/* Only show check if unread */}
-                          {!notification.is_read && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => { e.stopPropagation(); handleMarkAsRead(notification.id); }}
-                              className="h-6 w-6 p-0 opacity-70 hover:opacity-100"
-                              title={t('notifications.markAsRead')}
-                            >
-                              <Icons.check className="h-3 w-3 text-green-600" />
-                            </Button>
-                          )}
-                          {/* Show delete only on hover */}
-                          {hoveredId === notification.id && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => { e.stopPropagation(); handleDeleteNotification(notification.id); }}
-                              className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
-                              title={t('notifications.delete')}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          )}
+                        {/* Time moved below */}
+                        <div className="flex items-center justify-between mt-1">
+                          <span className="text-[10px] text-muted-foreground">
+                            {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            {/* Only show check if unread */}
+                            {!notification.is_read && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={(e) => { e.stopPropagation(); handleMarkAsRead(notification.id); }}
+                                className="h-5 w-5 p-0 opacity-70 hover:opacity-100"
+                                title={t('notifications.markAsRead')}
+                              >
+                                <Icons.check className="h-3 w-3 text-green-600" />
+                              </Button>
+                            )}
+                            {/* Show delete only on hover */}
+                            {hoveredId === notification.id && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={(e) => { e.stopPropagation(); handleDeleteNotification(notification.id); }}
+                                className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive"
+                                title={t('notifications.delete')}
+                              >
+                                <X className="h-3 w-3" />
+                              </Button>
+                            )}
+                            {/* Expand/collapse icon - removed onClick since parent handles it */}
+                            <div className="h-5 w-5 flex items-center justify-center opacity-70">
+                              {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
-                    {/* Expanded content */}
-                    {isExpanded && (
-                      <div className="mt-2 mb-1 ml-10 mr-2 p-2 rounded bg-muted/10 border text-xs flex flex-col gap-1">
-                        <div className="font-semibold text-sm break-words">{getNotificationText(notification.title, getTranslationData(notification.data))}</div>
-                        <div className="break-words whitespace-pre-line">{stripMarkdown(getNotificationText(notification.message, getTranslationData(notification.data)))}</div>
-                        {notification.link && (
-                          <a
-                            href={notification.link}
-                            className="mt-1 inline-flex items-center gap-1 text-blue-600 hover:underline text-xs font-medium"
-                            onClick={async (e) => {
-                              e.stopPropagation();
-                              await handleMarkAsRead(notification.id);
-                            }}
-                          >
-                            <ExternalLink className="h-3 w-3" /> {t('notifications.viewMore')}
-                          </a>
-                        )}
-                      </div>
-                    )}
+                    
+                    {/* Expanded content - full width */}
+                    {isExpanded && (() => {
+                      const dataObj = getTranslationData(notification.data);
+                      return (
+                        <div className="px-3 pb-2">
+                          <div className="p-3 rounded-lg bg-gray-50/80 border border-gray-200 text-xs flex flex-col gap-2">
+                            <div className="font-semibold text-sm break-words">{getNotificationText(notification.title, dataObj)}</div>
+                            <div className="break-words whitespace-pre-line">{stripMarkdown(getNotificationText(notification.message, dataObj))}</div>
+                                                      {dataObj.adminNotes && dataObj.adminNotes.trim() !== '' && (
+                            <div className="mt-2 relative">
+                              <div className="flex items-start gap-2 p-3 bg-blue-50 border-l-4 border-blue-400 rounded-r-md">
+                                <Quote className="h-4 w-4 text-blue-500 flex-shrink-0 mt-0.5" />
+                                <div className="flex-1">
+                                  <div className="text-xs font-semibold text-blue-800 mb-1">Admin notes:</div>
+                                  <div className="text-xs text-gray-700">{dataObj.adminNotes}</div>
+                                </div>
+                                <Quote className="h-4 w-4 text-blue-500 flex-shrink-0 mt-0.5 rotate-180" />
+                              </div>
+                            </div>
+                          )}
+                            {notification.link && (
+                              <a
+                                href={notification.link}
+                                className="mt-1 inline-flex items-center gap-1 text-blue-600 hover:underline text-xs font-medium"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  await handleMarkAsRead(notification.id);
+                                }}
+                              >
+                                <ExternalLink className="h-3 w-3" /> {t('notifications.viewMore')}
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })}
             </div>
           )}
         </ScrollArea>
+        {/* Pagination controls */}
+        <div className="flex items-center justify-between px-3 py-2 border-t bg-white">
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!hasPrev}
+            onClick={() => goToPage(page - 1)}
+          >
+            {t('notifications.prev') || 'Prev'}
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            {t('notifications.page', { page, pageCount: totalPages }) || `Page ${page} of ${totalPages}`}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!hasNext}
+            onClick={() => goToPage(page + 1)}
+          >
+            {t('notifications.next') || 'Next'}
+          </Button>
+        </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className="justify-center text-xs text-muted-foreground cursor-pointer py-2"

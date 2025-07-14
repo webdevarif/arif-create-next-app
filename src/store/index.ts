@@ -1,10 +1,13 @@
 import { configureStore } from '@reduxjs/toolkit';
 import subscriptionReducer from './subscriptionSlice';
+import storeReducer from './storeSlice';
+import managementReducer from './managementSlice';
 
 export const store = configureStore({
   reducer: {
     subscription: subscriptionReducer,
-    // Add your other reducers here
+    stores: storeReducer,
+    management: managementReducer,
   },
 });
 

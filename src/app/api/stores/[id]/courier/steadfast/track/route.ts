@@ -5,10 +5,10 @@ import {
   createErrorResponse,
   createSuccessResponse,
   handleApiError
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 import { StoreService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
-import { EXTERNAL_COURIER_URLS } from '@/lib/routes';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
+import { EXTERNAL_COURIER_URLS } from '@/app/[locale]/lib/routes';
 
 // Helper to fetch Steadfast status by tracking code
 async function fetchSteadfastStatusByTrackingCode(trackingCode: string) {

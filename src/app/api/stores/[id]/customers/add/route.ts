@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { addCustomerFormSchema } from '@/types/schemas';
 import { CustomerService } from '@/app/[locale]/services/main';
-import RESPONSE_CODE from '@/lib/response-code';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import {
   authenticateApiRequest,
   parseAndValidateRequest,
   createErrorResponse,
   createSuccessResponse,
   handleApiError
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 
 // POST
 export async function POST(

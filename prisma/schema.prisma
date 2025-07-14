@@ -156,6 +156,8 @@ model User {
     stores          stores[]
     subscription    Subscription?
     notifications   Notification[]
+    plan_requests   PlanChangeRequest[] // New relation for plan change requests
+    admin_requests  PlanChangeRequest[] @relation("AdminRequests") // Admin relation for processed requests
 
     @@index([email], map: "idx_email")
     @@index([phone], map: "idx_phone")
@@ -293,12 +295,10 @@ model Subscription {
   current_otps      Int       @default(0) // OTPs used in current billing cycle
 
   // Payment Information
-  stripe_subscription_id String? @db.VarChar(255) // Stripe subscription ID
-  stripe_customer_id     String? @db.VarChar(255) // Stripe customer ID
-  payment_method_id      String? @db.VarChar(100) // ID from payment gateway
-  transaction_id         String? @db.VarChar(100) // Last transaction ID
+  payment_method         String? @db.VarChar(50)  // "bkash", "nagad", "upay", "rocket", "sure_cash", "tap", "dbbl", "visa", "mastercard", etc.
+  transaction_id         String? @db.VarChar(100) // Transaction ID from payment gateway
   amount                 Float?  @db.Float // Subscription price
-  currency               String  @default("USD") @db.VarChar(3)
+  currency               String  @default("BDT") @db.VarChar(3) // Bangladeshi Taka
 
   // Relations
   user                  User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -309,7 +309,6 @@ model Subscription {
   @@index([user_id], map: "idx_subscription_user")
   @@index([plan_name], map: "idx_subscription_plan")
   @@index([status], map: "idx_subscription_status")
-  @@index([stripe_subscription_id], map: "idx_subscription_stripe")
   @@map("subscriptions")
 }
 
@@ -353,4 +352,47 @@ model Notification {
   @@index([priority], map: "idx_notification_priority")
   @@index([category], map: "idx_notification_category")
   @@map("notifications")
+}
+
+model PlanChangeRequest {
+  id              Int       @id @default(autoincrement())
+  user_id         Int       // User requesting the plan change
+  
+  // Request Details
+  current_plan    String    @db.VarChar(20)  // Current plan (FREE, BASIC, PRO, ENTERPRISE)
+  requested_plan  String    @db.VarChar(20)  // Requested plan (FREE, BASIC, PRO, ENTERPRISE)
+  request_type    String    @db.VarChar(20)  // "upgrade" or "downgrade"
+  
+  // Request Information
+  reason          String?   @db.Text         // User's reason for the change
+  additional_notes String?  @db.Text         // Additional notes from user
+  
+  // Request Status
+  status          String    @default("pending") @db.VarChar(20) // "pending", "approved", "rejected", "cancelled"
+  
+  // Admin Information
+  admin_id        Int?      // Admin who processed the request
+  admin_notes     String?   @db.Text         // Admin's notes/response
+  processed_at    DateTime? @db.DateTime(0)  // When admin processed the request
+  
+  // Payment Information (for upgrades)
+  payment_status  String?   @db.VarChar(20)  // "pending", "completed", "failed"
+  payment_amount  Float?    @db.Float        // Amount to be paid
+  payment_method  String?   @db.VarChar(50)  // "bkash", "nagad", "upay", "rocket", "sure_cash", "tap", "dbbl", "visa", "mastercard", etc.
+  currency        String?   @db.VarChar(3)   @default("BDT") // Currency (BDT for Bangladeshi Taka)
+  transaction_id  String?   @db.VarChar(100) // Transaction ID from payment gateway
+  
+  // Timestamps
+  created_at      DateTime  @default(now()) @db.DateTime(0)
+  updated_at      DateTime  @default(now()) @db.DateTime(0)
+  
+  // Relations
+  user            User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  admin           User?     @relation("AdminRequests", fields: [admin_id], references: [id])
+  
+  @@index([user_id], map: "idx_plan_request_user")
+  @@index([status], map: "idx_plan_request_status")
+  @@index([request_type], map: "idx_plan_request_type")
+  @@index([created_at], map: "idx_plan_request_created")
+  @@map("plan_change_requests")
 }

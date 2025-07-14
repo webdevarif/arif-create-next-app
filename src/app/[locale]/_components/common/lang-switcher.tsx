@@ -1,7 +1,7 @@
 'use client';
 import * as React from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Link, usePathname } from '@/lib/navigation';
+import { Link, usePathname } from '@/app/[locale]/lib/navigation';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, } from '@/components/ui/dropdown-menu';
 import { IconLanguage } from '@tabler/icons-react';

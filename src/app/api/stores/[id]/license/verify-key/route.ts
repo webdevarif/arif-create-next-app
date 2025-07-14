@@ -1,6 +1,6 @@
 // src/app/api/stores/[id]/license/verify-key/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/lib/utils';
+import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/app/[locale]/lib/utils';
 import { StoreService } from '@/app/[locale]/services/main';
 import { StoreUtils } from '@/app/[locale]/services/core';
 

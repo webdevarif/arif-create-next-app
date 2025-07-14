@@ -6,11 +6,11 @@ import {
   createSuccessResponse,
   handleApiError,
   validatePhoneNumber
-} from '@/lib/utils';
+} from '@/app/[locale]/lib/utils';
 import { courierDataSchema } from '@/types/schemas';
-import RESPONSE_CODE from '@/lib/response-code';
+import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import { StoreService, BlacklistService, OrderService, CourierService } from '@/app/[locale]/services/main';
-import { db } from '@/lib/db';
+import { db } from '@/app/[locale]/lib/db';
 
 // BDCourier API integration (copied from fraud-check route)
 async function fetchBDCourierData(phone: string): Promise<any> {

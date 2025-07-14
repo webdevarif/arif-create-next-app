@@ -1,7 +1,8 @@
 'use server';
 
 import { SubscriptionService } from '@/app/[locale]/services/subscription';
-import { auth } from '@/lib/auth';
+import { auth } from '@/app/[locale]/lib/auth';
+import { PlanChangeRequestService } from '@/app/[locale]/services/planChangeRequest';
 
 export async function getSubscriptionData() {
   try {
@@ -71,5 +72,90 @@ export async function getSubscriptionData() {
       paymentStatus: null,
       endDate: null,
     };
+  }
+} 
+
+export async function requestPlanChangeAction({ requestedPlan, requestType, reason, currentPlan, language }: { requestedPlan: string; requestType: 'upgrade' | 'downgrade'; reason?: string; currentPlan: string; language: 'en' | 'bn' }) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return { success: false, error: 'Not authenticated' };
+    }
+    const userId = parseInt(session.user.id);
+    const result = await PlanChangeRequestService.createRequest({
+      userId,
+      currentPlan,
+      requestedPlan,
+      requestType,
+      reason,
+      language,
+    });
+    return result;
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
+  }
+}
+
+export async function fetchLatestPlanRequestAction() {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return { success: false, error: 'Not authenticated' };
+    }
+    const userId = parseInt(session.user.id);
+    const result = await PlanChangeRequestService.getUserRequests(userId);
+    if (result.success && Array.isArray(result.data) && result.data.length > 0) {
+      // Return the most recent request
+      return { success: true, data: result.data[0] };
+    }
+    return { success: true, data: null };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
+  }
+} 
+
+export async function fetchAllPlanRequestsAction({ status, requestType, page, limit }: { status?: string; requestType?: string; page?: number; limit?: number } = {}) {
+  try {
+    // You may want to add an admin check here
+    const result = await PlanChangeRequestService.getAllRequests({ status, requestType, page, limit });
+    return result;
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
+  }
+} 
+
+export async function processPlanRequestAction({ requestId, status, adminNotes, endDate, paymentAmount, paymentMethod, transactionId, language }: { requestId: number; status: 'approved' | 'rejected'; adminNotes?: string; endDate?: string; paymentAmount?: number; paymentMethod?: string; transactionId?: string; language: 'en' | 'bn' }) {
+  try {
+    // You may want to add an admin check here
+    const adminId = 1; // TODO: get from session
+    const result = await PlanChangeRequestService.processRequest({
+      requestId,
+      adminId,
+      status,
+      adminNotes,
+      paymentStatus: status === 'approved' ? 'completed' : undefined,
+      paymentAmount: paymentAmount,
+      paymentMethod: paymentMethod,
+      transactionId: transactionId,
+      language, // Use the passed language parameter
+      // Optionally handle endDate in the backend if needed
+    });
+    return result;
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
+  }
+} 
+
+export async function cancelPlanRequestAction(requestId: number) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return { success: false, error: 'Not authenticated' };
+    }
+    const userId = parseInt(session.user.id);
+    const result = await PlanChangeRequestService.cancelRequest(requestId, userId);
+    return result;
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
   }
 } 
