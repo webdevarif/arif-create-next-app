@@ -26,7 +26,7 @@ const StoresPage = async () => {
   console.log('stores from StoreService', stores);
   
   const serializedStores = stores.map(serializeStore);
-
+  
   return (
     <DashLayout
       sidebarFooter={<MenuCard />}

@@ -1,4 +1,4 @@
-import { SubscriptionPlan } from '@/types/core';
+import { SubscriptionPlan } from '@/app/[locale]/types/core';
 
 export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
   {

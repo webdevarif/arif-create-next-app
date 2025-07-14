@@ -18,13 +18,13 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { Icons } from "@/components/icons"
 import { useParams } from "next/navigation"
-import { useCustomers } from "@/hooks/useCustomer"
+import { useCustomers } from "@/app/[locale]/hooks/useCustomer"
 import Loading from "@/components/common/loading"
 import Error from "@/components/common/error"
 import Success from "@/components/common/success"
 import { DistrictSelect } from '@/app/[locale]/_components/forms/orderForms/select-district';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { StoreEntityData } from '@/types';
+import { StoreEntityData } from '@/app/[locale]/types';
 import { API_ROUTES } from '@/app/[locale]/lib/routes';
 
 const customerFormSchema = z.object({

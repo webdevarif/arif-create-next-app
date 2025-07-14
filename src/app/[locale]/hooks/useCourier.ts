@@ -1,10 +1,12 @@
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { CourierData, CourierUpdateResult } from '@/types';
-import { useState, useCallback } from 'react';
+import { CourierData, CourierUpdateResult } from '@/app/[locale]/types';
+import { useState, useCallback, useEffect } from 'react';
+import { useDispatch } from 'react-redux';
+import { setCourierConfig } from '@/store/storeSettingsSlice';
 
 import { CourierService } from '@/app/[locale]/services/external';
-import { SteadfastOrderRequest, SteadfastBulkOrderRequest } from '@/types/schemas';
+import { SteadfastOrderRequest, SteadfastBulkOrderRequest } from '@/app/[locale]/types/schemas';
 import { API_ROUTES } from '@/app/[locale]/lib/routes';
 
 // Courier API keys using centralized routes
@@ -267,5 +269,40 @@ export function useSteadfastTracking() {
   return {
     getSteadfastTracking: getTracking,
     isTrackingLoading: isLoading,
+  };
+}
+
+/**
+ * Hook for fetching and caching courier config for a store using API route
+ */
+export function useCourierConfig(storeId: number | null) {
+  const dispatch = useDispatch();
+  const { data, error, isLoading, mutate } = useSWR(
+    storeId ? ['courierConfig', storeId] : null,
+    async ([, id]) => {
+      const response = await fetch(`/api/stores/${id}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch store data');
+      }
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to fetch courier config');
+      }
+      return result.store;
+    }
+  );
+
+  // Dispatch to Redux
+  useEffect(() => {
+    if (data) {
+      dispatch(setCourierConfig(data));
+    }
+  }, [data, dispatch]);
+
+  return {
+    courierConfig: data || null,
+    isLoading,
+    error,
+    mutate,
   };
 }

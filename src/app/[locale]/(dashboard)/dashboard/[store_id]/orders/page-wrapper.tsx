@@ -1,6 +1,6 @@
 'use client';
-import { StoreEntityData } from '@/types';
-import { useOrders } from '@/hooks/useOrder';
+import { StoreEntityData } from '@/app/[locale]/types';
+import { useOrders } from '@/app/[locale]/hooks/useOrder';
 import Heading from './heading';
 import OrdersTable from './order-table';
 

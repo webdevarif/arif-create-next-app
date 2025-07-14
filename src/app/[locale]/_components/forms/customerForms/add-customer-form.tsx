@@ -6,9 +6,9 @@ import { Form, FormControl, FormItem, FormField, FormMessage } from '@/component
 import { Input } from '@/components/ui/input';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { addCustomerFormSchema, AddCustomerFormSchemaType, CustomerData, StoreEntityData } from '@/types';
+import { addCustomerFormSchema, AddCustomerFormSchemaType, CustomerData, StoreEntityData } from '@/app/[locale]/types';
 import { Button } from '@/components/ui/button';
-import { useCustomer, usePhoneValidation } from '@/hooks/useCustomer';
+import { useCustomer, usePhoneValidation } from '@/app/[locale]/hooks/useCustomer';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { IconAlertCircle, IconLoader, IconCheck, IconX } from '@tabler/icons-react';

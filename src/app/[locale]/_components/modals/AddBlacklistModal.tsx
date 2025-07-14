@@ -19,7 +19,7 @@ import { Icons } from "@/components/icons"
 import Loading from "@/components/common/loading"
 import Error from "@/components/common/error"
 import Success from "@/components/common/success"
-import { AddBlacklistSchemaType } from '@/types';
+import { AddBlacklistSchemaType } from '@/app/[locale]/types';
 
 const blacklistFormSchema = z.object({
   phone: z.string().min(1, "Phone number is required"),

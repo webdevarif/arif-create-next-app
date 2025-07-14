@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { addCustomerFormSchema } from '@/types/schemas';
+import { addCustomerFormSchema } from '@/app/[locale]/types/schemas';
 import { CustomerService } from '@/app/[locale]/services/main';
 import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import {

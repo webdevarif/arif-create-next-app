@@ -1,5 +1,5 @@
 import { db } from "@/app/[locale]/lib/db";
-import { BaseResult } from "@/types/core";
+import { BaseResult } from "@/app/[locale]/types/core";
 import RESPONSE_CODE from "@/app/[locale]/lib/response-code";
 import { generateApiKey, generateOrderId, validatePhoneNumber, normalizePhoneNumber, extractDomain } from "@/app/[locale]/lib/utils";
 import { 
@@ -9,13 +9,13 @@ import {
   DistrictEntity,
   PaginatedResult,
   SingleResult
-} from '@/types/core';
+} from '@/app/[locale]/types/core';
 import {
   StoreResult,
   CustomerResult,
   OrderResult,
   DistrictResult
-} from '@/types/schemas';
+} from '@/app/[locale]/types/schemas';
 
 
 /**

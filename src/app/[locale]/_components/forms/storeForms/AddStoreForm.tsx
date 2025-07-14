@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Icons } from '@/components/icons';
 import { toast } from 'sonner';
-import { useStore } from '@/hooks/useStore';
+import { useStore } from '@/app/[locale]/hooks/useStore';
 import Error from '@/components/common/error';
 import Loading from '@/components/common/loading';
 import Success from '@/components/common/success';

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { loginFormSchema } from '@/types/schemas';
+import { loginFormSchema } from '@/app/[locale]/types/schemas';
 import { AuthService } from '@/app/[locale]/services/external';
 import { PasswordUtils } from '@/app/[locale]/lib/utils';
 

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { StoreEntityData } from '@/types';
-import { ProductData } from '@/types';
+import { StoreEntityData } from '@/app/[locale]/types';
+import { ProductData } from '@/app/[locale]/types';
 import Heading from './heading';
 import CustomersTable from './customer-table';
 

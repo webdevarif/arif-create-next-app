@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { IconCircleCheckFilled, IconLoader, IconWifi, IconWifiOff, IconAlertTriangle, IconHelpCircle, IconCopy, IconExternalLink, IconCalendar, IconRefresh } from '@tabler/icons-react';
 import { toast } from 'sonner';
 import { ColumnDef } from '@tanstack/react-table';
-import { StoreWithConnection } from '@/types';
+import { StoreWithConnection } from '@/app/[locale]/types';
 
 // ===== STORE STATUS BADGE =====
 

@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { useRouter } from 'next/navigation';
-import { useNProgressRouter } from '@/hooks/useNProgress';
+import { useNProgressRouter } from '@/app/[locale]/hooks/useNProgress';
 import { ButtonProps } from '@/components/ui/button';
 import { ReactNode, MouseEvent } from 'react';
 

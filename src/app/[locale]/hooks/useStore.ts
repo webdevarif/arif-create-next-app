@@ -1,9 +1,11 @@
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { StoreWithConnection, StoreResult, DistrictEntity, DistrictResult } from '@/types';
+import { StoreWithConnection, StoreResult, DistrictEntity, DistrictResult } from '@/app/[locale]/types';
 import { API_ROUTES } from '@/app/[locale]/lib/routes';
 import { useState, useEffect, useCallback } from 'react';
 import { ConnectionService, StoreConnectionStatus } from '@/app/[locale]/services/main';
+import { useDispatch } from 'react-redux';
+import { setStoreInfo } from '@/store/storeSettingsSlice';
 
 // Store API keys using centralized routes
 const STORE_KEYS = {
@@ -111,10 +113,17 @@ export const useStore = () => {
  * Hook for managing a single store
  */
 export const useStoreById = (storeId: number | null) => {
+  const dispatch = useDispatch();
   const { data: store, error: storeError, isLoading: isLoadingStore, mutate: mutateStore } = useSWR<StoreWithConnection>(
     storeId ? STORE_KEYS.byId(storeId) : null,
     fetcher
   );
+
+  useEffect(() => {
+    if (store) {
+      dispatch(setStoreInfo(store));
+    }
+  }, [store, dispatch]);
 
   return {
     store,

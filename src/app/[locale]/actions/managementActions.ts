@@ -8,7 +8,7 @@ import {
   UsersResponse,
   StatsResponse,
   UserDetailsResponse
-} from '@/types/management';
+} from '@/app/[locale]/types/management';
 
 /**
  * Get all users with subscription details for management

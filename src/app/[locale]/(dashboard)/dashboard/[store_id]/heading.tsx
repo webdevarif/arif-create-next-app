@@ -1,7 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import { cn } from '@/app/[locale]/lib/utils';
-import { StoreEntityData } from '@/types';
+import { StoreEntityData } from '@/app/[locale]/types';
 
 interface HeadingProps {
   className?: string;

@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { StoreWithConnection } from '@/types/core';
+import { StoreWithConnection } from '@/app/[locale]/types/core';
 import { StoreService } from '@/app/[locale]/services/main';
 import { createSelector } from '@reduxjs/toolkit';
 
@@ -124,7 +124,7 @@ export const checkStoreConnection = createAsyncThunk(
       // Handle different response scenarios
       if (response.ok && result.success) {
         const status: 'connected' | 'disconnected' = result.data?.connected ? 'connected' : 'disconnected';
-        return { storeId, status };
+      return { storeId, status };
       } else if (response.status === 500 && result.error === 'CONNECTION_CHECK_FAILED') {
         // WordPress site returned 401 - plugin not installed
         return { storeId, status: 'error' as const, error: 'Plugin not installed' };

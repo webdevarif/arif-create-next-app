@@ -46,10 +46,10 @@ import {
 import { format } from 'date-fns';
 import { SUBSCRIPTION_PLANS } from '@/app/[locale]/lib/subscription-config';
 import { cn } from '@/app/[locale]/lib/utils';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/app/[locale]/hooks/use-mobile';
 import { SkeletonTable } from '@/components/common/skeleton';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useManagementRedux } from '@/hooks/useManagementRedux';
+import { useManagementRedux } from '@/app/[locale]/hooks/useManagementRedux';
 
 // Main Management Page
 const ManagementPage = () => {
@@ -282,9 +282,9 @@ const ManagementPage = () => {
   const handleUserAction = async (userId: number, action: 'toggle' | 'delete') => {
     startTransition(async () => {
       try {
-        if (action === 'toggle') {
+      if (action === 'toggle') {
           await toggleUserStatus(userId).unwrap();
-        } else if (action === 'delete') {
+      } else if (action === 'delete') {
           if (confirm(t('actions.confirmDelete'))) {
             await deleteUser(userId).unwrap();
           }
@@ -368,151 +368,151 @@ const ManagementPage = () => {
 
       {/* Stats Overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{t('stats.totalUsers')}</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalUsers || 0}</div>
-            <p className="text-xs text-muted-foreground">
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats?.totalUsers || 0}</div>
+                  <p className="text-xs text-muted-foreground">
               +{stats?.thisMonthUsers || 0} {t('stats.thisMonth')}
-            </p>
-          </CardContent>
-        </Card>
+                  </p>
+                </CardContent>
+              </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{t('stats.activeSubscriptions')}</CardTitle>
-            <CreditCard className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats?.activeSubscriptions || 0}</div>
-            <p className="text-xs text-muted-foreground">
+                  <CreditCard className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats?.activeSubscriptions || 0}</div>
+                  <p className="text-xs text-muted-foreground">
               {stats?.pendingPayments || 0} {t('stats.pendingPayments')}
-            </p>
-          </CardContent>
-        </Card>
+                  </p>
+                </CardContent>
+              </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{t('stats.pendingRequests')}</CardTitle>
             <AlertCircle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
+                </CardHeader>
+                <CardContent>
             <div className="text-2xl font-bold">
               {planRequests.filter(req => req.status === 'pending').length}
             </div>
-            <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
               {t('stats.planChangeRequests')}
-            </p>
-          </CardContent>
-        </Card>
+                  </p>
+                </CardContent>
+              </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{t('stats.totalStores')}</CardTitle>
             <Building className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
+                </CardHeader>
+                <CardContent>
             <div className="text-2xl font-bold">{stats?.totalStores || 0}</div>
-            <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
               {stats?.totalOrders || 0} {t('stats.totalOrders')}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
 
       {/* Unified Management Table */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
               <CardTitle>{t('table.title')}</CardTitle>
               <CardDescription>{t('table.description')}</CardDescription>
-            </div>
+                  </div>
             <Button onClick={() => { refetch(); refetchPlanRequests(); }} variant="outline" size="sm">
-              <RefreshCw className="h-4 w-4 mr-2" />
+                    <RefreshCw className="h-4 w-4 mr-2" />
               {t('table.refresh')}
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
           {/* Filters */}
-          <div className={cn("gap-4 mb-6", isMobile ? "flex flex-col" : "flex flex-row")}>
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
+                <div className={cn("gap-4 mb-6", isMobile ? "flex flex-col" : "flex flex-row")}>
+                  <div className="flex-1">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
                   placeholder={t('table.searchPlaceholder')}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 w-full"
-                />
-              </div>
-            </div>
+                        className="pl-10 w-full"
+                      />
+                    </div>
+                  </div>
             <Select value={viewTypeLocal} onValueChange={(value: 'all' | 'users' | 'requests') => {
               changeViewType(value);
               setViewTypeLocal(value);
             }}>
-              <SelectTrigger className="w-full sm:w-[180px]">
+                    <SelectTrigger className="w-full sm:w-[180px]">
                 <SelectValue placeholder={t('table.viewType')} />
-              </SelectTrigger>
-              <SelectContent>
+                    </SelectTrigger>
+                    <SelectContent>
                 <SelectItem value="all">{t('table.allItems')}</SelectItem>
                 <SelectItem value="users">{t('table.usersOnly')}</SelectItem>
                 <SelectItem value="requests">{t('table.requestsOnly')}</SelectItem>
-              </SelectContent>
-            </Select>
+                    </SelectContent>
+                  </Select>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-[180px]">
+                    <SelectTrigger className="w-full sm:w-[180px]">
                 <SelectValue placeholder={t('table.status')} />
-              </SelectTrigger>
-              <SelectContent>
+                    </SelectTrigger>
+                    <SelectContent>
                 <SelectItem value="all">{t('table.allStatus')}</SelectItem>
                 <SelectItem value="active">{t('table.active')}</SelectItem>
                 <SelectItem value="pending">{t('table.pending')}</SelectItem>
                 <SelectItem value="expired">{t('table.expired')}</SelectItem>
                 <SelectItem value="approved">{t('table.approved')}</SelectItem>
                 <SelectItem value="rejected">{t('table.rejected')}</SelectItem>
-              </SelectContent>
-            </Select>
+                    </SelectContent>
+                  </Select>
             <Button onClick={() => { 
               setSearchTerm(''); 
               setStatusFilter('all'); 
               changeViewType('all');
               setViewTypeLocal('all');
             }} variant="outline" size="sm" className="w-full sm:w-auto">
-              <Filter className="h-4 w-4 mr-2" />
+                    <Filter className="h-4 w-4 mr-2" />
               {t('table.clear')}
-            </Button>
-          </div>
+                  </Button>
+                </div>
 
           {/* Loading State */}
           {(usersLoading || planRequestsLoading) ? (
-            <div className="py-8">
-              <SkeletonTable rows={10} columns={6} hasHeader={true} />
-            </div>
+                  <div className="py-8">
+                    <SkeletonTable rows={10} columns={6} hasHeader={true} />
+                  </div>
           ) : (usersError || planRequestsError) ? (
             <div className="text-center py-8 text-red-600">
               {usersError || planRequestsError}
             </div>
-          ) : (
-            <>
+                ) : (
+                  <>
               {/* Unified Table */}
-              <div className="w-full overflow-x-auto">
+                    <div className="w-full overflow-x-auto">
                 <Table className="min-w-[800px]">
-                  <TableHeader>
-                    <TableRow>
+                        <TableHeader>
+                          <TableRow>
                       <TableHead>{t('table.columns.type')}</TableHead>
                       <TableHead>{t('table.columns.userRequest')}</TableHead>
                       <TableHead>{t('table.columns.planDetails')}</TableHead>
                       <TableHead>{t('table.columns.status')}</TableHead>
                       <TableHead>{t('table.columns.updated')}</TableHead>
                       <TableHead>{t('table.columns.actions')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
                     {paginatedData.map((item) => {
                       if (item.type === 'user') {
                         const user = item.data;
@@ -524,75 +524,75 @@ const ManagementPage = () => {
                                 <span className="text-sm font-medium">{t('table.types.user')}</span>
                               </div>
                             </TableCell>
-                            <TableCell>
-                              <div>
-                                <div className="font-medium">{user.name}</div>
-                                <div className="text-sm text-muted-foreground">{user.email}</div>
+                              <TableCell>
+                                <div>
+                                  <div className="font-medium">{user.name}</div>
+                                  <div className="text-sm text-muted-foreground">{user.email}</div>
                                 <div className="text-xs text-muted-foreground">{t('table.details.id')} {user.id}</div>
-                              </div>
-                            </TableCell>
+                                </div>
+                              </TableCell>
                             <TableCell>
-                              <Badge variant="outline">{user.plan}</Badge>
+                                <Badge variant="outline">{user.plan}</Badge>
                               <div className="text-xs text-muted-foreground mt-1">
                                 {user.stores_count} {t('table.details.stores')}
                               </div>
-                            </TableCell>
-                            <TableCell>
-                              {getStatusBadge(user.subscription_status, user.payment_status)}
-                            </TableCell>
+                              </TableCell>
+                              <TableCell>
+                                {getStatusBadge(user.subscription_status, user.payment_status)}
+                              </TableCell>
                             <TableCell>
                               <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                 <Clock className="h-3 w-3" />
                                 {format(new Date(item.updatedAt), 'MMM dd, yyyy')}
                               </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-2">
-                                <Dialog open={isUpdateDialogOpen && selectedUser?.id === user.id} onOpenChange={setIsUpdateDialogOpen}>
-                                  <DialogTrigger asChild>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => {
-                                        setSelectedUser(user);
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                    <Dialog open={isUpdateDialogOpen && selectedUser?.id === user.id} onOpenChange={setIsUpdateDialogOpen}>
+                                      <DialogTrigger asChild>
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => {
+                                            setSelectedUser(user);
                                         setUpdateForm({ plan: user.plan, billingCycle: 'monthly', status: user.subscription_status, paymentAmount: 0, paymentMethod: '' });
-                                        setIsUpdateDialogOpen(true);
-                                      }}
-                                    >
-                                      <Edit className="h-4 w-4" />
-                                    </Button>
-                                  </DialogTrigger>
-                                  <DialogContent>
-                                                                          <DialogHeader>
+                                            setIsUpdateDialogOpen(true);
+                                          }}
+                                        >
+                                          <Edit className="h-4 w-4" />
+                                        </Button>
+                                      </DialogTrigger>
+                                      <DialogContent>
+                                        <DialogHeader>
                                         <DialogTitle>{t('dialogs.updatePlan.title', { name: user.name })}</DialogTitle>
-                                        <DialogDescription>
+                                          <DialogDescription>
                                           {t('dialogs.updatePlan.description')}
-                                        </DialogDescription>
-                                      </DialogHeader>
-                                    <div className="space-y-4">
-                                                                                <div>
+                                          </DialogDescription>
+                                        </DialogHeader>
+                                        <div className="space-y-4">
+                                          <div>
                                             <label className="text-sm font-medium">{t('dialogs.updatePlan.selectPlan')}</label>
                                             <Select value={updateForm.plan} onValueChange={(value) => setUpdateForm(prev => ({ ...prev, plan: value }))}>
                                               <SelectTrigger>
                                                 <SelectValue placeholder={t('dialogs.updatePlan.choosePlan')} />
                                               </SelectTrigger>
-                                          <SelectContent>
-                                            {SUBSCRIPTION_PLANS.map((plan) => (
-                                              <SelectItem key={plan.handle} value={plan.handle}>
-                                                <div className="flex items-center gap-2">
-                                                  {plan.handle === 'FREE' && <Star className="h-4 w-4" />}
-                                                  {plan.handle === 'BASIC' && <Zap className="h-4 w-4" />}
-                                                  {plan.handle === 'PRO' && <Crown className="h-4 w-4" />}
-                                                  {plan.handle === 'ENTERPRISE' && <Building className="h-4 w-4" />}
-                                                  {plan.handle}
-                                                </div>
-                                              </SelectItem>
-                                            ))}
-                                          </SelectContent>
-                                        </Select>
-                                      </div>
+                                              <SelectContent>
+                                                {SUBSCRIPTION_PLANS.map((plan) => (
+                                                  <SelectItem key={plan.handle} value={plan.handle}>
+                                                    <div className="flex items-center gap-2">
+                                                      {plan.handle === 'FREE' && <Star className="h-4 w-4" />}
+                                                      {plan.handle === 'BASIC' && <Zap className="h-4 w-4" />}
+                                                      {plan.handle === 'PRO' && <Crown className="h-4 w-4" />}
+                                                      {plan.handle === 'ENTERPRISE' && <Building className="h-4 w-4" />}
+                                                      {plan.handle}
+                                                    </div>
+                                                  </SelectItem>
+                                                ))}
+                                              </SelectContent>
+                                            </Select>
+                                          </div>
 
-                                                                                <div>
+                                          <div>
                                             <label className="text-sm font-medium">{t('dialogs.updatePlan.billingCycle')}</label>
                                             <Select value={updateForm.billingCycle} onValueChange={(value: 'monthly' | 'yearly') => setUpdateForm(prev => ({ ...prev, billingCycle: value }))}>
                                               <SelectTrigger>
@@ -605,7 +605,7 @@ const ManagementPage = () => {
                                             </Select>
                                           </div>
 
-                                                                                <div>
+                                          <div>
                                             <label className="text-sm font-medium">{t('dialogs.updatePlan.status')}</label>
                                             <Select value={updateForm.status} onValueChange={(value) => setUpdateForm(prev => ({ ...prev, status: value }))}>
                                               <SelectTrigger>
@@ -619,7 +619,7 @@ const ManagementPage = () => {
                                             </Select>
                                           </div>
 
-                                                                                <div>
+                                          <div>
                                             <label className="text-sm font-medium">{t('dialogs.updatePlan.endDate')}</label>
                                             <Popover open={isDatePickerOpen} onOpenChange={setIsDatePickerOpen}>
                                               <PopoverTrigger asChild>
@@ -634,15 +634,15 @@ const ManagementPage = () => {
                                                   {selectedDate ? format(selectedDate, "PPP") : t('dialogs.updatePlan.pickDate')}
                                                 </Button>
                                               </PopoverTrigger>
-                                          <PopoverContent className="w-auto p-0">
-                                            <Calendar
-                                              mode="single"
-                                              selected={selectedDate}
-                                              onSelect={setSelectedDate}
-                                              initialFocus
-                                            />
-                                          </PopoverContent>
-                                        </Popover>
+                                              <PopoverContent className="w-auto p-0">
+                                                <Calendar
+                                                  mode="single"
+                                                  selected={selectedDate}
+                                                  onSelect={setSelectedDate}
+                                                  initialFocus
+                                                />
+                                              </PopoverContent>
+                                            </Popover>
                                       </div>
 
                                                                                 <div>
@@ -673,10 +673,10 @@ const ManagementPage = () => {
                                               <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
                                             </SelectContent>
                                           </Select>
-                                        </div>
-                                      </div>
+                                            </div>
+                                          </div>
 
-                                                                                <Button 
+                                          <Button 
                                             className="w-full" 
                                             onClick={handlePlanUpdate}
                                             disabled={isPending}
@@ -684,30 +684,30 @@ const ManagementPage = () => {
                                             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                             {isPending ? t('dialogs.updatePlan.updating') : t('dialogs.updatePlan.updatePlan')}
                                           </Button>
-                                    </div>
-                                  </DialogContent>
-                                </Dialog>
+                                        </div>
+                                      </DialogContent>
+                                    </Dialog>
 
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleUserAction(user.id, 'toggle')}
-                                  disabled={isPending}
-                                >
-                                  {user.is_active ? <XCircle className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
-                                </Button>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => handleUserAction(user.id, 'toggle')}
+                                      disabled={isPending}
+                                    >
+                                      {user.is_active ? <XCircle className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
+                                    </Button>
 
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleUserAction(user.id, 'delete')}
-                                  disabled={isPending}
-                                  className="text-red-600 hover:text-red-700"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </TableCell>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => handleUserAction(user.id, 'delete')}
+                                      disabled={isPending}
+                                      className="text-red-600 hover:text-red-700"
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                    </Button>
+                                  </div>
+                                </TableCell>
                           </TableRow>
                         );
                       } else {
@@ -916,20 +916,20 @@ const ManagementPage = () => {
                                         <Button onClick={handleReject} disabled={processing} variant="destructive" className="w-full">
                                           {processing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                           {processing ? t('dialogs.rejectRequest.rejecting') : t('dialogs.rejectRequest.rejectRequest')}
-                                        </Button>
+                                  </Button>
                                       </DialogFooter>
                                     </DialogContent>
                                   </Dialog>
                                 </div>
                               )}
-                            </TableCell>
-                          </TableRow>
+                                </TableCell>
+                              </TableRow>
                         );
                       }
                     })}
-                  </TableBody>
-                </Table>
-              </div>
+                          </TableBody>
+                        </Table>
+                      </div>
 
               {/* Pagination */}
               {totalPages > 1 && (
@@ -960,30 +960,30 @@ const ManagementPage = () => {
         </CardContent>
       </Card>
 
-            {/* Mobile User Info Modal */}
-      {showUserModal && modalUser && (
-        <Dialog open={showUserModal} onOpenChange={setShowUserModal}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>User Details</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-2">
-              <div><span className="font-semibold">Name:</span> {modalUser.name}</div>
-              <div><span className="font-semibold">Email:</span> {modalUser.email}</div>
-              <div><span className="font-semibold">Phone:</span> {modalUser.phone}</div>
-              <div><span className="font-semibold">Username:</span> {modalUser.username}</div>
-              <div><span className="font-semibold">Role:</span> {modalUser.role}</div>
-              <div><span className="font-semibold">Plan:</span> {modalUser.plan}</div>
-              <div><span className="font-semibold">Status:</span> {modalUser.subscription_status}</div>
-              <div><span className="font-semibold">Payment:</span> {modalUser.payment_status}</div>
-              <div><span className="font-semibold">End Date:</span> {modalUser.end_date ? format(new Date(modalUser.end_date), 'PPP') : 'N/A'}</div>
-              <div><span className="font-semibold">Stores:</span> {modalUser.stores_count}</div>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
-    </DashLayout>
-  );
-};
+                      {/* Mobile User Info Modal */}
+                      {showUserModal && modalUser && (
+                        <Dialog open={showUserModal} onOpenChange={setShowUserModal}>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>User Details</DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-2">
+                              <div><span className="font-semibold">Name:</span> {modalUser.name}</div>
+                              <div><span className="font-semibold">Email:</span> {modalUser.email}</div>
+                              <div><span className="font-semibold">Phone:</span> {modalUser.phone}</div>
+                              <div><span className="font-semibold">Username:</span> {modalUser.username}</div>
+                              <div><span className="font-semibold">Role:</span> {modalUser.role}</div>
+                              <div><span className="font-semibold">Plan:</span> {modalUser.plan}</div>
+                              <div><span className="font-semibold">Status:</span> {modalUser.subscription_status}</div>
+                              <div><span className="font-semibold">Payment:</span> {modalUser.payment_status}</div>
+                              <div><span className="font-semibold">End Date:</span> {modalUser.end_date ? format(new Date(modalUser.end_date), 'PPP') : 'N/A'}</div>
+                              <div><span className="font-semibold">Stores:</span> {modalUser.stores_count}</div>
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                      )}
+        </DashLayout>
+      );
+    };
 
-export default ManagementPage;
+    export default ManagementPage;

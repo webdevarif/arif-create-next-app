@@ -7,7 +7,7 @@ import {
   handleApiError,
   validatePhoneNumber
 } from '@/app/[locale]/lib/utils';
-import { courierDataSchema } from '@/types/schemas';
+import { courierDataSchema } from '@/app/[locale]/types/schemas';
 import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import { StoreService, BlacklistService, OrderService, CourierService } from '@/app/[locale]/services/main';
 import { db } from '@/app/[locale]/lib/db';

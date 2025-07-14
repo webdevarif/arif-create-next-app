@@ -1,6 +1,6 @@
 // src/app/api/stores/[id]/orders/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { addOrderFormSchema } from '@/types/schemas';
+import { addOrderFormSchema } from '@/app/[locale]/types/schemas';
 import { OrderService, StoreService } from '@/app/[locale]/services/main';
 import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import {

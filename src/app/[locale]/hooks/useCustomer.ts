@@ -1,6 +1,6 @@
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { CustomerData, AddCustomerFormSchemaType } from '@/types';
+import { CustomerData, AddCustomerFormSchemaType } from '@/app/[locale]/types';
 import { useState, useEffect, useCallback } from 'react';
 import { CustomerService } from '@/app/[locale]/services/main';
 import { API_ROUTES, getCustomerSearchUrl } from '@/app/[locale]/lib/routes';

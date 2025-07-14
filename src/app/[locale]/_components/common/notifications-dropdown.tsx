@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useNotifications } from '@/hooks/useNotifications';
+import { useNotifications } from '@/app/[locale]/hooks/useNotifications';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/app/[locale]/lib/utils';
 import { toast } from 'sonner';

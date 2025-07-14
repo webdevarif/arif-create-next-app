@@ -1,5 +1,5 @@
 import MenuCard from '@/components/app-sidebar/menu-card';
-import { Store } from '@/types';
+import { Store } from '@/app/[locale]/types';
 import { allPagesMetadata } from '@/app/[locale]/lib/seo';
 import Heading from './heading';
 import { auth } from '@/app/[locale]/lib/auth';

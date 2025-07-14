@@ -6,8 +6,8 @@ import {
   markNotificationAsRead, 
   markAllNotificationsAsRead, 
   deleteNotification
-} from '@/actions/notificationActions';
-import { NotificationFilters, BaseNotification, Notification, NotificationStats, UseNotificationsOptions } from '@/types/notifications';
+} from '@/app/[locale]/actions/notificationActions';
+import { NotificationFilters, BaseNotification, Notification, NotificationStats, UseNotificationsOptions } from '@/app/[locale]/types/notifications';
 
 export function useNotifications(options: UseNotificationsOptions = {}) {
   const { data: session } = useSession();

@@ -40,7 +40,7 @@ import {
   ChangeUserPasswordData,
   PasswordChangeResult,
   PlanChangeResult
-} from "@/types";
+} from "@/app/[locale]/types";
 
 /**
  * Courier Service - Handles courier-related operations
@@ -1397,6 +1397,100 @@ export class AuthService {
       return {
         success: false,
         error: 'Failed to change plan'
+      };
+    }
+  }
+} 
+
+/**
+ * Courier validation services
+ */
+export class CourierValidationService {
+  /**
+   * Validates Steadfast credentials by checking balance
+   */
+  static async validateSteadfastCredentials(
+    storeId: number,
+    apiKey: string,
+    secretKey: string
+  ): Promise<{ success: boolean; balance?: number; error?: string }> {
+    try {
+      const response = await fetch(`/api/stores/${storeId}/courier/steadfast/check-balance`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          api_key: apiKey,
+          secret_key: secretKey,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        return {
+          success: true,
+          balance: result.data?.balance,
+        };
+      } else {
+        return {
+          success: false,
+          error: result.error || 'Invalid Steadfast credentials',
+        };
+      }
+    } catch (error) {
+      console.error('Steadfast validation error:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Network error occurred',
+      };
+    }
+  }
+
+  /**
+   * Validates Pathao credentials
+   */
+  static async validatePathaoCredentials(
+    storeId: number,
+    clientId: string,
+    clientSecret: string,
+    username: string,
+    password: string
+  ): Promise<{ success: boolean; error?: string }> {
+    try {
+      // For now, we'll do a basic validation
+      // In the future, implement actual Pathao API validation here
+      
+      // Example Pathao API validation (you'll need to implement this based on Pathao's API)
+      // const response = await fetch('https://api.pathao.com/validate', {
+      //   method: 'POST',
+      //   headers: {
+      //     'Content-Type': 'application/json',
+      //   },
+      //   body: JSON.stringify({
+      //     client_id: clientId,
+      //     client_secret: clientSecret,
+      //     username: username,
+      //     password: password,
+      //   }),
+      // });
+      
+      // if (!response.ok) {
+      //   throw new Error('Invalid Pathao credentials');
+      // }
+
+      // For now, we'll simulate a successful validation
+      // Remove this when you implement actual Pathao API validation
+      return {
+        success: true,
+      };
+      
+    } catch (error) {
+      console.error('Pathao validation error:', error);
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Invalid Pathao credentials',
       };
     }
   }

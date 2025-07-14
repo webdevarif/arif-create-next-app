@@ -1,5 +1,5 @@
 'use client';
-import { StoreEntityData } from '@/types';
+import { StoreEntityData } from '@/app/[locale]/types';
 import { Button } from '@/components/ui/button';
 import { AddBlacklistModal } from '@/app/[locale]/_components/modals/AddBlacklistModal';
 import { useState } from 'react';

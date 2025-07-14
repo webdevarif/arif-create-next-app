@@ -15,13 +15,13 @@ import { Badge } from '@/components/ui/badge';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Loader2, Eye, EyeOff, Check, Crown, Zap, Star, Building } from 'lucide-react';
 import { SUBSCRIPTION_PLANS, formatLimit } from '@/app/[locale]/lib/subscription-config';
-import { updateProfileAction, changePasswordAction, changePlanAction } from '@/actions/authActions';
+import { updateProfileAction, changePasswordAction, changePlanAction } from '@/app/[locale]/actions/authActions';
 import { 
   accountFormSchema, 
   AccountFormSchemaType,
   changePasswordFormSchema, 
   ChangePasswordFormSchemaType 
-} from '@/types/schemas';
+} from '@/app/[locale]/types/schemas';
 import { FormFieldSkeleton, SkeletonCard, QuickSkeleton } from '@/components/common/skeleton';
 import FormAccountInformation from './_components/FormAccountInformation';
 import ChangePasswordForm from './_components/FormChangePassword';

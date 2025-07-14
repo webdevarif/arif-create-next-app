@@ -1,6 +1,6 @@
 // POST /api/stores/[id]/courier/steadfast - Create single order
 import { NextRequest } from 'next/server';
-import { steadfastOrderSchema } from '@/types/schemas';
+import { steadfastOrderSchema } from '@/app/[locale]/types/schemas';
 import {
   parseAndValidateRequest,
   createErrorResponse,

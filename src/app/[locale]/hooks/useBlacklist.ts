@@ -1,6 +1,6 @@
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { BlacklistData, AddBlacklistSchemaType } from '@/types';
+import { BlacklistData, AddBlacklistSchemaType } from '@/app/[locale]/types';
 import { useState, useEffect, useCallback } from 'react';
 import { BlacklistService } from '@/app/[locale]/services/main';
 import { getBlacklistSearchUrl } from '@/app/[locale]/lib/routes';

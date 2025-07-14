@@ -12,7 +12,7 @@ import {
   StatsResponse,
   UserDetailsResponse,
   ManagementResponse
-} from '@/types/management';
+} from '@/app/[locale]/types/management';
 
 export class ManagementService {
   /**

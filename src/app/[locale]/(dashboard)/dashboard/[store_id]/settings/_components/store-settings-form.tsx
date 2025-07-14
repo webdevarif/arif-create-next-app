@@ -1,11 +1,16 @@
-"use client";
-import React, { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "sonner";
-import { API_ROUTES } from "@/app/[locale]/lib/routes";
-import ReactSelect from "react-select";
+'use client';
+
+import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
+import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import CustomCard from '@/components/common/custom-card';
+import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Icons } from '@/components/icons';
+import ReactSelect from 'react-select';
+import { useSelector } from 'react-redux';
+import { RootState } from '@/store';
+import { useStoreSettings } from '@/app/[locale]/hooks/useStoreSettings';
 
 interface OTPOption {
   value: string;
@@ -27,42 +32,28 @@ const ORDER_LIMIT_OPTIONS = [
   { value: 172800, label: "2 Days" },
 ];
 
-export default function StoreSettingsForm({ storeId }: { storeId: number }) {
+interface StoreSettingsFormProps {
+  storeId: number;
+}
+
+const StoreSettingsForm = ({ storeId }: StoreSettingsFormProps) => {
   const [selectedOtps, setSelectedOtps] = useState<string[]>([]);
   const [orderLimit, setOrderLimit] = useState<number>(86400);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
 
+  // Get settings from Redux (pre-fetched by page wrapper)
+  const settings = useSelector((state: RootState) => state.storeSettings.wpSiteSettings);
+  const loading = useSelector((state: RootState) => state.storeSettings.loading);
+  
+  // Use the hook's updateSettings method
+  const { updateSettings } = useStoreSettings(storeId);
+
+  // Sync local state with settings from Redux
   useEffect(() => {
-    setLoading(true);
-    fetch(API_ROUTES.STORES.BY_ID(storeId) + '/settings')
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.data) {
-          // Handle both array and single value for backward compatibility
-          const otpData = data.data.phone_otp;
-          if (Array.isArray(otpData)) {
-            setSelectedOtps(otpData);
-          } else if (otpData !== undefined && otpData !== null) {
-            // Convert single value to array format for UI
-            const otpValue = String(otpData);
-            if (otpValue === "" || otpValue === "0") setSelectedOtps([]);
-            else if (otpValue === "ALL_USER") setSelectedOtps(["ALL_USER"]);
-            else if (otpValue === "NEW_CUSTOMER") setSelectedOtps(["NEW_CUSTOMER"]);
-            else if (otpValue === "HIGH_RISK") setSelectedOtps(["HIGH_RISK"]);
-            else if (otpValue === "AI_ASSESSMENT") setSelectedOtps(["AI_ASSESSMENT"]);
-            else setSelectedOtps([]);
-          } else {
-            setSelectedOtps([]);
-          }
-          setOrderLimit(Number(data.data.order_limit ?? 86400));
-        } else {
-          toast.error(data.error || "Failed to load settings");
-        }
-      })
-      .catch(() => toast.error("Failed to load settings"))
-      .finally(() => setLoading(false));
-  }, [storeId]);
+    if (settings) {
+      setSelectedOtps(settings.phone_otp || []);
+      setOrderLimit(settings.order_limit || 86400);
+    }
+  }, [settings]);
 
   const handleOtpChange = (selectedOptions: readonly OTPOption[] | null) => {
     const values = selectedOptions ? selectedOptions.map((option) => option.value) : [];
@@ -71,63 +62,52 @@ export default function StoreSettingsForm({ storeId }: { storeId: number }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
-    try {
-      // Prepare request body - only send fields that are being updated
-      const requestBody: any = {};
-      
-      // Always include phone_otp as array
-      requestBody.phone_otp = selectedOtps;
-      
-      // Only include order_limit if it's greater than 0 AND different from the default
-      // This matches the pattern of your successful API call
-      if (orderLimit > 0 && orderLimit !== 86400) {
-        requestBody.order_limit = orderLimit;
-      }
-      
-      console.log('Original orderLimit:', orderLimit);
-      console.log('OrderLimit type:', typeof orderLimit);
-      console.log('Sending request body:', requestBody);
-      console.log('JSON stringified body:', JSON.stringify(requestBody));
-      
-      const res = await fetch(API_ROUTES.STORES.BY_ID(storeId) + '/settings', {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
-      });
-      const data = await res.json();
-      console.log('Response:', data);
-      if (data.success) {
-        toast.success("Settings updated successfully");
-      } else {
-        toast.error(data.error || "Failed to update settings");
-      }
-    } catch (error) {
-      console.error('Error:', error);
-      toast.error("Failed to update settings");
-    } finally {
-      setSaving(false);
+    
+    const success = await updateSettings({
+      phone_otp: selectedOtps,
+      order_limit: orderLimit,
+    });
+
+    if (success) {
+      // Success message is handled by the hook
+      // Redux state is automatically updated
     }
   };
 
   // Get selected options for react-select
   const selectedOtpOptions = OTP_OPTIONS.filter(option => selectedOtps.includes(option.value));
 
+  if (loading) {
+    return (
+      <CustomCard>
+        <CardContent className='p-4 xl:p-6'>
+          <div className="flex items-center justify-center py-8">
+            <Icons.loader className="h-6 w-6 animate-spin" />
+            <span className="ml-2">Loading settings...</span>
+          </div>
+        </CardContent>
+      </CustomCard>
+    );
+  }
+
   return (
-    <Card className="max-w-xl mx-auto mt-6">
-      <CardHeader>
-        <CardTitle>Store Settings</CardTitle>
+    <CustomCard>
+      <CardHeader className='p-4 xl:p-6'>
+        <CardTitle className="text-xl font-medium uppercase text-success-foreground">
+          WordPress Site Settings
+        </CardTitle>
+        <CardDescription className="text-success-foreground/80">Configure OTP and order limit settings</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className='border-t border-white/10 p-4 xl:p-6'>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label className="block mb-2 font-medium">Enable OTP</label>
+            <label className="block mb-2 font-medium text-success-foreground">Enable OTP</label>
             <ReactSelect<OTPOption, true>
               isMulti
               options={OTP_OPTIONS}
               value={selectedOtpOptions}
               onChange={handleOtpChange}
-              isDisabled={loading || saving}
+              isDisabled={loading}
               placeholder="Select OTP options..."
               className="text-sm"
               classNamePrefix="react-select"
@@ -178,9 +158,10 @@ export default function StoreSettingsForm({ storeId }: { storeId: number }) {
               }}
             />
           </div>
+          
           <div>
-            <label className="block mb-2 font-medium">Daily Order Limit</label>
-            <Select value={String(orderLimit)} onValueChange={(v) => setOrderLimit(Number(v))} disabled={loading || saving}>
+            <label className="block mb-2 font-medium text-success-foreground">Daily Order Limit</label>
+            <Select value={String(orderLimit)} onValueChange={(v) => setOrderLimit(Number(v))} disabled={loading}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select Order Limit" />
               </SelectTrigger>
@@ -191,11 +172,21 @@ export default function StoreSettingsForm({ storeId }: { storeId: number }) {
               </SelectContent>
             </Select>
           </div>
-          <Button type="submit" disabled={loading || saving} className="w-full">
-            {saving ? "Saving..." : "Save Settings"}
+          
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? (
+              <>
+                <Icons.loader className="mr-2 h-4 w-4 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              'Save Settings'
+            )}
           </Button>
         </form>
       </CardContent>
-    </Card>
+    </CustomCard>
   );
-} 
+};
+
+export default StoreSettingsForm; 

@@ -7,9 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { IconSearch, IconEdit, IconTrash, IconEye, IconPhone, IconCalendar, IconAlertTriangle } from '@tabler/icons-react';
-import { BlacklistData } from '@/types';
+import { BlacklistData } from '@/app/[locale]/types';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useBlacklists, useBlacklist } from '@/hooks/useBlacklist';
+import { useBlacklists, useBlacklist } from '@/app/[locale]/hooks/useBlacklist';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 

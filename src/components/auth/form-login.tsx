@@ -3,7 +3,7 @@
 import React, { useTransition } from 'react'
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { LoginFormSchemaType, loginFormSchema } from '@/types';
+import { LoginFormSchemaType, loginFormSchema } from '@/app/[locale]/types';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSearchParams, useRouter } from "next/navigation";
@@ -21,12 +21,12 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/app/[locale]/lib/navigation';
-import { loginAction } from '@/actions/authActions';
+import { loginAction } from '@/app/[locale]/actions/authActions';
 import Error from '@/components/common/error';
 import Loading from '@/components/common/loading';
 import { Icons } from '@/components/icons';
 import { Loader2 } from 'lucide-react';
-import { resendVerificationEmailAction } from '@/actions/authActions';
+import { resendVerificationEmailAction } from '@/app/[locale]/actions/authActions';
 
 const LoginForm = () => {
     const [isPending, startTransition] = useTransition();

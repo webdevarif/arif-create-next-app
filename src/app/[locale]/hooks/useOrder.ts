@@ -1,6 +1,6 @@
 import useSWR, { mutate } from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { OrderData, OrderResult, CreateOrderSchemaType } from '@/types';
+import { OrderData, OrderResult, CreateOrderSchemaType } from '@/app/[locale]/types';
 import { API_ROUTES, getOrderSearchUrl } from '@/app/[locale]/lib/routes';
 
 interface CreateOrderParams {

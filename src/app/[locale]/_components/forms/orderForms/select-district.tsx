@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import CreatableSelect from 'react-select/creatable'
 import { Label } from '@/components/ui/label'
-import { useDistricts } from '@/hooks/useStore'
+import { useDistricts } from '@/app/[locale]/hooks/useStore'
 import { API_ROUTES } from '@/app/[locale]/lib/routes'
 
 interface DistrictSelectProps {

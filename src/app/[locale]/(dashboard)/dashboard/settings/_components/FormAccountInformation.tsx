@@ -7,10 +7,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSession } from 'next-auth/react';
 import { useTransition } from 'react';
-import { AccountFormSchemaType } from '@/types/schemas';
+import { AccountFormSchemaType } from '@/app/[locale]/types/schemas';
 import { Icons } from '@/components/icons';
-import { accountFormSchema } from '@/types/schemas';
-import { updateProfileAction } from '@/actions/authActions';
+import { accountFormSchema } from '@/app/[locale]/types/schemas';
+import { updateProfileAction } from '@/app/[locale]/actions/authActions';
 import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardDescription, CardTitle } from '@/components/ui/card';
 

@@ -5,7 +5,7 @@ import {
   SubscriptionUsage, 
   SubscriptionLimits,
   User 
-} from '@/types/core';
+} from '@/app/[locale]/types/core';
 import { 
   SUBSCRIPTION_PLANS, 
   getPlanByName, 

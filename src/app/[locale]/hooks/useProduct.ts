@@ -1,5 +1,5 @@
 import useSWR from 'swr';
-import { ProductData } from '@/types';
+import { ProductData } from '@/app/[locale]/types';
 import { useState, useEffect, useCallback } from 'react';
 import { API_ROUTES, getProductSearchUrl } from '@/app/[locale]/lib/routes';
 

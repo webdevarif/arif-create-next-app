@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useNProgressRouter } from '@/hooks/useNProgress';
+import { useNProgressRouter } from '@/app/[locale]/hooks/useNProgress';
 import { ReactNode, MouseEvent } from 'react';
 
 interface NProgressLinkProps {

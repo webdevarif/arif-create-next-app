@@ -3,11 +3,11 @@
 import React, { useTransition } from 'react'
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { RegisterFormSchemaType, registerFormSchema } from '@/types';
+import { RegisterFormSchemaType, registerFormSchema } from '@/app/[locale]/types';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { registerAction } from '@/actions/authActions';
+import { registerAction } from '@/app/[locale]/actions/authActions';
 
 import {
     Form,
@@ -24,13 +24,12 @@ import { Link } from '@/app/[locale]/lib/navigation';
 import Error from '@/components/common/error';
 import Success from '@/components/common/success';
 import Loading from '@/components/common/loading';
-import GoogleLogin from './form-social-login';
-import { getPlans } from '@/app/[locale]/(frontend)/components/Pricing/data';
 import { Icons } from '@/components/icons';
 import { Heading } from '../common/typography';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { checkUsernameUnique, checkEmailUnique, checkPhoneUnique, checkWebsiteUnique } from '@/actions/authActions';
+import { checkUsernameUnique, checkEmailUnique, checkPhoneUnique, checkWebsiteUnique } from '@/app/[locale]/actions/authActions';
 import { handleUsernameInput, handlePhoneInput, handleNoSpacesInput, normalizePhoneNumber } from '@/app/[locale]/lib/utils';
+import { getPlans } from '@/app/[locale]/_components/data/plans';
 
 const RegisterForm = () => {
     const [error, setError] = useState<string | undefined>("");

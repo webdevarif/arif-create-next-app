@@ -9,7 +9,7 @@ import {
   handleApiError,
   parseAndValidateRequest
 } from '@/app/[locale]/lib/utils';
-import { addBlacklistSchema } from '@/types/schemas';
+import { addBlacklistSchema } from '@/app/[locale]/types/schemas';
 
 // GET - List blacklist
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {

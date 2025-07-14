@@ -3,7 +3,7 @@ import Image from 'next/image'
 import CreatableSelect from 'react-select/creatable'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useProducts } from '@/hooks/useProduct'
+import { useProducts } from '@/app/[locale]/hooks/useProduct'
 
 interface ProductSelectProps {
   store: { id: string; url: string; api_key: string } | null

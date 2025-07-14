@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Truck, RefreshCw, ChevronUp, ChevronDown } from 'lucide-react';
-import { useCourierData } from '@/hooks/useCourier';
+import { useCourierData } from '@/app/[locale]/hooks/useCourier';
 import { formatDate } from '@/app/[locale]/lib/utils';
 import Loading from '@/components/common/loading';
 import { ErrorState } from '@/components/common/error-state';

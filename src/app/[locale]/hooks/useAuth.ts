@@ -1,9 +1,9 @@
 import { useSession, signIn } from "next-auth/react";
 import { ExtendedUser } from "@/app/[locale]/lib/next-auth";
-import { LoginFormSchemaType } from "@/types";
+import { LoginFormSchemaType } from "@/app/[locale]/types";
 import { useState } from 'react';
-import { RegisterFormSchemaType } from '@/types';
-import { loginAction, registerAction } from '@/actions/authActions';
+import { RegisterFormSchemaType } from '@/app/[locale]/types';
+import { loginAction, registerAction } from '@/app/[locale]/actions/authActions';
 
 // Hook to get current authenticated user
 export function useCurrentUser(): ExtendedUser | null {

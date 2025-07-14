@@ -11,7 +11,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import AddOrderForm from "@/app/[locale]/_components/forms/orderForms/add-order-form"
-import { useStoreById } from "@/hooks/useStore"
+import { useStoreById } from "@/app/[locale]/hooks/useStore"
 
 interface AddOrderModalProps {
   isOpen?: boolean

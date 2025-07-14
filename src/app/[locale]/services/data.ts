@@ -5,13 +5,13 @@ import {
   CustomerEntity, 
   OrderEntity, 
   DistrictEntity
-} from "@/types/core";
+} from "@/app/[locale]/types/core";
 import {
   StoreResult,
   CustomerResult,
   OrderResult,
   DistrictResult
-} from "@/types/schemas";
+} from "@/app/[locale]/types/schemas";
 import RESPONSE_CODE from "@/app/[locale]/lib/response-code";
 import { processOrderAttribution, extractDomain, generateApiKey, generateOrderId, generateTrackingCode } from "@/app/[locale]/lib/utils";
 import { v4 as uuidv4 } from 'uuid';

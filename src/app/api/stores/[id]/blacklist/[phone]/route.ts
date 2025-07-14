@@ -8,7 +8,7 @@ import {
   handleApiError,
   parseAndValidateRequest
 } from '@/app/[locale]/lib/utils';
-import { updateBlacklistSchema } from '@/types/schemas';
+import { updateBlacklistSchema } from '@/app/[locale]/types/schemas';
 
 // GET - Get single blacklist
 export async function GET(

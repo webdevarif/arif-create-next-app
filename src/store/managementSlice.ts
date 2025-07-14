@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { getManagementUsers, getManagementStats, updateUserPlan, toggleUserStatus, deleteUser, getUserDetails } from '@/actions/managementActions';
-import { fetchAllPlanRequestsAction, processPlanRequestAction } from '@/actions/subscriptionActions';
+import { getManagementUsers, getManagementStats, updateUserPlan, toggleUserStatus, deleteUser, getUserDetails } from '@/app/[locale]/actions/managementActions';
+import { fetchAllPlanRequestsAction, processPlanRequestAction } from '@/app/[locale]/actions/subscriptionActions';
 
 // Types
 export interface ManagementUser {

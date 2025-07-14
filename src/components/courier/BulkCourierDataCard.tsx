@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Truck, RefreshCw } from 'lucide-react';
-import { useBulkCourierData } from '@/hooks/useCourier';
+import { useBulkCourierData } from '@/app/[locale]/hooks/useCourier';
 import { PhoneInputList } from './PhoneInputList';
 import { BulkResultDisplay } from './BulkResultDisplay';
 

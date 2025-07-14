@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { IconSearch } from '@tabler/icons-react';
 import { toast } from 'sonner';
-import { StoreWithConnection } from '@/types';
+import { StoreWithConnection } from '@/app/[locale]/types';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
@@ -45,7 +45,7 @@ const StoreTable = ({ initialStores }: StoreTableProps) => {
 
   // Hydration state
   const [hydrated, setHydrated] = useState(false);
-
+  
   // Initialize stores in Redux on mount
   useEffect(() => {
     dispatch(setStores(initialStores));
@@ -147,62 +147,62 @@ const StoreTable = ({ initialStores }: StoreTableProps) => {
       {/* Header with filters */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <Select onValueChange={handleBulkAction}>
-            <SelectTrigger className="w-auto">
+      <Select onValueChange={handleBulkAction}>
+        <SelectTrigger className="w-auto">
               <SelectValue placeholder={tTable('bulkActions')} />
-            </SelectTrigger>
-            <SelectContent>
+        </SelectTrigger>
+        <SelectContent>
               <SelectItem value="delete">{tTable('deleteSelected')}</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={filters.status} onValueChange={handleFilterChange}>
-            <SelectTrigger className="w-auto">
+        </SelectContent>
+      </Select>
+      <Select value={filters.status} onValueChange={handleFilterChange}>
+        <SelectTrigger className="w-auto">
               <SelectValue placeholder={tTable('allStatus')} />
-            </SelectTrigger>
-            <SelectContent>
+        </SelectTrigger>
+        <SelectContent>
               <SelectItem value="all">{tTable('allStores')}</SelectItem>
               <SelectItem value="verified">{tTable('verifiedOnly')}</SelectItem>
               <SelectItem value="pending">{tTable('pendingVerification')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        
-        <div className="relative">
-          <IconSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+        </SelectContent>
+      </Select>
+    </div>
+
+    <div className="relative">
+      <IconSearch className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Input
             placeholder={tTable('searchPlaceholder')}
-            value={filters.search}
-            onChange={(event) => handleSearchChange(event.target.value)}
+        value={filters.search}
+        onChange={(event) => handleSearchChange(event.target.value)}
             className="h-9 pl-9 w-64"
-          />
-        </div>
+      />
+    </div>
       </div>
 
       {/* DataTable */}
-      <DataTable 
+    <DataTable 
         data={stores}
-        columns={[
-          {
-            accessorKey: "name",
+      columns={[
+        {
+          accessorKey: "name",
             header: t('name'),
-          },
-          {
-            accessorKey: "url",
+        },
+        {
+          accessorKey: "url",
             header: t('url'),
-          },
-          {
-            accessorKey: "is_verified",
+        },
+        {
+          accessorKey: "is_verified",
             header: t('status'),
             cell: StatusCell,
-          },
-        ]}
-        tableConfig={{
-          enableRowSelection: true,
-          enablePagination: true,
-          pageSize: 10,
-        }}
+        },
+      ]}
+      tableConfig={{
+        enableRowSelection: true,
+        enablePagination: true,
+        pageSize: 10,
+      }}
         onRowSelectionChange={handleRowSelectionChange}
-        onRowClick={handleStoreClick}
+      onRowClick={handleStoreClick}
         isLoading={isLoading}
         noDataComponent={
           <div className="flex flex-col items-center justify-center py-8">
@@ -213,7 +213,7 @@ const StoreTable = ({ initialStores }: StoreTableProps) => {
             </div>
           </div>
         }
-      />
+    />
     </div>
   );
 };

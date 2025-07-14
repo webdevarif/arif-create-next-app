@@ -1,7 +1,7 @@
 import { createSlice, PayloadAction, createAsyncThunk } from '@reduxjs/toolkit';
-import { SubscriptionUsage } from '@/types/core';
-import { getSubscriptionData } from '@/actions/subscriptionActions';
-import { changePlanAction } from '@/actions/authActions';
+import { SubscriptionUsage } from '@/app/[locale]/types/core';
+import { getSubscriptionData } from '@/app/[locale]/actions/subscriptionActions';
+import { changePlanAction } from '@/app/[locale]/actions/authActions';
 
 // Serializable version of SubscriptionLimits without functions
 interface SerializableSubscriptionLimits {
@@ -109,7 +109,7 @@ export const requestPlanChange = createAsyncThunk(
     const state = getState() as { subscription: SubscriptionState };
     const currentPlan = state.subscription.plan || 'FREE';
     // You should implement this action in actions/subscriptionActions.ts
-    const { requestPlanChangeAction } = await import('@/actions/subscriptionActions');
+    const { requestPlanChangeAction } = await import('@/app/[locale]/actions/subscriptionActions');
     const result = await requestPlanChangeAction({ requestedPlan, requestType, reason, currentPlan, language });
     if (result.success) {
       return result.data;
@@ -124,7 +124,7 @@ export const fetchLatestPlanRequest = createAsyncThunk(
   'subscription/fetchLatestPlanRequest',
   async () => {
     // You should implement this action in actions/subscriptionActions.ts
-    const { fetchLatestPlanRequestAction } = await import('@/actions/subscriptionActions');
+    const { fetchLatestPlanRequestAction } = await import('@/app/[locale]/actions/subscriptionActions');
     const result = await fetchLatestPlanRequestAction();
     if (result.success) {
       return result.data;
@@ -137,7 +137,7 @@ export const fetchLatestPlanRequest = createAsyncThunk(
 export const cancelPlanRequest = createAsyncThunk(
   'subscription/cancelPlanRequest',
   async (requestId: number, { rejectWithValue }) => {
-    const { cancelPlanRequestAction } = await import('@/actions/subscriptionActions');
+    const { cancelPlanRequestAction } = await import('@/app/[locale]/actions/subscriptionActions');
     const result = await cancelPlanRequestAction(requestId);
     if (result.success) {
       return result.data;

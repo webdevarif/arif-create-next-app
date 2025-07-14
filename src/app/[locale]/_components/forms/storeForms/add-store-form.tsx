@@ -5,10 +5,10 @@ import { Form, FormControl, FormItem, FormField, FormMessage, FormLabel } from '
 import { Input } from '@/components/ui/input';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { addStoreFormSchema, AddStoreFormSchemaType } from '@/types/schemas';
+import { addStoreFormSchema, AddStoreFormSchemaType } from '@/app/[locale]/types/schemas';
 import { useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { useStore } from '@/hooks/useStore';
+import { useStore } from '@/app/[locale]/hooks/useStore';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { IconAlertCircle } from '@tabler/icons-react';

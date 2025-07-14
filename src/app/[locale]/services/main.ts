@@ -31,13 +31,13 @@ import {
   CustomerEntity, 
   OrderEntity, 
   DistrictEntity
-} from "@/types/core";
+} from "@/app/[locale]/types/core";
 import {
   StoreResult,
   CustomerResult,
   OrderResult,
   DistrictResult
-} from "@/types/schemas";
+} from "@/app/[locale]/types/schemas";
 import { API_ROUTES, WP_API_BASE } from '@/app/[locale]/lib/routes';
 
 // Type definitions for validation results
@@ -459,6 +459,192 @@ export class StoreService {
       );
     } catch (error) {
       return ServiceUtils.handleDatabaseError(error, 'deleteStore', 'StoreService');
+    }
+  }
+
+  /**
+   * Get store settings from WordPress
+   */
+  static async getStoreSettings(storeId: number): Promise<{ success: boolean; data?: any; error?: string; code?: string }> {
+    try {
+      const store = await this.getStoreById(storeId);
+      if (!store) {
+        return {
+          success: false,
+          error: 'Store not found',
+          code: 'STORE_NOT_FOUND'
+        };
+      }
+
+      if (!store.api_key || !store.url) {
+        return {
+          success: false,
+          error: 'Store API key or URL not configured',
+          code: 'STORE_NOT_CONFIGURED'
+        };
+      }
+
+      const baseDomain = extractDomain(store.url);
+      const protocols = ['https', 'http'];
+      let lastError;
+
+      for (const protocol of protocols) {
+        const url = `${protocol}://${baseDomain}/wp-json/fast-courier/v1/settings`;
+        try {
+          const res = await fetch(url, {
+            method: 'GET',
+            headers: {
+              'X-API-Key': store.api_key,
+            },
+            cache: 'no-store',
+          });
+          
+          const data = await res.json();
+
+          console.log("data", data);
+          
+          if (res.ok && data.success) {
+            return {
+              success: true,
+              data: data.data
+            };
+          } else {
+            lastError = { error: data.message || 'Failed', code: data.code, status: res.status };
+          }
+        } catch (err) {
+          lastError = { error: err instanceof Error ? err.message : String(err) };
+        }
+      }
+
+      return {
+        success: false,
+        error: lastError?.error || 'Failed to fetch settings',
+        code: lastError?.code || 'SETTINGS_FETCH_FAILED'
+      };
+    } catch (error) {
+      console.error('[StoreService] Error getting store settings:', error);
+      return {
+        success: false,
+        error: 'Failed to fetch store settings',
+        code: 'SETTINGS_FETCH_ERROR'
+      };
+    }
+  }
+
+  /**
+   * Update store settings in WordPress
+   */
+  static async updateStoreSettings(
+    storeId: number, 
+    settings: { phone_otp?: string[]; order_limit?: number }
+  ): Promise<{ success: boolean; data?: any; error?: string; code?: string }> {
+    try {
+      const store = await this.getStoreById(storeId);
+      if (!store) {
+        return {
+          success: false,
+          error: 'Store not found',
+          code: 'STORE_NOT_FOUND'
+        };
+      }
+
+      if (!store.api_key || !store.url) {
+        return {
+          success: false,
+          error: 'Store API key or URL not configured',
+          code: 'STORE_NOT_CONFIGURED'
+        };
+      }
+
+      const baseDomain = extractDomain(store.url);
+      const protocols = ['https', 'http'];
+      let lastError;
+
+      for (const protocol of protocols) {
+        const url = `${protocol}://${baseDomain}/wp-json/fast-courier/v1/settings`;
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'X-API-Key': store.api_key,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(settings),
+            cache: 'no-store',
+          });
+          
+          const data = await res.json();
+          
+          if (res.ok && data.success) {
+            return {
+              success: true,
+              data: data.data
+            };
+          } else {
+            lastError = { error: data.message || 'Failed', code: data.code, status: res.status };
+          }
+        } catch (err) {
+          lastError = { error: err instanceof Error ? err.message : String(err) };
+        }
+      }
+
+      return {
+        success: false,
+        error: lastError?.error || 'Failed to update settings',
+        code: lastError?.code || 'SETTINGS_UPDATE_FAILED'
+      };
+    } catch (error) {
+      console.error('[StoreService] Error updating store settings:', error);
+      return {
+        success: false,
+        error: 'Failed to update store settings',
+        code: 'SETTINGS_UPDATE_ERROR'
+      };
+    }
+  }
+
+  /**
+   * Update courier configuration
+   */
+  static async updateCourierConfiguration(
+    storeId: number, 
+    config: {
+      steadfast_apikey?: string;
+      steadfast_secretkey?: string;
+      pathao_client_id?: string;
+      pathao_client_secret?: string;
+      pathao_grant_type?: string;
+      pathao_username?: string;
+      pathao_password?: string;
+    }
+  ): Promise<{ success: boolean; data?: any; error?: string; code?: string }> {
+    try {
+      const store = await this.getStoreById(storeId);
+      if (!store) {
+        return {
+          success: false,
+          error: 'Store not found',
+          code: 'STORE_NOT_FOUND'
+        };
+      }
+
+      // Update courier configuration in database
+      const updatedStore = await db.stores.update({
+        where: { id: storeId },
+        data: config
+      });
+
+      return {
+        success: true,
+        data: updatedStore
+      };
+    } catch (error) {
+      console.error('[StoreService] Error updating courier configuration:', error);
+      return {
+        success: false,
+        error: 'Failed to update courier configuration',
+        code: 'COURIER_CONFIG_UPDATE_ERROR'
+      };
     }
   }
 }

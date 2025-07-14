@@ -6,9 +6,9 @@ import { Form, FormControl, FormItem, FormField, FormMessage } from '@/component
 import { Input } from '@/components/ui/input';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { StoreEntityData, addOrderFormSchema } from '@/types';
+import { StoreEntityData, addOrderFormSchema } from '@/app/[locale]/types';
 import { Button } from '@/components/ui/button';
-import { useAddOrder } from '@/hooks/useOrder';
+import { useAddOrder } from '@/app/[locale]/hooks/useOrder';
 import { toast } from 'sonner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Icons } from '@/components/icons';
@@ -17,7 +17,7 @@ import { DistrictSelect } from './select-district';
 import { CustomerSelect } from './select-customer';
 import { Label } from '@/components/ui/label';
 import { generateInvoiceId } from '@/app/[locale]/lib/utils';
-import { useNProgressForm } from '@/hooks/useNProgress';
+import { useNProgressForm } from '@/app/[locale]/hooks/useNProgress';
 
 interface AddOrderFormProps {
     store: StoreEntityData | null;

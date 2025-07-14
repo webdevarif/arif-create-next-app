@@ -9,7 +9,7 @@ import {
   handleApiError,
   parseAndValidateRequest
 } from '@/app/[locale]/lib/utils';
-import { addAbandonedCartSchema } from '@/types/schemas';
+import { addAbandonedCartSchema } from '@/app/[locale]/types/schemas';
 
 // GET - List abandoned carts
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {

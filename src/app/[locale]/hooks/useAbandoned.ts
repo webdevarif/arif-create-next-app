@@ -1,5 +1,5 @@
 import useSWR, { mutate } from 'swr';
-import { AbandonedEntity } from '@/types';
+import { AbandonedEntity } from '@/app/[locale]/types';
 
 interface UseAbandonedOptions {
   page?: number;

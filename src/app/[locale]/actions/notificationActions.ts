@@ -2,7 +2,7 @@
 
 import { auth } from '@/app/[locale]/lib/auth';
 import { NotificationService } from '@/app/[locale]/services/notifications';
-import { NotificationFilters, NotificationResponse, NotificationStatsResponse } from '@/types/notifications';
+import { NotificationFilters, NotificationResponse, NotificationStatsResponse } from '@/app/[locale]/types/notifications';
 
 /**
  * Get user notifications

@@ -90,6 +90,18 @@ export async function requestPlanChangeAction({ requestedPlan, requestType, reas
       reason,
       language,
     });
+    
+    // Serialize the result data if successful
+    if (result.success && result.data) {
+      const serializedData = {
+        ...result.data,
+        created_at: result.data.created_at ? new Date(result.data.created_at).toISOString() : null,
+        processed_at: result.data.processed_at ? new Date(result.data.processed_at).toISOString() : null,
+        updated_at: result.data.updated_at ? new Date(result.data.updated_at).toISOString() : null,
+      };
+      return { ...result, data: serializedData };
+    }
+    
     return result;
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
@@ -105,8 +117,15 @@ export async function fetchLatestPlanRequestAction() {
     const userId = parseInt(session.user.id);
     const result = await PlanChangeRequestService.getUserRequests(userId);
     if (result.success && Array.isArray(result.data) && result.data.length > 0) {
-      // Return the most recent request
-      return { success: true, data: result.data[0] };
+      // Serialize the most recent request to convert Date objects to strings
+      const request = result.data[0];
+      const serializedRequest = {
+        ...request,
+        created_at: request.created_at ? new Date(request.created_at).toISOString() : null,
+        processed_at: request.processed_at ? new Date(request.processed_at).toISOString() : null,
+        updated_at: request.updated_at ? new Date(request.updated_at).toISOString() : null,
+      };
+      return { success: true, data: serializedRequest };
     }
     return { success: true, data: null };
   } catch (error) {
@@ -154,6 +173,18 @@ export async function cancelPlanRequestAction(requestId: number) {
     }
     const userId = parseInt(session.user.id);
     const result = await PlanChangeRequestService.cancelRequest(requestId, userId);
+    
+    // Serialize the result data if successful
+    if (result.success && result.data) {
+      const serializedData = {
+        ...result.data,
+        created_at: result.data.created_at ? new Date(result.data.created_at).toISOString() : null,
+        processed_at: result.data.processed_at ? new Date(result.data.processed_at).toISOString() : null,
+        updated_at: result.data.updated_at ? new Date(result.data.updated_at).toISOString() : null,
+      };
+      return { ...result, data: serializedData };
+    }
+    
     return result;
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };

@@ -221,14 +221,17 @@ export class EmailVerificationService {
       }
 
       if (!user.email) {
-        return { success: false, error: 'No email found for this user.' };
+        return { success: false, error: 'User email is required to send verification email.' };
       }
 
       // Delete any existing verification tokens
       await this.deleteVerificationToken(user.email || user.username);
 
       // Send new verification email
-      const result = await this.sendVerificationEmail(user);
+      const result = await this.sendVerificationEmail({
+        ...user,
+        email: user.email, // now guaranteed to be string
+      });
 
       if (!result.success) {
         return { success: false, error: result.error || 'Failed to send verification email.' };

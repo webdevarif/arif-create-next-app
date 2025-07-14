@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { StoreEntityData } from '@/types';
+import { StoreEntityData } from '@/app/[locale]/types';
 import Heading from './heading';
 import BlacklistTable from './blacklist-table';
 

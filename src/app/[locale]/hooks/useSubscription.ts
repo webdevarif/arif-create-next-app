@@ -5,7 +5,7 @@ import {
   SubscriptionUsage, 
   SubscriptionLimits,
   SubscriptionPlan 
-} from '@/types/core';
+} from '@/app/[locale]/types/core';
 
 interface SubscriptionData {
   subscription: Subscription | null;

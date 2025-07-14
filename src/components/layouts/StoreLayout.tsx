@@ -8,14 +8,16 @@ import AppSidebar from "@/components/app-sidebar";
 import { getDashboardMenusByKeys } from '@/app/[locale]/lib/routes';
 import Navbar from '@/components/app-sidebar/navbar';
 import { useTranslations } from 'next-intl';
+import { cn } from '@/app/[locale]/lib/utils';
 
 type Props = {
     storeId: number;
     children?: ReactNode;
     sidebarFooter?: ReactNode;
+    className?: string;
 };
 
-export default function StoreLayout({ children, sidebarFooter, storeId }: Props) {
+export default function StoreLayout({ children, sidebarFooter, storeId, className }: Props) {
     const t = useTranslations();
     const dashMenus = getDashboardMenusByKeys(t, ["STORE_DASHBOARD", "STORE_ORDERS", "STORE_CUSTOMERS", "STORE_BLACKLIST",  "STORE_ABANDONED", "STORE_FRAUD_CHECK", "STORE_SETTINGS"],  `/dashboard/${storeId}`);
 
@@ -37,7 +39,7 @@ export default function StoreLayout({ children, sidebarFooter, storeId }: Props)
                 <Navbar menus={dashMenus} />
             </AppSidebar>
 
-            <SidebarInset className="bg-background">
+            <SidebarInset className={cn('bg-background', className)}>
                 <Header />
                 <div className="p-4 xl:p-8">
                     {children}

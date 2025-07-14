@@ -7,7 +7,7 @@ import {
   BaseNotification,
   NotificationStats,
   NotificationPreferences
-} from '@/types/notifications';
+} from '@/app/[locale]/types/notifications';
 import { OpenAiService } from './external';
 
 // Helper function to get user's language preference

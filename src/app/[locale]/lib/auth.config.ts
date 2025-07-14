@@ -1,6 +1,6 @@
 // auth.config.ts
 import Credentials from "next-auth/providers/credentials";
-import { loginFormSchema } from "@/types/schemas";
+import { loginFormSchema } from "@/app/[locale]/types/schemas";
 import Google from "next-auth/providers/google";
 import { PasswordUtils } from "@/app/[locale]/lib/utils";
 import { AuthService } from '@/app/[locale]/services/external';
