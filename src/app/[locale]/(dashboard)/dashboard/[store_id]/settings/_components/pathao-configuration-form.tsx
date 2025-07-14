@@ -13,10 +13,12 @@ import { Badge } from '@/components/ui/badge';
 import { Icons } from '@/components/icons';
 import { StoreEntityData } from '@/app/[locale]/types';
 import { useStoreById } from '@/app/[locale]/hooks/useStore';
-import { useSelector } from 'react-redux';
-import { RootState } from '@/store';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState, AppDispatch } from '@/store';
 import { useCourierValidation } from '@/app/[locale]/hooks/useCourierValidation';
+import { updateStoreSettings } from '@/app/[locale]/actions/storeSettingsActions';
 import { z } from 'zod';
+import { useSession } from 'next-auth/react';
 
 const pathaoConfigSchema = z.object({
   pathao_client_id: z.string().optional(),
@@ -37,12 +39,13 @@ interface PathaoConfigurationFormProps {
 const PathaoConfigurationForm = ({ store, storeId, onUpdate }: PathaoConfigurationFormProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const { mutateStore } = useStoreById(storeId);
+  const { data: session } = useSession();
   
   // Get store info from Redux (pre-fetched by page wrapper)
   const storeInfo = useSelector((state: RootState) => state.storeSettings.storeInfo);
 
   // Use Redux data if available, otherwise fall back to store prop
-  const currentStore = storeInfo || store;
+  const storeData = (storeInfo?.data?.store || storeInfo) ?? store;
 
   // Courier validation hook
   const {
@@ -51,29 +54,31 @@ const PathaoConfigurationForm = ({ store, storeId, onUpdate }: PathaoConfigurati
     resetPathaoValidation,
   } = useCourierValidation(storeId);
 
+  const dispatch = useDispatch<AppDispatch>();
+
   const form = useForm<PathaoConfigFormData>({
     resolver: zodResolver(pathaoConfigSchema),
     defaultValues: {
-      pathao_client_id: currentStore?.pathao_client_id || '',
-      pathao_client_secret: currentStore?.pathao_client_secret || '',
-      pathao_grant_type: currentStore?.pathao_grant_type || '',
-      pathao_username: currentStore?.pathao_username || '',
-      pathao_password: currentStore?.pathao_password || '',
+      pathao_client_id: storeData?.pathao_client_id || '',
+      pathao_client_secret: storeData?.pathao_client_secret || '',
+      pathao_grant_type: storeData?.pathao_grant_type || '',
+      pathao_username: storeData?.pathao_username || '',
+      pathao_password: storeData?.pathao_password || '',
     },
   });
 
   // Update form when Redux data changes
   useEffect(() => {
-    if (currentStore) {
+    if (storeData) {
       form.reset({
-        pathao_client_id: currentStore.pathao_client_id || '',
-        pathao_client_secret: currentStore.pathao_client_secret || '',
-        pathao_grant_type: currentStore.pathao_grant_type || '',
-        pathao_username: currentStore.pathao_username || '',
-        pathao_password: currentStore.pathao_password || '',
+        pathao_client_id: storeData.pathao_client_id || '',
+        pathao_client_secret: storeData.pathao_client_secret || '',
+        pathao_grant_type: storeData.pathao_grant_type || '',
+        pathao_username: storeData.pathao_username || '',
+        pathao_password: storeData.pathao_password || '',
       });
     }
-  }, [currentStore, form]);
+  }, [storeData, form]);
 
   // Only one button: validate then save
   const onSubmit = async (data: PathaoConfigFormData) => {
@@ -90,24 +95,30 @@ const PathaoConfigurationForm = ({ store, storeId, onUpdate }: PathaoConfigurati
         setIsLoading(false);
         return; // Do not save if not valid
       }
-      // 2. Save if valid
-      const response = await fetch(`/api/stores/${storeId}/settings`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      
+      // Get ownerId from session or store data
+      const ownerId = session?.user?.id || storeData?.owner_id || storeData?.ownerId;
+      
+      if (!ownerId) {
+        toast.error('Unable to identify store owner');
+        return;
+      }
+      
+      // 2. Save if valid using Redux action
+      const result = await dispatch(updateStoreSettings({
+        storeId,
+        settings: {
           pathao_client_id: data.pathao_client_id,
           pathao_client_secret: data.pathao_client_secret,
           pathao_grant_type: data.pathao_grant_type,
           pathao_username: data.pathao_username,
           pathao_password: data.pathao_password,
-        }),
-      });
-      const result = await response.json();
-      if (response.ok && result.success) {
+        },
+        ownerId: Number(ownerId)
+      })).unwrap();
+      
+      if (result.success) {
         toast.success('Pathao configuration updated successfully');
-        mutateStore();
         onUpdate();
         resetPathaoValidation();
       } else {

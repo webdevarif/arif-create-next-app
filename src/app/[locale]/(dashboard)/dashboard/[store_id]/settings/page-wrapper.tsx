@@ -7,7 +7,6 @@ import CourierConfigurationForm from './_components/courier-configuration-form';
 import StoreSettingsForm from './_components/store-settings-form';
 import { useStoreById } from '@/app/[locale]/hooks/useStore';
 import { useCourierConfig } from '@/app/[locale]/hooks/useCourier';
-import { useStoreSettings } from '@/app/[locale]/hooks/useStoreSettings';
 
 interface WrapperProps {
   store: StoreEntityData | null;
@@ -21,7 +20,6 @@ const PageWrapper = ({ store, storeId }: WrapperProps) => {
   // This ensures data is available in Redux before user clicks any tabs
   useStoreById(storeId);
   useCourierConfig(storeId);
-  useStoreSettings(storeId);
 
   const handleStoreUpdate = () => {
     mutateStore();

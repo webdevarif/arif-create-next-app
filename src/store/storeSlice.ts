@@ -3,13 +3,25 @@ import { StoreWithConnection } from '@/app/[locale]/types/core';
 import { StoreService } from '@/app/[locale]/services/main';
 import { createSelector } from '@reduxjs/toolkit';
 
-// Serialized store type for Redux (dates as strings)
+/**
+ * Store slice for managing store-related state
+ * Handles CRUD operations for stores and connection status
+ */
+
+/**
+ * Serialized store type for Redux (dates as strings)
+ * Redux cannot serialize Date objects, so we convert them to strings
+ */
 interface SerializedStore extends Omit<StoreWithConnection, 'created_at' | 'updated_at'> {
   created_at?: string | null;
   updated_at?: string | null;
 }
 
-// Helper function to serialize dates in store data
+/**
+ * Helper function to serialize dates in store data for Redux
+ * @param store - Store object with Date fields
+ * @returns Store object with date fields converted to ISO strings
+ */
 const serializeStore = (store: StoreWithConnection): SerializedStore => {
   return {
     ...store,
@@ -18,21 +30,36 @@ const serializeStore = (store: StoreWithConnection): SerializedStore => {
   };
 };
 
-// Helper function to serialize array of stores
+/**
+ * Helper function to serialize array of stores for Redux
+ * @param stores - Array of store objects
+ * @returns Array of stores with serialized dates
+ */
 const serializeStores = (stores: StoreWithConnection[]): SerializedStore[] => {
   return stores.map(serializeStore);
 };
 
-// Types
+/**
+ * Store state interface
+ */
 export interface StoreState {
+  /** Array of user's stores */
   stores: SerializedStore[];
+  /** Whether stores are being loaded */
   loading: boolean;
+  /** Error message if any */
   error: string | null;
+  /** Connection status for each store by store ID */
   connectionStatuses: Record<number, 'connected' | 'disconnected' | 'error' | 'checking' | 'unknown'>;
+  /** Loading state for connection checks by store ID */
   connectionLoading: Record<number, boolean>;
+  /** Array of selected store IDs for bulk operations */
   selectedStores: number[];
+  /** Store filtering options */
   filters: {
+    /** Search term for filtering stores */
     search: string;
+    /** Status filter for stores */
     status: 'all' | 'verified' | 'pending' | 'active' | 'inactive';
   };
 }
@@ -50,7 +77,10 @@ const initialState: StoreState = {
   }
 };
 
-// Async thunks
+// ===== ASYNC THUNKS =====
+/**
+ * Fetch all stores for a user
+ */
 export const fetchStores = createAsyncThunk(
   'stores/fetchStores',
   async (userId: number, { rejectWithValue }) => {
@@ -63,6 +93,9 @@ export const fetchStores = createAsyncThunk(
   }
 );
 
+/**
+ * Create a new store
+ */
 export const createStore = createAsyncThunk(
   'stores/createStore',
   async ({ name, url, userId }: { name: string; url: string; userId: number }, { rejectWithValue }) => {
@@ -78,6 +111,9 @@ export const createStore = createAsyncThunk(
   }
 );
 
+/**
+ * Update an existing store
+ */
 export const updateStore = createAsyncThunk(
   'stores/updateStore',
   async ({ storeId, data, userId }: { storeId: number; data: Partial<StoreWithConnection>; userId: number }, { rejectWithValue }) => {
@@ -93,6 +129,9 @@ export const updateStore = createAsyncThunk(
   }
 );
 
+/**
+ * Delete a store
+ */
 export const deleteStore = createAsyncThunk(
   'stores/deleteStore',
   async ({ storeId, userId }: { storeId: number; userId: number }, { rejectWithValue }) => {
@@ -108,6 +147,9 @@ export const deleteStore = createAsyncThunk(
   }
 );
 
+/**
+ * Check connection status of a store
+ */
 export const checkStoreConnection = createAsyncThunk(
   'stores/checkConnection',
   async (storeId: number, { rejectWithValue }) => {
@@ -144,6 +186,9 @@ export const checkStoreConnection = createAsyncThunk(
   }
 );
 
+/**
+ * Regenerate API key for a store
+ */
 export const regenerateApiKey = createAsyncThunk(
   'stores/regenerateApiKey',
   async ({ storeId, userId }: { storeId: number; userId: number }, { rejectWithValue }) => {
@@ -171,7 +216,10 @@ export const regenerateApiKey = createAsyncThunk(
   }
 );
 
-// Store slice
+// ===== STORE SLICE =====
+/**
+ * Redux store slice for store management
+ */
 const storeSlice = createSlice({
   name: 'stores',
   initialState,
@@ -368,7 +416,10 @@ export const {
   setStores
 } = storeSlice.actions;
 
-// Export selectors
+// ===== SELECTORS =====
+/**
+ * Basic selectors for accessing store state
+ */
 export const selectStores = (state: { stores: StoreState }) => state.stores.stores;
 export const selectStoresLoading = (state: { stores: StoreState }) => state.stores.loading;
 export const selectStoresError = (state: { stores: StoreState }) => state.stores.error;
@@ -377,7 +428,9 @@ export const selectConnectionLoading = (state: { stores: StoreState }) => state.
 export const selectSelectedStores = (state: { stores: StoreState }) => state.stores.selectedStores;
 export const selectFilters = (state: { stores: StoreState }) => state.stores.filters;
 
-// Memoized filtered stores selector
+/**
+ * Memoized selector for filtered stores based on search and status filters
+ */
 export const selectFilteredStores = createSelector(
   [selectStores, selectFilters, selectConnectionStatuses],
   (stores, filters, connectionStatuses) => {
@@ -414,7 +467,9 @@ export const selectFilteredStores = createSelector(
   }
 );
 
-// Memoized store counts selector
+/**
+ * Memoized selector for store counts by different categories
+ */
 export const selectStoreCounts = createSelector(
   [selectStores, selectConnectionStatuses],
   (stores, connectionStatuses) => {

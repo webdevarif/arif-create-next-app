@@ -12,9 +12,11 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Icons } from '@/components/icons';
 import { StoreEntityData } from '@/app/[locale]/types';
 import { useStoreById } from '@/app/[locale]/hooks/useStore';
-import { useSelector } from 'react-redux';
-import { RootState } from '@/store';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState, AppDispatch } from '@/store';
+import { updateStoreSettings } from '@/app/[locale]/actions/storeSettingsActions';
 import { z } from 'zod';
+import { useSession } from 'next-auth/react';
 
 const storeInfoSchema = z.object({
   name: z.string().min(1, 'Store name is required'),
@@ -38,9 +40,11 @@ interface StoreInformationFormProps {
 const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationFormProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const { mutateStore } = useStoreById(storeId);
+  const { data: session } = useSession();
   
   // Get store info from Redux (pre-fetched by page wrapper)
   const storeInfo = useSelector((state: RootState) => state.storeSettings.storeInfo);
+  console.log('storeInfo from Redux:', storeInfo);
 
   // Use Redux data if available, otherwise fall back to store prop
   const currentStore = storeInfo || store;
@@ -55,13 +59,16 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
 
   // Update form when Redux data changes
   useEffect(() => {
-    if (currentStore) {
+    const store = storeInfo?.data?.store || storeInfo; // fallback for both structures
+    if (store) {
       form.reset({
-        name: currentStore.name || '',
-        url: currentStore.url || '',
+        name: store.name || '',
+        url: store.url || '',
       });
     }
-  }, [currentStore, form]);
+  }, [storeInfo, form]);
+
+  const dispatch = useDispatch<AppDispatch>();
 
   const onSubmit = async (data: StoreInfoFormData) => {
     setIsLoading(true);
@@ -69,34 +76,32 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
       // Process the URL to ensure it's stored as domain
       let processedData = { ...data };
       if (data.url) {
-        // If it's a full URL, extract domain; if it's already a domain, use as is
         const urlPattern = /^https?:\/\/.+/;
         if (urlPattern.test(data.url)) {
-          // Extract domain from URL
           const url = new URL(data.url.startsWith('http') ? data.url : `https://${data.url}`);
           processedData.url = url.hostname;
         } else {
-          // It's already a domain, use as is
           processedData.url = data.url;
         }
       }
       
-      const response = await fetch(`/api/stores/${storeId}/settings`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: processedData.name,
-          url: processedData.url,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (response.ok && result.success) {
+      // Get ownerId from session or store data
+      const ownerId = session?.user?.id || currentStore?.owner_id || currentStore?.ownerId;
+      
+      if (!ownerId) {
+        toast.error('Unable to identify store owner');
+        return;
+      }
+      
+      // Use Redux action instead of fetch
+      const result = await dispatch(updateStoreSettings({ 
+        storeId, 
+        settings: processedData, 
+        ownerId: Number(ownerId) 
+      })).unwrap();
+      
+      if (result.success) {
         toast.success('Store information updated successfully');
-        mutateStore();
         onUpdate();
       } else {
         toast.error(result.error || 'Failed to update store information');

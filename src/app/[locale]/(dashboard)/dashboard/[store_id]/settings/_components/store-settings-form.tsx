@@ -8,9 +8,10 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Icons } from '@/components/icons';
 import ReactSelect from 'react-select';
-import { useSelector } from 'react-redux';
-import { RootState } from '@/store';
-import { useStoreSettings } from '@/app/[locale]/hooks/useStoreSettings';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState, AppDispatch } from '@/store';
+import { updateStoreSettings } from '@/app/[locale]/actions/storeSettingsActions';
+import { useSession } from 'next-auth/react';
 
 interface OTPOption {
   value: string;
@@ -39,13 +40,104 @@ interface StoreSettingsFormProps {
 const StoreSettingsForm = ({ storeId }: StoreSettingsFormProps) => {
   const [selectedOtps, setSelectedOtps] = useState<string[]>([]);
   const [orderLimit, setOrderLimit] = useState<number>(86400);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Get settings from Redux (pre-fetched by page wrapper)
+  // Get store info from Redux (pre-fetched by page wrapper)
+  const storeInfo = useSelector((state: RootState) => state.storeSettings.storeInfo);
   const settings = useSelector((state: RootState) => state.storeSettings.wpSiteSettings);
   const loading = useSelector((state: RootState) => state.storeSettings.loading);
-  
-  // Use the hook's updateSettings method
-  const { updateSettings } = useStoreSettings(storeId);
+  const dispatch = useDispatch<AppDispatch>();
+  const { data: session } = useSession();
+
+  // Get store data
+  const storeData = (storeInfo?.data?.store || storeInfo);
+
+  // Fetch settings directly from WordPress
+  const fetchWPSettings = async () => {
+    if (!storeData?.url || !storeData?.api_key) {
+      toast.error('Store URL or API key not found');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      // Extract base domain using the same pattern as StoreService
+      const baseDomain = storeData.url.replace(/^https?:\/\//, '');
+      
+      // Check if it's a local domain and prioritize HTTP for local domains
+      const isLocalDomain = baseDomain.includes('localhost') || 
+                           baseDomain.includes('.local') || 
+                           baseDomain.includes('127.0.0.1') ||
+                           baseDomain.startsWith('192.168.') ||
+                           baseDomain.startsWith('10.') ||
+                           baseDomain.startsWith('172.');
+      
+      console.log(`[StoreSettingsForm] Domain: ${baseDomain}, isLocalDomain: ${isLocalDomain}`);
+      
+      // For local domains, try HTTP first, then HTTPS
+      // For production domains, try HTTPS first, then HTTP
+      const apiUrls = isLocalDomain 
+        ? [
+            `http://${baseDomain}/wp-json/fast-courier/v1/settings`,
+            `https://${baseDomain}/wp-json/fast-courier/v1/settings`
+          ]
+        : [
+            `https://${baseDomain}/wp-json/fast-courier/v1/settings`,
+            `http://${baseDomain}/wp-json/fast-courier/v1/settings`
+          ];
+      
+      console.log(`[StoreSettingsForm] Will try URLs in order:`, apiUrls);
+      
+      for (const apiUrl of apiUrls) {
+        try {
+          console.log(`[StoreSettingsForm] Fetching settings from: ${apiUrl}`);
+          
+          const response = await fetch(apiUrl, {
+            headers: { 
+              'X-API-Key': storeData.api_key,
+              'Content-Type': 'application/json'
+            }
+          });
+
+          if (response.ok) {
+            const wpData = await response.json();
+            
+            // Update local state with WordPress data
+            setSelectedOtps(wpData.phone_otp || []);
+            setOrderLimit(wpData.order_limit || 86400);
+            
+            const protocol = apiUrl.startsWith('https') ? 'HTTPS' : 'HTTP';
+            console.log(`[StoreSettingsForm] Successfully fetched settings using ${protocol}`);
+            toast.success('Settings loaded from WordPress');
+            return;
+          } else {
+            console.error(`[StoreSettingsForm] Failed to fetch from ${apiUrl}. Status: ${response.status}`);
+          }
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          console.log(`[StoreSettingsForm] Failed to fetch from ${apiUrl}:`, errorMessage);
+          
+          // If it's a connection error or SSL error, try the next protocol
+          if (error instanceof Error && (
+            errorMessage.includes('ECONNREFUSED') || 
+            errorMessage.includes('CERT_AUTHORITY_INVALID') ||
+            errorMessage.includes('SSL')
+          )) {
+            continue;
+          }
+        }
+      }
+      
+      // If we get here, both protocols failed
+      throw new Error('Failed to fetch settings from WordPress - both HTTP and HTTPS failed');
+      
+    } catch (error) {
+      console.error('Error fetching WordPress settings:', error);
+      toast.error('Failed to fetch settings from WordPress');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Sync local state with settings from Redux
   useEffect(() => {
@@ -62,15 +154,24 @@ const StoreSettingsForm = ({ storeId }: StoreSettingsFormProps) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    const success = await updateSettings({
-      phone_otp: selectedOtps,
-      order_limit: orderLimit,
-    });
-
-    if (success) {
-      // Success message is handled by the hook
-      // Redux state is automatically updated
+    // Get ownerId from session or settings
+    const ownerId = session?.user?.id || settings?.owner_id || settings?.ownerId;
+    if (!ownerId) {
+      toast.error('Unable to identify store owner');
+      return;
+    }
+    const result = await dispatch(updateStoreSettings({
+      storeId,
+      settings: {
+        phone_otp: selectedOtps,
+        order_limit: orderLimit,
+      },
+      ownerId: Number(ownerId)
+    })).unwrap();
+    if (result.success) {
+      toast.success('Settings updated successfully');
+    } else {
+      toast.error(result.error || 'Failed to update settings');
     }
   };
 
@@ -93,10 +194,32 @@ const StoreSettingsForm = ({ storeId }: StoreSettingsFormProps) => {
   return (
     <CustomCard>
       <CardHeader className='p-4 xl:p-6'>
-        <CardTitle className="text-xl font-medium uppercase text-success-foreground">
-          WordPress Site Settings
-        </CardTitle>
-        <CardDescription className="text-success-foreground/80">Configure OTP and order limit settings</CardDescription>
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle className="text-xl font-medium uppercase text-success-foreground">
+              WordPress Site Settings
+            </CardTitle>
+            <CardDescription className="text-success-foreground/80">Configure OTP and order limit settings</CardDescription>
+          </div>
+          <Button 
+            onClick={fetchWPSettings} 
+            disabled={isLoading || !storeData?.url || !storeData?.api_key}
+            variant="outline"
+            size="sm"
+          >
+            {isLoading ? (
+              <>
+                <Icons.loader className="mr-2 h-4 w-4 animate-spin" />
+                Fetching...
+              </>
+            ) : (
+              <>
+                <Icons.home className="mr-2 h-4 w-4" />
+                Fetch from WP
+              </>
+            )}
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className='border-t border-white/10 p-4 xl:p-6'>
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -162,7 +285,7 @@ const StoreSettingsForm = ({ storeId }: StoreSettingsFormProps) => {
           <div>
             <label className="block mb-2 font-medium text-success-foreground">Daily Order Limit</label>
             <Select value={String(orderLimit)} onValueChange={(v) => setOrderLimit(Number(v))} disabled={loading}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full text-foreground">
                 <SelectValue placeholder="Select Order Limit" />
               </SelectTrigger>
               <SelectContent>

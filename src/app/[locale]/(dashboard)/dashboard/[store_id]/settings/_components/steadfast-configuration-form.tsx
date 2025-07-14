@@ -13,10 +13,12 @@ import { Badge } from '@/components/ui/badge';
 import { Icons } from '@/components/icons';
 import { StoreEntityData } from '@/app/[locale]/types';
 import { useStoreById } from '@/app/[locale]/hooks/useStore';
-import { useSelector } from 'react-redux';
-import { RootState } from '@/store';
+import { useSelector, useDispatch } from 'react-redux';
+import { RootState, AppDispatch } from '@/store';
+import { updateStoreSettings } from '@/app/[locale]/actions/storeSettingsActions';
 import { useCourierValidation } from '@/app/[locale]/hooks/useCourierValidation';
 import { z } from 'zod';
+import { useSession } from 'next-auth/react';
 
 const steadfastConfigSchema = z.object({
   steadfast_apikey: z.string().optional(),
@@ -34,12 +36,13 @@ interface SteadfastConfigurationFormProps {
 const SteadfastConfigurationForm = ({ store, storeId, onUpdate }: SteadfastConfigurationFormProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const { mutateStore } = useStoreById(storeId);
+  const { data: session } = useSession();
   
   // Get store info from Redux (pre-fetched by page wrapper)
   const storeInfo = useSelector((state: RootState) => state.storeSettings.storeInfo);
 
   // Use Redux data if available, otherwise fall back to store prop
-  const currentStore = storeInfo || store;
+  const storeData = (storeInfo?.data?.store || storeInfo) ?? store;
 
   // Courier validation hook
   const {
@@ -48,23 +51,25 @@ const SteadfastConfigurationForm = ({ store, storeId, onUpdate }: SteadfastConfi
     resetSteadfastValidation,
   } = useCourierValidation(storeId);
 
+  const dispatch = useDispatch<AppDispatch>();
+
   const form = useForm<SteadfastConfigFormData>({
     resolver: zodResolver(steadfastConfigSchema),
     defaultValues: {
-      steadfast_apikey: currentStore?.steadfast_apikey || '',
-      steadfast_secretkey: currentStore?.steadfast_secretkey || '',
+      steadfast_apikey: storeData?.steadfast_apikey || '',
+      steadfast_secretkey: storeData?.steadfast_secretkey || '',
     },
   });
 
   // Update form when Redux data changes
   useEffect(() => {
-    if (currentStore) {
+    if (storeData) {
       form.reset({
-        steadfast_apikey: currentStore.steadfast_apikey || '',
-        steadfast_secretkey: currentStore.steadfast_secretkey || '',
+        steadfast_apikey: storeData.steadfast_apikey || '',
+        steadfast_secretkey: storeData.steadfast_secretkey || '',
       });
     }
-  }, [currentStore, form]);
+  }, [storeData, form]);
 
   // Only one button: validate then save
   const onSubmit = async (data: SteadfastConfigFormData) => {
@@ -76,21 +81,27 @@ const SteadfastConfigurationForm = ({ store, storeId, onUpdate }: SteadfastConfi
         setIsLoading(false);
         return; // Do not save if not valid
       }
-      // 2. Save if valid
-      const response = await fetch(`/api/stores/${storeId}/settings`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      
+      // Get ownerId from session or store data
+      const ownerId = session?.user?.id || storeData?.owner_id || storeData?.ownerId;
+      
+      if (!ownerId) {
+        toast.error('Unable to identify store owner');
+        return;
+      }
+      
+      // 2. Save if valid using Redux action
+      const result = await dispatch(updateStoreSettings({
+        storeId,
+        settings: {
           steadfast_apikey: data.steadfast_apikey,
           steadfast_secretkey: data.steadfast_secretkey,
-        }),
-      });
-      const result = await response.json();
-      if (response.ok && result.success) {
+        },
+        ownerId: Number(ownerId)
+      })).unwrap();
+      
+      if (result.success) {
         toast.success('Steadfast configuration updated successfully');
-        mutateStore();
         onUpdate();
         resetSteadfastValidation();
       } else {
