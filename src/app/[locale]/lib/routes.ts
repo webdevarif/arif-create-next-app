@@ -59,6 +59,7 @@ export const API_ROUTES = {
         VERIFY_API_KEY: (storeId: string | number) => `${API_STORES}/${storeId}/verify-api-key`,
         ACCEPT_CONNECTION: (storeId: string | number) => `${API_STORES}/${storeId}/accept-connection`,
         CHECK_CONNECTION: (storeId: string | number) => `${API_STORES}/${storeId}/check-connection`,
+        SETTINGS: (storeId: string | number) => `${API_STORES}/${storeId}/settings`,
     },
 
     // Store license routes

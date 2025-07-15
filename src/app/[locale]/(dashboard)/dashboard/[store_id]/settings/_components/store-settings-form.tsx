@@ -2,16 +2,16 @@
 
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import CustomCard from '@/components/common/custom-card';
+
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Icons } from '@/components/icons';
 import ReactSelect from 'react-select';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState, AppDispatch } from '@/store';
-import { updateStoreSettings } from '@/app/[locale]/actions/storeSettingsActions';
+import { API_ROUTES } from '@/app/[locale]/lib/routes';
 import { useSession } from 'next-auth/react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface OTPOption {
   value: string;
@@ -52,85 +52,35 @@ const StoreSettingsForm = ({ storeId }: StoreSettingsFormProps) => {
   // Get store data
   const storeData = (storeInfo?.data?.store || storeInfo);
 
-  // Fetch settings directly from WordPress
+  // Fetch settings using the existing API route
   const fetchWPSettings = async () => {
-    if (!storeData?.url || !storeData?.api_key) {
-      toast.error('Store URL or API key not found');
+    if (!storeId) {
+      toast.error('Store ID not found');
       return;
     }
 
     setIsLoading(true);
     try {
-      // Extract base domain using the same pattern as StoreService
-      const baseDomain = storeData.url.replace(/^https?:\/\//, '');
-      
-      // Check if it's a local domain and prioritize HTTP for local domains
-      const isLocalDomain = baseDomain.includes('localhost') || 
-                           baseDomain.includes('.local') || 
-                           baseDomain.includes('127.0.0.1') ||
-                           baseDomain.startsWith('192.168.') ||
-                           baseDomain.startsWith('10.') ||
-                           baseDomain.startsWith('172.');
-      
-      console.log(`[StoreSettingsForm] Domain: ${baseDomain}, isLocalDomain: ${isLocalDomain}`);
-      
-      // For local domains, try HTTP first, then HTTPS
-      // For production domains, try HTTPS first, then HTTP
-      const apiUrls = isLocalDomain 
-        ? [
-            `http://${baseDomain}/wp-json/fast-courier/v1/settings`,
-            `https://${baseDomain}/wp-json/fast-courier/v1/settings`
-          ]
-        : [
-            `https://${baseDomain}/wp-json/fast-courier/v1/settings`,
-            `http://${baseDomain}/wp-json/fast-courier/v1/settings`
-          ];
-      
-      console.log(`[StoreSettingsForm] Will try URLs in order:`, apiUrls);
-      
-      for (const apiUrl of apiUrls) {
-        try {
-          console.log(`[StoreSettingsForm] Fetching settings from: ${apiUrl}`);
-          
-          const response = await fetch(apiUrl, {
-            headers: { 
-              'X-API-Key': storeData.api_key,
-              'Content-Type': 'application/json'
-            }
-          });
+      const response = await fetch(API_ROUTES.STORES.SETTINGS(storeId), {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
 
-          if (response.ok) {
-            const wpData = await response.json();
-            
-            // Update local state with WordPress data
-            setSelectedOtps(wpData.phone_otp || []);
-            setOrderLimit(wpData.order_limit || 86400);
-            
-            const protocol = apiUrl.startsWith('https') ? 'HTTPS' : 'HTTP';
-            console.log(`[StoreSettingsForm] Successfully fetched settings using ${protocol}`);
-            toast.success('Settings loaded from WordPress');
-            return;
-          } else {
-            console.error(`[StoreSettingsForm] Failed to fetch from ${apiUrl}. Status: ${response.status}`);
-          }
-        } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-          console.log(`[StoreSettingsForm] Failed to fetch from ${apiUrl}:`, errorMessage);
-          
-          // If it's a connection error or SSL error, try the next protocol
-          if (error instanceof Error && (
-            errorMessage.includes('ECONNREFUSED') || 
-            errorMessage.includes('CERT_AUTHORITY_INVALID') ||
-            errorMessage.includes('SSL')
-          )) {
-            continue;
-          }
-        }
+      const result = await response.json();
+      
+      if (response.ok && result.success && result.data) {
+        // Update local state with WordPress data
+        setSelectedOtps(result.data.phone_otp || []);
+        setOrderLimit(result.data.order_limit || 86400);
+        
+        console.log('[StoreSettingsForm] Successfully fetched settings from WordPress');
+      } else {
+        const errorMessage = result.error || 'Failed to fetch settings';
+        console.error('[StoreSettingsForm] Failed to fetch settings:', errorMessage);
+        toast.error(errorMessage);
       }
-      
-      // If we get here, both protocols failed
-      throw new Error('Failed to fetch settings from WordPress - both HTTP and HTTPS failed');
-      
     } catch (error) {
       console.error('Error fetching WordPress settings:', error);
       toast.error('Failed to fetch settings from WordPress');
@@ -138,6 +88,13 @@ const StoreSettingsForm = ({ storeId }: StoreSettingsFormProps) => {
       setIsLoading(false);
     }
   };
+
+  // Auto-fetch WordPress settings on component mount
+  useEffect(() => {
+    if (storeId) {
+      fetchWPSettings();
+    }
+  }, [storeId]);
 
   // Sync local state with settings from Redux
   useEffect(() => {
@@ -154,78 +111,62 @@ const StoreSettingsForm = ({ storeId }: StoreSettingsFormProps) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Get ownerId from session or settings
-    const ownerId = session?.user?.id || settings?.owner_id || settings?.ownerId;
-    if (!ownerId) {
-      toast.error('Unable to identify store owner');
-      return;
-    }
-    const result = await dispatch(updateStoreSettings({
-      storeId,
-      settings: {
-        phone_otp: selectedOtps,
-        order_limit: orderLimit,
-      },
-      ownerId: Number(ownerId)
-    })).unwrap();
-    if (result.success) {
-      toast.success('Settings updated successfully');
-    } else {
-      toast.error(result.error || 'Failed to update settings');
+    
+    setIsLoading(true);
+    try {
+      const response = await fetch(API_ROUTES.STORES.SETTINGS(storeId), {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phone_otp: selectedOtps,
+          order_limit: orderLimit,
+        }),
+      });
+
+      const result = await response.json();
+      
+      if (response.ok && result.success) {
+        toast.success('Settings updated successfully');
+        // Refresh the settings after update
+        await fetchWPSettings();
+      } else {
+        toast.error(result.error || 'Failed to update settings');
+      }
+    } catch (error) {
+      console.error('Error updating settings:', error);
+      toast.error('Failed to update settings');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   // Get selected options for react-select
   const selectedOtpOptions = OTP_OPTIONS.filter(option => selectedOtps.includes(option.value));
 
-  if (loading) {
+  if (loading || isLoading) {
     return (
-      <CustomCard>
-        <CardContent className='p-4 xl:p-6'>
-          <div className="flex items-center justify-center py-8">
-            <Icons.loader className="h-6 w-6 animate-spin" />
-            <span className="ml-2">Loading settings...</span>
-          </div>
-        </CardContent>
-      </CustomCard>
+      <div className="space-y-6">
+        <div className="space-y-4">
+          <Skeleton className="h-4 w-32 bg-gray-200 dark:bg-gray-700" />
+          <Skeleton className="h-10 w-full bg-gray-100 dark:bg-gray-800" />
+        </div>
+        <div className="space-y-4">
+          <Skeleton className="h-4 w-40 bg-gray-200 dark:bg-gray-700" />
+          <Skeleton className="h-10 w-full bg-gray-100 dark:bg-gray-800" />
+        </div>
+        <Skeleton className="h-10 w-32 bg-gray-200 dark:bg-gray-700" />
+      </div>
     );
   }
 
   return (
-    <CustomCard>
-      <CardHeader className='p-4 xl:p-6'>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-xl font-medium uppercase text-success-foreground">
-              WordPress Site Settings
-            </CardTitle>
-            <CardDescription className="text-success-foreground/80">Configure OTP and order limit settings</CardDescription>
-          </div>
-          <Button 
-            onClick={fetchWPSettings} 
-            disabled={isLoading || !storeData?.url || !storeData?.api_key}
-            variant="outline"
-            size="sm"
-          >
-            {isLoading ? (
-              <>
-                <Icons.loader className="mr-2 h-4 w-4 animate-spin" />
-                Fetching...
-              </>
-            ) : (
-              <>
-                <Icons.home className="mr-2 h-4 w-4" />
-                Fetch from WP
-              </>
-            )}
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className='border-t border-white/10 p-4 xl:p-6'>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="block mb-2 font-medium text-success-foreground">Enable OTP</label>
-            <ReactSelect<OTPOption, true>
+    <div className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div>
+          <label className="block mb-2 font-medium">Enable OTP</label>
+                      <ReactSelect<OTPOption, true>
               isMulti
               options={OTP_OPTIONS}
               value={selectedOtpOptions}
@@ -240,18 +181,18 @@ const StoreSettingsForm = ({ storeId }: StoreSettingsFormProps) => {
                   minHeight: '40px',
                   border: '1px solid hsl(var(--border))',
                   borderRadius: '6px',
-                  backgroundColor: 'hsl(var(--background))',
+                  backgroundColor: 'hsl(var(--card))',
                   '&:hover': {
                     borderColor: 'hsl(var(--border))',
                   },
                 }),
-                option: (provided: any, state: any) => ({
+                              option: (provided: any, state: any) => ({
                   ...provided,
                   backgroundColor: state.isSelected 
                     ? 'hsl(var(--primary))' 
                     : state.isFocused 
                     ? 'hsl(var(--accent))' 
-                    : 'transparent',
+                    : 'hsl(var(--card))',
                   color: state.isSelected 
                     ? 'hsl(var(--primary-foreground))' 
                     : 'hsl(var(--foreground))',
@@ -261,43 +202,43 @@ const StoreSettingsForm = ({ storeId }: StoreSettingsFormProps) => {
                       : 'hsl(var(--accent))',
                   },
                 }),
-                multiValue: (provided: any) => ({
-                  ...provided,
+              multiValue: (provided: any) => ({
+                ...provided,
+                backgroundColor: 'hsl(var(--primary))',
+                color: 'hsl(var(--primary-foreground))',
+              }),
+              multiValueLabel: (provided: any) => ({
+                ...provided,
+                color: 'hsl(var(--primary-foreground))',
+              }),
+              multiValueRemove: (provided: any) => ({
+                ...provided,
+                color: 'hsl(var(--primary-foreground))',
+                '&:hover': {
                   backgroundColor: 'hsl(var(--primary))',
                   color: 'hsl(var(--primary-foreground))',
-                }),
-                multiValueLabel: (provided: any) => ({
-                  ...provided,
-                  color: 'hsl(var(--primary-foreground))',
-                }),
-                multiValueRemove: (provided: any) => ({
-                  ...provided,
-                  color: 'hsl(var(--primary-foreground))',
-                  '&:hover': {
-                    backgroundColor: 'hsl(var(--primary))',
-                    color: 'hsl(var(--primary-foreground))',
-                  },
-                }),
-              }}
-            />
-          </div>
-          
-          <div>
-            <label className="block mb-2 font-medium text-success-foreground">Daily Order Limit</label>
-            <Select value={String(orderLimit)} onValueChange={(v) => setOrderLimit(Number(v))} disabled={loading}>
-              <SelectTrigger className="w-full text-foreground">
-                <SelectValue placeholder="Select Order Limit" />
-              </SelectTrigger>
-              <SelectContent>
-                {ORDER_LIMIT_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={String(opt.value)}>{opt.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading ? (
+                },
+              }),
+            }}
+          />
+        </div>
+        
+        <div>
+          <label className="block mb-2 font-medium">Daily Order Limit</label>
+          <Select value={String(orderLimit)} onValueChange={(v) => setOrderLimit(Number(v))} disabled={loading}>
+            <SelectTrigger className="w-full bg-card">
+              <SelectValue placeholder="Select Order Limit" />
+            </SelectTrigger>
+            <SelectContent>
+              {ORDER_LIMIT_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={String(opt.value)}>{opt.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        
+                  <Button type="submit" disabled={loading || isLoading} className="w-auto">
+            {loading || isLoading ? (
               <>
                 <Icons.loader className="mr-2 h-4 w-4 animate-spin" />
                 Saving...
@@ -306,9 +247,8 @@ const StoreSettingsForm = ({ storeId }: StoreSettingsFormProps) => {
               'Save Settings'
             )}
           </Button>
-        </form>
-      </CardContent>
-    </CustomCard>
+      </form>
+    </div>
   );
 };
 

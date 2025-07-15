@@ -4,8 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import CustomCard from '@/components/common/custom-card';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -14,7 +13,7 @@ import { StoreEntityData } from '@/app/[locale]/types';
 import { useStoreById } from '@/app/[locale]/hooks/useStore';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState, AppDispatch } from '@/store';
-import { updateStoreSettings } from '@/app/[locale]/actions/storeSettingsActions';
+import { updateStoreInformation } from '@/app/[locale]/actions/storeActions';
 import { z } from 'zod';
 import { useSession } from 'next-auth/react';
 
@@ -27,6 +26,13 @@ const storeInfoSchema = z.object({
     
     return urlPattern.test(value) || domainPattern.test(value);
   }, 'Please enter a valid URL or domain (e.g., example.com or https://example.com)'),
+}).transform((data) => {
+  // Normalize URL to always be a full URL
+  let normalizedUrl = data.url;
+  if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
+    normalizedUrl = `https://${normalizedUrl}`;
+  }
+  return { ...data, url: normalizedUrl };
 });
 
 type StoreInfoFormData = z.infer<typeof storeInfoSchema>;
@@ -73,32 +79,11 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
   const onSubmit = async (data: StoreInfoFormData) => {
     setIsLoading(true);
     try {
-      // Process the URL to ensure it's stored as domain
-      let processedData = { ...data };
-      if (data.url) {
-        const urlPattern = /^https?:\/\/.+/;
-        if (urlPattern.test(data.url)) {
-          const url = new URL(data.url.startsWith('http') ? data.url : `https://${data.url}`);
-          processedData.url = url.hostname;
-        } else {
-          processedData.url = data.url;
-        }
-      }
+      // Data is already normalized by the schema transform
+      const processedData = { ...data };
       
-      // Get ownerId from session or store data
-      const ownerId = session?.user?.id || currentStore?.owner_id || currentStore?.ownerId;
-      
-      if (!ownerId) {
-        toast.error('Unable to identify store owner');
-        return;
-      }
-      
-      // Use Redux action instead of fetch
-      const result = await dispatch(updateStoreSettings({ 
-        storeId, 
-        settings: processedData, 
-        ownerId: Number(ownerId) 
-      })).unwrap();
+      // Use database action to update store information
+      const result = await updateStoreInformation(storeId, processedData);
       
       if (result.success) {
         toast.success('Store information updated successfully');
@@ -115,56 +100,49 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
   };
 
   return (
-    <CustomCard>
-      <CardHeader className='p-4 xl:p-6'>
-        <CardTitle className="text-xl font-medium uppercase text-success-foreground">
-          Store Information
-        </CardTitle>
-        <CardDescription className="text-success-foreground/80">Update your store details</CardDescription>
-      </CardHeader>
-      <CardContent className='border-t border-white/10 p-4 xl:p-6'>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-success-foreground">Store Name</FormLabel>
-                  <FormControl>
-                    <Input 
-                      placeholder="Enter store name" 
-                      {...field} 
-                      className="text-black bg-white"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <FormField
-              control={form.control}
-              name="url"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-success-foreground">Store URL</FormLabel>
-                  <FormControl>
-                    <Input 
-                      placeholder="example.com or https://example.com" 
-                      {...field} 
-                      className="text-black bg-white"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                  <p className="text-sm text-success-foreground/70">
-                    Enter your domain (e.g., example.com) or full URL (e.g., https://example.com)
-                  </p>
-                </FormItem>
-              )}
-            />
-            
-            <Button type="submit" disabled={isLoading} className="w-full">
+    <div className="space-y-4">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Store Name</FormLabel>
+                <FormControl>
+                  <Input 
+                    className='bg-card'
+                    placeholder="Enter store name" 
+                    {...field} 
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="url"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Store URL</FormLabel>
+                <FormControl>
+                  <Input 
+                    className='bg-card'
+                    placeholder="example.com or https://example.com" 
+                    {...field} 
+                  />
+                </FormControl>
+                <FormMessage />
+                <p className="text-sm text-muted-foreground">
+                  Enter your domain (e.g., example.com) or full URL (e.g., https://example.com)
+                </p>
+              </FormItem>
+            )}
+          />
+          
+                      <Button type="submit" disabled={isLoading} className="w-auto">
               {isLoading ? (
                 <>
                   <Icons.loader className="mr-2 h-4 w-4 animate-spin" />
@@ -174,10 +152,9 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
                 'Update Store Information'
               )}
             </Button>
-          </form>
-        </Form>
-      </CardContent>
-    </CustomCard>
+        </form>
+      </Form>
+    </div>
   );
 };
 

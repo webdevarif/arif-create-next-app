@@ -64,6 +64,10 @@ const RESPONSE_CODE = {
     STORE_NOT_VERIFIED: "STORE_NOT_VERIFIED", // store is not verified
     STORE_NOT_OWNER: "STORE_NOT_OWNER", // you are not the owner of this store
     STORE_OWNER_REQUIRED: "STORE_OWNER_REQUIRED", // store owner is required
+    STORE_SETTINGS_FETCH_SUCCESS: "STORE_SETTINGS_FETCH_SUCCESS", // store settings fetched successfully
+    STORE_SETTINGS_FETCH_FAILED: "STORE_SETTINGS_FETCH_FAILED", // failed to fetch store settings
+    STORE_SETTINGS_UPDATE_SUCCESS: "STORE_SETTINGS_UPDATE_SUCCESS", // store settings updated successfully
+    STORE_SETTINGS_UPDATE_FAILED: "STORE_SETTINGS_UPDATE_FAILED", // failed to update store settings
     
     STORE_API_KEY_REGENERATION_SUCCESS: "STORE_API_KEY_REGENERATION_SUCCESS", // api key regenerated successfully
     STORE_API_KEY_REGENERATION_FAILED: "STORE_API_KEY_REGENERATION_FAILED", // failed to regenerate api key

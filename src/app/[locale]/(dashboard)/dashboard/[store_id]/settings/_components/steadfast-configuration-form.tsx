@@ -4,8 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import CustomCard from '@/components/common/custom-card';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -15,7 +14,7 @@ import { StoreEntityData } from '@/app/[locale]/types';
 import { useStoreById } from '@/app/[locale]/hooks/useStore';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState, AppDispatch } from '@/store';
-import { updateStoreSettings } from '@/app/[locale]/actions/storeSettingsActions';
+import { updateCourierConfiguration } from '@/app/[locale]/actions/storeActions';
 import { useCourierValidation } from '@/app/[locale]/hooks/useCourierValidation';
 import { z } from 'zod';
 import { useSession } from 'next-auth/react';
@@ -75,30 +74,28 @@ const SteadfastConfigurationForm = ({ store, storeId, onUpdate }: SteadfastConfi
   const onSubmit = async (data: SteadfastConfigFormData) => {
     setIsLoading(true);
     try {
-      // 1. Validate credentials
+      // 1. Validate credentials and get balance
       const isValid = await validateSteadfast(data.steadfast_apikey || '', data.steadfast_secretkey || '');
+      
       if (!isValid) {
+        // Reset form and show error
+        form.reset({
+          steadfast_apikey: '',
+          steadfast_secretkey: '',
+        });
+        toast.error('Invalid Steadfast credentials. Please check your API key and secret key.');
         setIsLoading(false);
         return; // Do not save if not valid
       }
       
-      // Get ownerId from session or store data
-      const ownerId = session?.user?.id || storeData?.owner_id || storeData?.ownerId;
+      // If validation is successful, proceed to save
+      // The balance check is already done in the validation process
       
-      if (!ownerId) {
-        toast.error('Unable to identify store owner');
-        return;
-      }
-      
-      // 2. Save if valid using Redux action
-      const result = await dispatch(updateStoreSettings({
-        storeId,
-        settings: {
-          steadfast_apikey: data.steadfast_apikey,
-          steadfast_secretkey: data.steadfast_secretkey,
-        },
-        ownerId: Number(ownerId)
-      })).unwrap();
+      // 2. Save to database if validation successful
+      const result = await updateCourierConfiguration(storeId, {
+        steadfast_apikey: data.steadfast_apikey,
+        steadfast_secretkey: data.steadfast_secretkey,
+      });
       
       if (result.success) {
         toast.success('Steadfast configuration updated successfully');
@@ -129,86 +126,82 @@ const SteadfastConfigurationForm = ({ store, storeId, onUpdate }: SteadfastConfi
   };
 
   return (
-    <CustomCard>
-      <CardHeader className='p-4 xl:p-6'>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-xl font-medium uppercase text-success-foreground">
-              Steadfast Configuration
-            </CardTitle>
-            <CardDescription className="text-success-foreground/80">Configure your Steadfast courier settings</CardDescription>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-6 h-6 bg-orange-500 rounded-md flex items-center justify-center">
+            <Icons.package className="w-3 h-3 text-white" />
           </div>
-          {getValidationBadge()}
+          <h3 className="text-lg font-semibold">Steadfast</h3>
         </div>
-        {steadfastValidation.error && (
-          <div className="mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded text-red-500 text-sm">
-            {steadfastValidation.error}
+        {getValidationBadge()}
+      </div>
+      {steadfastValidation.error && (
+        <div className="p-3 bg-red-500/10 border border-red-500/20 rounded text-red-500 text-sm">
+          {steadfastValidation.error}
+        </div>
+      )}
+      {steadfastValidation.balance !== undefined && (
+        <div className="p-3 bg-green-500/10 border border-green-500/20 rounded text-green-500 text-sm">
+          Current Balance: {steadfastValidation.balance}
+        </div>
+      )}
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="steadfast_apikey"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>API Key</FormLabel>
+                  <FormControl>
+                    <Input 
+                      className="bg-card"
+                      type="password"
+                      placeholder="Enter Steadfast API key" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="steadfast_secretkey"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Secret Key</FormLabel>
+                  <FormControl>
+                    <Input 
+                      className="bg-card"
+                      type="password"
+                      placeholder="Enter Steadfast secret key" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
-        )}
-        {steadfastValidation.balance !== undefined && (
-          <div className="mt-2 p-2 bg-green-500/10 border border-green-500/20 rounded text-green-500 text-sm">
-            Current Balance: {steadfastValidation.balance}
+          <div className="flex gap-2">
+            <Button type="submit" disabled={isLoading || steadfastValidation.isValidating} className="w-auto">
+              {isLoading || steadfastValidation.isValidating ? (
+                <>
+                  <Icons.loader className="mr-2 h-4 w-4 animate-spin" />
+                  Validating...
+                </>
+              ) : (
+                'Configure'
+              )}
+            </Button>
           </div>
-        )}
-      </CardHeader>
-      <CardContent className='border-t border-white/10 p-4 xl:p-6'>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="steadfast_apikey"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-success-foreground">API Key</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="password"
-                        placeholder="Enter Steadfast API key" 
-                        {...field} 
-                        className="text-black bg-white"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="steadfast_secretkey"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-success-foreground">Secret Key</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="password"
-                        placeholder="Enter Steadfast secret key" 
-                        {...field} 
-                        className="text-black bg-white"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="flex gap-2">
-              <Button type="submit" disabled={isLoading || steadfastValidation.isValidating} className="flex-1">
-                {isLoading || steadfastValidation.isValidating ? (
-                  <>
-                    <Icons.loader className="mr-2 h-4 w-4 animate-spin" />
-                    Validating & Updating...
-                  </>
-                ) : (
-                  'Update Steadfast Configuration'
-                )}
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </CardContent>
-    </CustomCard>
+        </form>
+      </Form>
+    </div>
   );
 };
 

@@ -192,14 +192,16 @@ export class StoreUtils {
   /**
    * Check if store exists by domain
    */
-  static async storeExistsByDomain(url: string) {
+  static async storeExistsByDomain(domain: string) {
     try {
-      const domain = extractDomain(url);
+      // Check if any store has a URL that contains this domain
       const store = await db.stores.findFirst({
         where: {
-          url: {
-            contains: domain
-          }
+          OR: [
+            { url: domain },
+            { url: { startsWith: `https://${domain}` } },
+            { url: { startsWith: `http://${domain}` } },
+          ]
         }
       });
       return store;

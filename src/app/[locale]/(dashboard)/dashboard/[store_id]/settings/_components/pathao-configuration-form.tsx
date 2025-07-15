@@ -4,8 +4,7 @@ import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import CustomCard from '@/components/common/custom-card';
+
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -104,18 +103,22 @@ const PathaoConfigurationForm = ({ store, storeId, onUpdate }: PathaoConfigurati
         return;
       }
       
-      // 2. Save if valid using Redux action
-      const result = await dispatch(updateStoreSettings({
-        storeId,
-        settings: {
+      // 2. Save if valid using API route
+      const response = await fetch(`/api/stores/${storeId}/settings`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
           pathao_client_id: data.pathao_client_id,
           pathao_client_secret: data.pathao_client_secret,
           pathao_grant_type: data.pathao_grant_type,
           pathao_username: data.pathao_username,
           pathao_password: data.pathao_password,
-        },
-        ownerId: Number(ownerId)
-      })).unwrap();
+        }),
+      });
+
+      const result = await response.json();
       
       if (result.success) {
         toast.success('Pathao configuration updated successfully');
@@ -146,136 +149,130 @@ const PathaoConfigurationForm = ({ store, storeId, onUpdate }: PathaoConfigurati
   };
 
   return (
-    <CustomCard>
-      <CardHeader className='p-4 xl:p-6'>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-xl font-medium uppercase text-success-foreground">
-              Pathao Configuration
-            </CardTitle>
-            <CardDescription className="text-success-foreground/80">Configure your Pathao courier settings</CardDescription>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-6 h-6 bg-blue-500 rounded-md flex items-center justify-center">
+            <Icons.package className="w-3 h-3 text-white" />
           </div>
-          {getValidationBadge()}
+          <h3 className="text-lg font-semibold">Pathao</h3>
         </div>
-        {pathaoValidation.error && (
-          <div className="mt-2 p-2 bg-red-500/10 border border-red-500/20 rounded text-red-500 text-sm">
-            {pathaoValidation.error}
+        {getValidationBadge()}
+      </div>
+      {pathaoValidation.error && (
+        <div className="p-3 bg-red-500/10 border border-red-500/20 rounded text-red-500 text-sm">
+          {pathaoValidation.error}
+        </div>
+      )}
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField
+              control={form.control}
+              name="pathao_client_id"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Client ID</FormLabel>
+                  <FormControl>
+                    <Input 
+                      className="bg-card"
+                      placeholder="Enter Pathao client ID" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="pathao_client_secret"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Client Secret</FormLabel>
+                  <FormControl>
+                    <Input 
+                      className="bg-card"
+                      type="password"
+                      placeholder="Enter Pathao client secret" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
-        )}
-      </CardHeader>
-      <CardContent className='border-t border-white/10 p-4 xl:p-6'>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="pathao_client_id"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-success-foreground">Client ID</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="Enter Pathao client ID" 
-                        {...field} 
-                        className="text-black bg-white"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="pathao_client_secret"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-success-foreground">Client Secret</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="password"
-                        placeholder="Enter Pathao client secret" 
-                        {...field} 
-                        className="text-black bg-white"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <FormField
-                control={form.control}
-                name="pathao_grant_type"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-success-foreground">Grant Type</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="password" 
-                        {...field} 
-                        className="text-black bg-white"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="pathao_username"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-success-foreground">Username</FormLabel>
-                    <FormControl>
-                      <Input 
-                        placeholder="Enter Pathao username" 
-                        {...field} 
-                        className="text-black bg-white"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              
-              <FormField
-                control={form.control}
-                name="pathao_password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-success-foreground">Password</FormLabel>
-                    <FormControl>
-                      <Input 
-                        type="password"
-                        placeholder="Enter Pathao password" 
-                        {...field} 
-                        className="text-black bg-white"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="flex gap-2">
-              <Button type="submit" disabled={isLoading || pathaoValidation.isValidating} className="flex-1">
-                {isLoading || pathaoValidation.isValidating ? (
-                  <>
-                    <Icons.loader className="mr-2 h-4 w-4 animate-spin" />
-                    Validating & Updating...
-                  </>
-                ) : (
-                  'Update Pathao Configuration'
-                )}
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </CardContent>
-    </CustomCard>
+            <FormField
+              control={form.control}
+              name="pathao_grant_type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Grant Type</FormLabel>
+                  <FormControl>
+                    <Input 
+                      className="bg-card"
+                      placeholder="password" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="pathao_username"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Username</FormLabel>
+                  <FormControl>
+                    <Input 
+                      className="bg-card"
+                      placeholder="Enter Pathao username" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <FormField
+              control={form.control}
+              name="pathao_password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Password</FormLabel>
+                  <FormControl>
+                    <Input 
+                      className="bg-card"
+                      type="password"
+                      placeholder="Enter Pathao password" 
+                      {...field} 
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          <div className="flex gap-2">
+            <Button type="submit" disabled={isLoading || pathaoValidation.isValidating} className="w-auto">
+              {isLoading || pathaoValidation.isValidating ? (
+                <>
+                  <Icons.loader className="mr-2 h-4 w-4 animate-spin" />
+                  Validating & Updating...
+                </>
+              ) : (
+                'Update Pathao Configuration'
+              )}
+            </Button>
+          </div>
+        </form>
+      </Form>
+    </div>
   );
 };
 

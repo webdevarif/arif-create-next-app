@@ -42,7 +42,6 @@ export const useCourierValidation = (storeId: number): UseCourierValidationRetur
       const result = await dispatch(validateSteadfastCredentials({ storeId, apiKey, secretKey })).unwrap();
       
       if (result.success) {
-        toast.success(`Steadfast credentials are valid! Balance: ${result.balance || 'N/A'}`);
         return true;
       } else {
         toast.error(result.error || 'Invalid Steadfast credentials');

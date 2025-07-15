@@ -75,8 +75,11 @@ export class StoreService {
    */
   static async createStore(data: { name?: string; url: string }, ownerId: number): Promise<StoreResult> {
     try {
+      // Extract domain for uniqueness check
+      const domain = extractDomain(data.url);
+      
       // Check if a store with the same domain already exists
-      const existingStore = await StoreUtils.storeExistsByDomain(data.url);
+      const existingStore = await StoreUtils.storeExistsByDomain(domain);
       if (existingStore) {
         return ServiceUtils.createErrorResult(
           "A store with this domain already exists. Each domain can only be connected once. Please disconnect from your store and try again.",
@@ -84,13 +87,12 @@ export class StoreService {
         );
       }
 
-      const domain = extractDomain(data.url);
       const apiKey = generateApiKey();
 
       const newStore = await db.stores.create({
         data: {
           name: data.name || domain,
-          url: domain,
+          url: data.url, // Store full URL
           owner_id: ownerId,
           api_key: apiKey,
           is_active: false,
@@ -402,9 +404,28 @@ export class StoreService {
 
       // Basic store fields
       if (data.name !== undefined) updateData.name = data.name;
-      if (data.url !== undefined) updateData.url = data.url;
       if (data.is_active !== undefined) updateData.is_active = data.is_active;
       if (data.is_verified !== undefined) updateData.is_verified = data.is_verified;
+
+      // Handle URL update with domain uniqueness check
+      if (data.url !== undefined) {
+        // Extract domain for uniqueness check
+        const newDomain = extractDomain(data.url);
+        const currentDomain = extractDomain(store.url);
+
+        // Only check for uniqueness if domain is changing
+        if (newDomain !== currentDomain) {
+          const existingStore = await StoreUtils.storeExistsByDomain(newDomain);
+          if (existingStore && existingStore.id !== storeId) {
+            return ServiceUtils.createErrorResult(
+              "A store with this domain already exists. Each domain can only be connected once.",
+              RESPONSE_CODE.STORE_DOMAIN_ALREADY_EXISTS
+            );
+          }
+        }
+
+        updateData.url = data.url;
+      }
 
       // Steadfast Configuration
       if (data.steadfast_apikey !== undefined) updateData.steadfast_apikey = data.steadfast_apikey;
