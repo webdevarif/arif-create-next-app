@@ -8,6 +8,7 @@ import { LoginFormSchemaType, RegisterFormSchemaType } from '@/app/[locale]/type
 import { revalidatePath } from 'next/cache';
 import { EmailVerificationService } from '@/app/[locale]/services/auth';
 import { UpdateUserProfileData, UserUpdateResult, ChangeUserPasswordData, PasswordChangeResult, PlanChangeResult } from '@/app/[locale]/types/core';
+import { PlanChangeRequestService } from '@/app/[locale]/services/planChangeRequest';
 
 // Validation functions for uniqueness checks
 export async function checkUsernameUnique(username: string): Promise<{ exists: boolean }> {
@@ -184,13 +185,14 @@ export async function registerAction(
       }
     }
 
-    // Create the user
+    // Create the user with subscription plan
     const user = await AuthService.createUser({
       name,
       username,
       email,
       phone,
       password,
+      subscriptionPlan,
     });
 
     if (!user) {
@@ -222,9 +224,6 @@ export async function registerAction(
     // Create default store if website URL is provided
     if (website_url && user.id) {
       try {
-        // Convert subscription plan to plan_id (assuming subscriptionPlan is a string like "1", "2", etc.)
-        const planId = parseInt(subscriptionPlan) || 1;
-        
         // Use the main service to create store
         const { StoreService } = await import('@/app/[locale]/services/main');
         await StoreService.createStore({
@@ -234,6 +233,25 @@ export async function registerAction(
       } catch (storeError) {
         console.error('[REGISTER ACTION] Store creation failed:', storeError);
         // Don't fail registration if store creation fails
+      }
+    }
+
+    // Create subscription request if selected plan is not FREE
+    if (subscriptionPlan && subscriptionPlan !== 'FREE' && user.id) {
+      try {
+        await PlanChangeRequestService.createRequest({
+          userId: user.id,
+          currentPlan: 'FREE',
+          requestedPlan: subscriptionPlan,
+          requestType: 'upgrade',
+          reason: 'New user registration with paid plan',
+          additionalNotes: `User selected ${subscriptionPlan} plan during registration`,
+          language: 'en', // You can make this dynamic based on locale
+        });
+        console.log(`[REGISTER ACTION] Subscription request created for ${subscriptionPlan} plan`);
+      } catch (requestError) {
+        console.error('[REGISTER ACTION] Subscription request creation failed:', requestError);
+        // Don't fail registration if subscription request fails
       }
     }
 

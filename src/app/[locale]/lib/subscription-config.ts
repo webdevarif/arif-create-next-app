@@ -21,8 +21,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     max_customers: 1000,
     max_otps: 200,
     ai_summary_enabled: true,
-    blacklist_enabled: false,
-    abandoned_cart_enabled: false,
+    blacklist_enabled: true,
+    abandoned_cart_enabled: true,
     courier_integrations: ['steadfast', 'pathao'],
   },
   {

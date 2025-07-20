@@ -61,8 +61,18 @@
       "login": "Login"
     },
     "verifyEmail": {
-      "title": "Email Verification",
-      "description": "Verify your email address to complete registration",
+      "title": "Check your email",
+      "description": "We sent you a verification link to verify your email address.",
+      "instructions": {
+        "title": "What to do next:",
+        "step1": "Check your email inbox",
+        "step2": "Click the verification link in the email",
+        "step3": "Return here to sign in"
+      },
+      "signIn": "Sign In",
+      "goHome": "Go to Home",
+      "help": "Didn't receive the email?",
+      "tryAgain": "Try registering again",
       "verifying": "Verifying Email",
       "verifying_description": "Please wait while we verify your email address...",
       "success_title": "Email Verified!",

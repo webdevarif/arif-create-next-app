@@ -10,6 +10,8 @@ import { LenisProvider } from "@/components/providers/lenis-provider";
 import NProgressProvider from "@/components/providers/nprogress-provider";
 import { SessionProvider } from 'next-auth/react';
 import ReduxProvider from '@/components/providers/redux-provider';
+import NotificationManager from '@/components/common/notification-manager';
+import SessionActivityProvider from '@/components/providers/session-activity-provider';
 
 export const metadata: Metadata = {
   title: "Fast Courier | a Quickier Courier Management System",
@@ -45,12 +47,15 @@ export default function RootLayout({
                 <GsapProvider>
                   <LenisProvider>
                     <NProgressProvider>
-                      {children}
+                      <SessionActivityProvider>
+                        {children}
+                      </SessionActivityProvider>
                     </NProgressProvider>
                   </LenisProvider>
                 </GsapProvider>
               </ThemeProvider>
               <Toaster />
+              <NotificationManager />
             </SWRProvider>
           </ReduxProvider>
         </SessionProvider>

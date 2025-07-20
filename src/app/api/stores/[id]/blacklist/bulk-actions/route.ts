@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { BlacklistService, StoreService } from '@/app/[locale]/services/main';
+import { SubscriptionService } from '@/app/[locale]/services/subscription';
 import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import { createErrorResponse, createSuccessResponse, handleApiError } from '@/app/[locale]/lib/utils';
 
@@ -25,6 +26,16 @@ export async function DELETE(
                 'Authentication required',
                 RESPONSE_CODE.AUTHENTICATION_REQUIRED,
                 401
+            );
+        }
+
+        // Check subscription limits for blacklist feature
+        const subscriptionLimits = await SubscriptionService.checkSubscriptionLimits(authResult.userId);
+        if (!subscriptionLimits.can_use_blacklist) {
+            return createErrorResponse(
+                'Blacklist feature is not available in your current plan. Please upgrade to BASIC, PRO, or ENTERPRISE plan.',
+                RESPONSE_CODE.SUBSCRIPTION_FEATURE_NOT_AVAILABLE,
+                403
             );
         }
         

@@ -10,6 +10,7 @@ const nextConfig = {
 
         // NEXTAUTH
         NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
+        NEXTAUTH_URL: process.env.NEXTAUTH_URL,
 
         // AUTH_GOOGLE
         AUTH_GOOGLE_ID: process.env.AUTH_GOOGLE_ID,
@@ -36,15 +37,20 @@ const nextConfig = {
         BREVO_API_KEY: process.env.BREVO_API_KEY,
         BREVO_SENDER_EMAIL: process.env.BREVO_SENDER_EMAIL,
         BREVO_SENDER_NAME: process.env.BREVO_SENDER_NAME,
+
+        // SMTP EMAIL
+        SMTP_HOST: process.env.SMTP_HOST,
+        SMTP_PORT: process.env.SMTP_PORT,
+        SMTP_EMAIL: process.env.SMTP_EMAIL,
+        SMTP_PASSWORD: process.env.SMTP_PASSWORD,
+        SMTP_SENDER_NAME: process.env.SMTP_SENDER_NAME,
     },
     
     images: {
         remotePatterns: [
             {
                 protocol: 'https',
-                hostname: 'bdcourier.com',
-                port: '',
-                pathname: '/c-logo/**',
+                hostname: '**',
             },
         ],
     },

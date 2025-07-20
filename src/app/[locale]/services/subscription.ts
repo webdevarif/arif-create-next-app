@@ -23,15 +23,87 @@ export class SubscriptionService {
    */
   static async getUserSubscription(userId: number): Promise<Subscription | null> {
     try {
+      console.log('[SubscriptionService] Getting subscription for user ID:', userId);
+      
       const subscription = await dbWithSubscription.subscription.findUnique({
         where: { user_id: userId },
         include: { user: true }
       });
       
+      console.log('[SubscriptionService] Found subscription:', subscription);
       return subscription;
     } catch (error) {
       console.error('[SubscriptionService] Error getting user subscription:', error);
       return null;
+    }
+  }
+
+  /**
+   * Get complete subscription data including user account status
+   */
+  static async getCompleteSubscriptionData(userId: number): Promise<{
+    subscription: Subscription | null;
+    userAccountStatus: boolean | null;
+    subscriptionData: any;
+  }> {
+    try {
+      console.log('[SubscriptionService] Getting complete subscription data for user ID:', userId);
+      
+      // Get user account status
+      const user = await db.user.findUnique({
+        where: { id: userId },
+        select: { is_active: true }
+      });
+      
+      const userAccountStatus = user?.is_active ?? null;
+      console.log('[SubscriptionService] User account status:', userAccountStatus);
+      
+      // Get subscription
+      const subscription = await this.getUserSubscription(userId);
+      
+      // Get usage and limits
+      const usage = await this.getSubscriptionUsage(userId);
+      const limits = await this.checkSubscriptionLimits(userId);
+      
+      const subscriptionData = {
+        plan: subscription?.plan_name || 'FREE',
+        planLimits: {
+          stores: usage?.stores || { current: 0, limit: 0 },
+          orders: usage?.orders || { current: 0, limit: 0 },
+          customers: usage?.customers || { current: 0, limit: 0 },
+          otps: usage?.otps || { current: 0, limit: 0 },
+          limits: {
+            can_create_store: limits.can_create_store,
+            can_create_order: limits.can_create_order,
+            can_create_customer: limits.can_create_customer,
+            can_send_otp: limits.can_send_otp,
+            can_use_ai_summary: limits.can_use_ai_summary,
+            can_use_blacklist: limits.can_use_blacklist,
+            can_use_abandoned_cart: limits.can_use_abandoned_cart,
+          }
+        },
+        paymentStatus: subscription?.status || 'active',
+        endDate: subscription?.next_billing_at?.toISOString() || null,
+      };
+      
+      console.log('[SubscriptionService] Complete subscription data:', {
+        subscription: !!subscription,
+        userAccountStatus,
+        subscriptionData
+      });
+      
+      return {
+        subscription,
+        userAccountStatus,
+        subscriptionData
+      };
+    } catch (error) {
+      console.error('[SubscriptionService] Error getting complete subscription data:', error);
+      return {
+        subscription: null,
+        userAccountStatus: null,
+        subscriptionData: null
+      };
     }
   }
 
@@ -45,10 +117,15 @@ export class SubscriptionService {
     nextBillingAt?: Date | null
   ): Promise<Subscription | null> {
     try {
+      console.log('[SubscriptionService] Creating/updating subscription for user ID:', userId, 'plan:', planName);
+      
       const plan = getPlanByName(planName);
       if (!plan) {
+        console.error('[SubscriptionService] Invalid plan:', planName);
         throw new Error(`Invalid plan: ${planName}`);
       }
+
+      console.log('[SubscriptionService] Plan details:', plan);
 
       const subscription = await dbWithSubscription.subscription.upsert({
         where: { user_id: userId },
@@ -90,11 +167,15 @@ export class SubscriptionService {
         include: { user: true }
       });
 
+      console.log('[SubscriptionService] Created/updated subscription:', subscription);
+
       // Update user's plan field
       await db.user.update({
         where: { id: userId },
         data: { plan: planName }
       });
+
+      console.log('[SubscriptionService] Updated user plan field');
 
       return subscription;
     } catch (error) {

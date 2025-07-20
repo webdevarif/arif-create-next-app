@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/app/[locale]/lib/auth";
 import { StoreService } from "@/app/[locale]/services/main";
+import { SubscriptionService } from "@/app/[locale]/services/subscription";
 import { extractDomain, createErrorResponse, createSuccessResponse, handleApiError } from "@/app/[locale]/lib/utils";
 import RESPONSE_CODE from "@/app/[locale]/lib/response-code";
 
@@ -18,6 +19,49 @@ export async function POST(request: NextRequest) {
         }
         
         const ownerId = parseInt(session.user.id, 10);
+
+        // Check user account status first
+        const user = await import('@/app/[locale]/lib/db').then(({ db }) => 
+            db.user.findUnique({
+                where: { id: ownerId },
+                select: { is_active: true }
+            })
+        );
+
+        if (!user?.is_active) {
+            return createErrorResponse(
+                "Your account is pending approval. Please contact support to activate your account.",
+                RESPONSE_CODE.ACCOUNT_PENDING_APPROVAL,
+                403
+            );
+        }
+
+        // Check subscription limits
+        const subscriptionLimits = await SubscriptionService.checkSubscriptionLimits(ownerId);
+        if (!subscriptionLimits.can_create_store) {
+            return createErrorResponse(
+                "You have reached your store creation limit. Please upgrade your plan to create more stores.",
+                RESPONSE_CODE.SUBSCRIPTION_LIMIT_EXCEEDED,
+                403
+            );
+        }
+
+        // Get current store count
+        const currentStoreCount = await import('@/app/[locale]/lib/db').then(({ db }) => 
+            db.stores.count({
+                where: { owner_id: ownerId }
+            })
+        );
+
+        // Get subscription to check max stores limit
+        const subscription = await SubscriptionService.getUserSubscription(ownerId);
+        if (subscription && currentStoreCount >= subscription.max_stores) {
+            return createErrorResponse(
+                `You have reached your maximum store limit (${subscription.max_stores}). Please upgrade your plan to create more stores.`,
+                RESPONSE_CODE.STORE_LIMIT_EXCEEDED,
+                403
+            );
+        }
 
         // Parse request body
         let body;

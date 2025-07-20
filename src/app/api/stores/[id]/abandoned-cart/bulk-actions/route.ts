@@ -1,6 +1,7 @@
 // src/app/api/stores/[id]/abandoned-cart/bulk-actions/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { AbandonedService, StoreService } from '@/app/[locale]/services/main';
+import { SubscriptionService } from '@/app/[locale]/services/subscription';
 import { createErrorResponse } from '@/app/[locale]/lib/utils';
 import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 
@@ -26,6 +27,16 @@ export async function DELETE(
             'Authentication required',
             RESPONSE_CODE.AUTHENTICATION_REQUIRED,
             401
+        );
+    }
+
+    // Check subscription limits for abandoned cart feature
+    const subscriptionLimits = await SubscriptionService.checkSubscriptionLimits(authResult.userId);
+    if (!subscriptionLimits.can_use_abandoned_cart) {
+        return createErrorResponse(
+            'Abandoned cart feature is not available in your current plan. Please upgrade to BASIC, PRO, or ENTERPRISE plan.',
+            RESPONSE_CODE.SUBSCRIPTION_FEATURE_NOT_AVAILABLE,
+            403
         );
     }
 
@@ -83,6 +94,16 @@ export async function POST(
         'Authentication required',
         RESPONSE_CODE.AUTHENTICATION_REQUIRED,
         401
+      );
+    }
+
+    // Check subscription limits for abandoned cart feature
+    const subscriptionLimits = await SubscriptionService.checkSubscriptionLimits(authResult.userId);
+    if (!subscriptionLimits.can_use_abandoned_cart) {
+      return createErrorResponse(
+        'Abandoned cart feature is not available in your current plan. Please upgrade to BASIC, PRO, or ENTERPRISE plan.',
+        RESPONSE_CODE.SUBSCRIPTION_FEATURE_NOT_AVAILABLE,
+        403
       );
     }
 

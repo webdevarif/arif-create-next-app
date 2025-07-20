@@ -7,7 +7,6 @@ import StoreSettingsForm from './_components/store-settings-form';
 import { useStoreById } from '@/app/[locale]/hooks/useStore';
 import { useCourierConfig } from '@/app/[locale]/hooks/useCourier';
 import { API_ROUTES } from '@/app/[locale]/lib/routes';
-import { toast } from 'sonner';
 import { Icons } from '@/components/icons';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -23,28 +22,6 @@ const PageWrapper = ({ store, storeId }: WrapperProps) => {
   // Pre-fetch all settings data when page loads
   useStoreById(storeId);
   useCourierConfig(storeId);
-
-  // Auto-fetch WordPress settings on page load
-  useEffect(() => {
-    const fetchWPSettings = async () => {
-      try {
-        const response = await fetch(API_ROUTES.STORES.SETTINGS(storeId), {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-
-        if (response.ok) {
-          console.log('[PageWrapper] WordPress settings loaded automatically');
-        }
-      } catch (error) {
-        console.error('[PageWrapper] Error auto-fetching WordPress settings:', error);
-      }
-    };
-
-    fetchWPSettings();
-  }, [storeId]);
 
   const handleStoreUpdate = () => {
     mutateStore();

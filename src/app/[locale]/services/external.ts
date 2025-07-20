@@ -1138,9 +1138,8 @@ export class AuthService {
   }): Promise<UserEntity> {
     try {
       const hashedPassword = await PasswordUtils.hashPassword(data.password);
-      const planName = data.subscriptionPlan || "FREE";
       
-      // Create user
+      // Always create user with FREE plan initially
       const user = await db.user.create({
         data: {
           name: data.name,
@@ -1151,12 +1150,12 @@ export class AuthService {
           is_active: true,
           is_superuser: false,
           role: "user",
-          plan: planName,
+          plan: "FREE", // Always start with FREE plan
         }
       });
 
-      // Create subscription for the user using SubscriptionService
-      await SubscriptionService.createOrUpdateSubscription(user.id, planName, 'active');
+      // Create subscription for the user using SubscriptionService with FREE plan
+      await SubscriptionService.createOrUpdateSubscription(user.id, "FREE", 'active');
 
       return user;
     } catch (error) {

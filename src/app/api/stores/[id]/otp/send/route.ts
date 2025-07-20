@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { OTPService } from '@/app/[locale]/services/external';
+import { SubscriptionService } from '@/app/[locale]/services/subscription';
 import { authenticateApiRequest, createErrorResponse, createSuccessResponse, handleApiError } from '@/app/[locale]/lib/utils';
 import { sendOtpSchema } from '@/app/[locale]/types/schemas';
 
@@ -25,6 +26,16 @@ export async function POST(
         authResult.error || 'Authentication failed',
         authResult.code || 'AUTHENTICATION_REQUIRED',
         authResult.status || 401
+      );
+    }
+
+    // Check subscription limits for OTP feature
+    const subscriptionLimits = await SubscriptionService.checkSubscriptionLimits(authResult.ownerId!);
+    if (!subscriptionLimits.can_send_otp) {
+      return createErrorResponse(
+        'OTP feature is not available in your current plan. Please upgrade your plan.',
+        'SUBSCRIPTION_FEATURE_NOT_AVAILABLE',
+        403
       );
     }
 

@@ -45,14 +45,25 @@ export function checkSubscriptionStatus(subscription: SubscriptionStatus): Subsc
 /**
  * Get subscription status message for display
  */
-export function getSubscriptionStatusMessage(subscription: SubscriptionStatus): {
-  type: 'loading' | 'expired' | 'inactive' | 'active' | 'error';
+export function getSubscriptionStatusMessage(subscription: SubscriptionStatus, userAccountStatus?: boolean): {
+  type: 'loading' | 'expired' | 'inactive' | 'active' | 'error' | 'pending_approval';
   title: string;
   message: string;
   action?: string;
   actionType?: 'whatsapp_renew' | 'whatsapp_support' | 'settings' | 'upgrade';
 } {
   const status = checkSubscriptionStatus(subscription);
+
+  // Check if user account is pending approval (is_active is false)
+  if (userAccountStatus === false) {
+    return {
+      type: 'pending_approval',
+      title: 'Account Pending',
+      message: 'Your account is pending approval. Please contact support to activate your account.',
+      action: 'Contact Support',
+      actionType: 'whatsapp_support'
+    };
+  }
 
   // Loading state
   if (subscription.paymentStatus === null && subscription.plan === null) {

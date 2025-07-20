@@ -5,11 +5,11 @@ import { ERROR, LOGIN } from "@/app/[locale]/lib/routes";
 import { db as database } from "@/app/[locale]/lib/db";
 import authConfig from "@/app/[locale]/lib/auth.config";
 
-
 export const { auth, handlers, signIn, signOut } = NextAuth({
     pages: {
         error: ERROR,
         signIn: LOGIN,
+        verifyRequest: '/verify-email', // Custom verification page
     },
     events: {
         async linkAccount({ user, account }) {

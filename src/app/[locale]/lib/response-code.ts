@@ -198,6 +198,15 @@ const RESPONSE_CODE = {
     PLAN_REQUEST_CANNOT_CANCEL: "PLAN_REQUEST_CANNOT_CANCEL", // cannot cancel a processed request
     PLAN_REQUEST_STATS_FETCHED_SUCCESS: "PLAN_REQUEST_STATS_FETCHED_SUCCESS", // plan change request stats fetched successfully
     PLAN_REQUEST_STATS_FETCHED_FAILED: "PLAN_REQUEST_STATS_FETCHED_FAILED", // failed to fetch plan change request stats
+
+    // SUBSCRIPTION & ACCOUNT
+    ACCOUNT_PENDING_APPROVAL: "ACCOUNT_PENDING_APPROVAL", // account is pending approval
+    SUBSCRIPTION_LIMIT_EXCEEDED: "SUBSCRIPTION_LIMIT_EXCEEDED", // subscription limit exceeded
+    SUBSCRIPTION_FEATURE_NOT_AVAILABLE: "SUBSCRIPTION_FEATURE_NOT_AVAILABLE", // subscription feature not available
+    STORE_LIMIT_EXCEEDED: "STORE_LIMIT_EXCEEDED", // store limit exceeded
+    ORDER_LIMIT_EXCEEDED: "ORDER_LIMIT_EXCEEDED", // order limit exceeded
+    CUSTOMER_LIMIT_EXCEEDED: "CUSTOMER_LIMIT_EXCEEDED", // customer limit exceeded
+    OTP_LIMIT_EXCEEDED: "OTP_LIMIT_EXCEEDED", // OTP limit exceeded
 };
 
 export default RESPONSE_CODE;

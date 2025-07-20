@@ -3,66 +3,74 @@
 import { SubscriptionService } from '@/app/[locale]/services/subscription';
 import { auth } from '@/app/[locale]/lib/auth';
 import { PlanChangeRequestService } from '@/app/[locale]/services/planChangeRequest';
+import { db } from '@/app/[locale]/lib/db';
 
 export async function getSubscriptionData() {
   try {
-    const session = await auth();
+    console.log('[getSubscriptionData] Starting subscription data fetch...');
     
-    if (!session?.user?.id) {
+    // Test database connection
+    try {
+      const testQuery = await db.$queryRaw`SELECT 1 as test`;
+      console.log('[getSubscriptionData] Database connection test:', testQuery);
+      
+      // Test if subscription table exists
+      const tableTest = await db.$queryRaw`SHOW TABLES LIKE 'subscriptions'`;
+      console.log('[getSubscriptionData] Subscription table test:', tableTest);
+    } catch (dbError) {
+      console.error('[getSubscriptionData] Database connection failed:', dbError);
       return {
         plan: null,
         planLimits: null,
         paymentStatus: null,
         endDate: null,
+        userAccountStatus: null,
+      };
+    }
+    
+    const session = await auth();
+    console.log('[getSubscriptionData] Session:', session?.user?.id);
+    
+    if (!session?.user?.id) {
+      console.log('[getSubscriptionData] No session or user ID, returning null data');
+      return {
+        plan: null,
+        planLimits: null,
+        paymentStatus: null,
+        endDate: null,
+        userAccountStatus: null,
       };
     }
 
     const userId = parseInt(session.user.id);
+    console.log('[getSubscriptionData] User ID:', userId);
     
-    // Get subscription data
-    const subscription = await SubscriptionService.getUserSubscription(userId);
-    const usage = await SubscriptionService.getSubscriptionUsage(userId);
-    const limits = await SubscriptionService.checkSubscriptionLimits(userId);
-
+    // Get complete subscription data including user account status
+    const { subscription, userAccountStatus, subscriptionData } = await SubscriptionService.getCompleteSubscriptionData(userId);
+    console.log('[getSubscriptionData] Complete data:', { subscription: !!subscription, userAccountStatus, subscriptionData });
+    
+    // If no subscription exists, create a default FREE subscription
     if (!subscription) {
+      console.log('[getSubscriptionData] No subscription found, creating default FREE subscription...');
+      const newSubscription = await SubscriptionService.createOrUpdateSubscription(
+        userId, 
+        'FREE', 
+        'active'
+      );
+      console.log('[getSubscriptionData] Created default subscription:', newSubscription);
+      
+      // Get updated data after creating subscription
+      const updatedData = await SubscriptionService.getCompleteSubscriptionData(userId);
       return {
-        plan: null,
-        planLimits: null,
-        paymentStatus: null,
-        endDate: null,
+        ...updatedData.subscriptionData,
+        userAccountStatus: updatedData.userAccountStatus
       };
     }
 
-    // Create serializable limits object without functions
-    const serializableLimits = {
-      can_create_store: limits.can_create_store,
-      can_create_order: limits.can_create_order,
-      can_create_customer: limits.can_create_customer,
-      can_send_otp: limits.can_send_otp,
-      can_use_ai_summary: limits.can_use_ai_summary,
-      can_use_facebook_pixels: limits.can_use_facebook_pixels,
-      can_use_duplicate_order_stop: limits.can_use_duplicate_order_stop,
-      can_use_blacklist: limits.can_use_blacklist,
-      can_use_abandoned_cart: limits.can_use_abandoned_cart,
-      can_use_incomplete_order: limits.can_use_incomplete_order,
-      can_use_fraud_check: limits.can_use_fraud_check,
-      can_use_ai_chat: limits.can_use_ai_chat,
-      can_use_ai_recommendations: limits.can_use_ai_recommendations,
-      can_use_ai_risk_assessment: limits.can_use_ai_risk_assessment,
-    };
-
+    console.log('[getSubscriptionData] Returning result:', { ...subscriptionData, userAccountStatus });
     return {
-      plan: subscription.plan_name,
-      planLimits: {
-        stores: usage?.stores || { current: 0, limit: 0 },
-        orders: usage?.orders || { current: 0, limit: 0 },
-        customers: usage?.customers || { current: 0, limit: 0 },
-        duplicate_order_stop: usage?.duplicate_order_stop || { current: 0, limit: 0 },
-        otps: usage?.otps || { current: 0, limit: 0 },
-        limits: serializableLimits
-      },
-      paymentStatus: subscription.status,
-      endDate: subscription.next_billing_at?.toISOString() || null,
+      ...subscriptionData,
+      userAccountStatus
     };
   } catch (error) {
     console.error('[getSubscriptionData] Error:', error);
@@ -71,6 +79,7 @@ export async function getSubscriptionData() {
       planLimits: null,
       paymentStatus: null,
       endDate: null,
+      userAccountStatus: null,
     };
   }
 } 
@@ -146,7 +155,11 @@ export async function fetchAllPlanRequestsAction({ status, requestType, page, li
 export async function processPlanRequestAction({ requestId, status, adminNotes, endDate, paymentAmount, paymentMethod, transactionId, language }: { requestId: number; status: 'approved' | 'rejected'; adminNotes?: string; endDate?: string; paymentAmount?: number; paymentMethod?: string; transactionId?: string; language: 'en' | 'bn' }) {
   try {
     // You may want to add an admin check here
-    const adminId = 1; // TODO: get from session
+    const session = await auth();
+    if (!session?.user?.id) {
+      return { success: false, error: 'Not authenticated' };
+    }
+    const adminId = parseInt(session.user.id); // Use current user as admin for now
     const result = await PlanChangeRequestService.processRequest({
       requestId,
       adminId,

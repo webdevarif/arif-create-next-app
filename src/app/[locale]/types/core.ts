@@ -747,6 +747,65 @@ export const commonSchemas = {
       return { message: validation.error || 'Invalid phone number format' };
     }
   ),
+
+  /**
+   * Alternative phone number validation - allows empty strings or valid phone numbers
+   * Used for secondary/alternative phone numbers in forms
+   */
+  alternativePhone: z.string().refine(
+    (phone) => {
+      if (!phone || phone.trim() === '') return true; // Allow empty strings
+      const validation = validatePhoneNumber(phone);
+      return validation.isValid;
+    },
+    (phone) => {
+      const validation = validatePhoneNumber(phone);
+      return { message: validation.error || 'Invalid phone number format' };
+    }
+  ),
+
+  /**
+   * Phone number with normalization - returns normalized phone number
+   * Useful when you need the normalized version for database storage
+   */
+  phoneWithNormalization: z.string().transform((phone) => {
+    const validation = validatePhoneNumber(phone);
+    if (validation.isValid && validation.normalizedPhone) {
+      return validation.normalizedPhone;
+    }
+    throw new Error(validation.error || 'Invalid phone number format');
+  }),
+
+  /**
+   * Phone number array validation - validates an array of phone numbers
+   * Useful for bulk operations or multiple phone inputs
+   */
+  phoneArray: z.array(z.string()).refine(
+    (phones) => {
+      return phones.every(phone => {
+        const validation = validatePhoneNumber(phone);
+        return validation.isValid;
+      });
+    },
+    {
+      message: 'One or more phone numbers are invalid'
+    }
+  ),
+
+  /**
+   * Phone number with availability check - for forms that need to check if phone exists
+   * This is a base schema that can be extended with custom availability logic
+   */
+  phoneWithAvailability: z.string().refine(
+    (phone) => {
+      const validation = validatePhoneNumber(phone);
+      return validation.isValid;
+    },
+    (phone) => {
+      const validation = validatePhoneNumber(phone);
+      return { message: validation.error || 'Invalid phone number format' };
+    }
+  ),
   
   /**
    * Required email validation (must be present and valid)

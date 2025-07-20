@@ -112,12 +112,7 @@ export const API_ROUTES = {
         COURIER_BY_ID: (orderId: string | number) => `${API_STORES}/orders/${orderId}/courier`,
     },
 
-    // Store products routes
-    PRODUCTS: {
-        BY_STORE: (storeId: string | number) => `${API_STORES}/${storeId}/products`,
-        SEARCH: (storeId: string | number, params?: string) => 
-            `${API_STORES}/${storeId}/products${params ? `?${params}` : ''}`,
-    },
+
 
     // Store courier routes
     COURIER: {
@@ -166,7 +161,7 @@ export const DASHBOARD_ROUTES = {
         id: 2,
         nameKey: 'Menu.dashboard',
         icon: Icons.home,
-        url: '/',
+        url: '/dashboard',
     },
     STORES: {
         id: 3,
@@ -354,14 +349,7 @@ export const getCustomerSearchUrl = (
     return API_ROUTES.CUSTOMERS.SEARCH(storeId, params);
 };
 
-// Helper function to get product search URL with parameters
-export const getProductSearchUrl = (
-    storeId: string | number, 
-    query?: string
-) => {
-    const params = buildSearchParams({ q: query });
-    return API_ROUTES.PRODUCTS.SEARCH(storeId, params);
-};
+
 
 // Helper function to get order search URL with parameters
 export const getOrderSearchUrl = (

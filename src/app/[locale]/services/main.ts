@@ -22,6 +22,7 @@ import {
   getBrowserAndOS,
   generateInvoiceId
 } from '@/app/[locale]/lib/utils';
+import { commonSchemas } from '@/app/[locale]/types/core';
 import RESPONSE_CODE from '@/app/[locale]/lib/response-code';
 import { z } from 'zod';
 import { ServiceUtils, StoreUtils, CustomerUtils, OrderUtils } from "./core";
@@ -505,43 +506,38 @@ export class StoreService {
         };
       }
 
-      const baseDomain = extractDomain(store.url);
-      const protocols = ['https', 'http'];
-      let lastError;
-
-      for (const protocol of protocols) {
-        const url = `${protocol}://${baseDomain}/wp-json/fast-courier/v1/settings`;
-        try {
-          const res = await fetch(url, {
-            method: 'GET',
-            headers: {
-              'X-API-Key': store.api_key,
-            },
-            cache: 'no-store',
-          });
-          
-          const data = await res.json();
-
-          console.log("data", data);
-          
-          if (res.ok && data.success) {
-            return {
-              success: true,
-              data: data.data
-            };
-          } else {
-            lastError = { error: data.message || 'Failed', code: data.code, status: res.status };
-          }
-        } catch (err) {
-          lastError = { error: err instanceof Error ? err.message : String(err) };
+      // Make the API call
+      const url = `${store.url}/wp-json/fast-courier/v1/settings`;
+      try {
+        const res = await fetch(url, {
+          method: 'GET',
+          headers: {
+            'X-API-Key': store.api_key,
+          },
+          cache: 'no-store',
+        });
+        
+        const data = await res.json();
+        console.log("WordPress settings data:", data);
+        
+        if (res.ok && data.success) {
+          return {
+            success: true,
+            data: data.data
+          };
+        } else {
+          return {
+            success: false,
+            error: data.message || 'Failed to fetch settings from WordPress',
+            code: data.code || 'SETTINGS_FETCH_FAILED',
+          };
         }
+      } catch (err) {
+        return {
+          success: false,
+          error: err instanceof Error ? err.message : String(err)
+        };
       }
-
-      return {
-        success: false,
-        error: lastError?.error || 'Failed to fetch settings',
-        code: lastError?.code || 'SETTINGS_FETCH_FAILED'
-      };
     } catch (error) {
       console.error('[StoreService] Error getting store settings:', error);
       return {
@@ -577,43 +573,40 @@ export class StoreService {
         };
       }
 
-      const baseDomain = extractDomain(store.url);
-      const protocols = ['https', 'http'];
-      let lastError;
-
-      for (const protocol of protocols) {
-        const url = `${protocol}://${baseDomain}/wp-json/fast-courier/v1/settings`;
-        try {
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: {
-              'X-API-Key': store.api_key,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(settings),
-            cache: 'no-store',
-          });
-          
-          const data = await res.json();
-          
-          if (res.ok && data.success) {
-            return {
-              success: true,
-              data: data.data
-            };
-          } else {
-            lastError = { error: data.message || 'Failed', code: data.code, status: res.status };
-          }
-        } catch (err) {
-          lastError = { error: err instanceof Error ? err.message : String(err) };
+      // Make the API call
+      const url = `${store.url}/wp-json/fast-courier/v1/settings`;
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'X-API-Key': store.api_key,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(settings),
+          cache: 'no-store',
+        });
+        
+        const data = await res.json();
+        console.log("WordPress settings update result:", data);
+        
+        if (res.ok && data.success) {
+          return {
+            success: true,
+            data: data.data
+          };
+        } else {
+          return {
+            success: false,
+            error: data.message || 'Failed to update settings in WordPress',
+            code: data.code || 'SETTINGS_UPDATE_FAILED',
+          };
         }
+      } catch (err) {
+        return {
+          success: false,
+          error: err instanceof Error ? err.message : String(err),
+        };
       }
-
-      return {
-        success: false,
-        error: lastError?.error || 'Failed to update settings',
-        code: lastError?.code || 'SETTINGS_UPDATE_FAILED'
-      };
     } catch (error) {
       console.error('[StoreService] Error updating store settings:', error);
       return {
@@ -740,18 +733,20 @@ export class CustomerService {
         return ServiceUtils.createErrorResult(validationError, RESPONSE_CODE.ERROR);
       }
 
-      // Validate phone number
-      const phoneValidation = CustomerUtils.validatePhone(customerData.phone);
-      if (!phoneValidation.isValid) {
+      // Validate phone number using commonSchemas
+      const phoneSchema = commonSchemas.phone;
+      const phoneValidation = phoneSchema.safeParse(customerData.phone);
+      if (!phoneValidation.success) {
         return ServiceUtils.createErrorResult(
-          phoneValidation.error || 'Invalid phone number',
+          phoneValidation.error.errors[0]?.message || 'Invalid phone number',
           RESPONSE_CODE.CUSTOMER_INVALID_PHONE
         );
       }
 
       // Check if customer already exists
+      const normalizedPhone = normalizePhoneNumber(customerData.phone) || customerData.phone;
       const existingCustomer = await CustomerUtils.customerExistsByPhone(
-        phoneValidation.normalized || customerData.phone,
+        normalizedPhone,
         storeId
       );
       if (existingCustomer) {
@@ -766,7 +761,7 @@ export class CustomerService {
         data: {
           name: customerData.name,
           email: customerData.email,
-          phone: phoneValidation.normalized || customerData.phone,
+          phone: normalizedPhone,
           billing_address: customerData.billing_address,
           billing_state: customerData.billing_state,
           store_id: storeId,
@@ -967,17 +962,20 @@ export class CustomerService {
     normalizedPhone?: string;
   }> {
     try {
-      // First validate phone format
-      const formatValidation = CustomerUtils.validatePhone(phone);
-      if (!formatValidation.isValid) {
+      // Use commonSchemas for format validation
+      const phoneSchema = commonSchemas.phone;
+      const validationResult = phoneSchema.safeParse(phone);
+      
+      if (!validationResult.success) {
         return {
           isValid: false,
           isAvailable: false,
-          error: formatValidation.error || 'Invalid phone number format'
+          error: validationResult.error.errors[0]?.message || 'Invalid phone number format'
         };
       }
 
-      const normalizedPhone = formatValidation.normalized || phone;
+      // Normalize phone number using the utility function
+      const normalizedPhone = normalizePhoneNumber(phone) || phone;
 
       // Check if phone exists in database
       const exists = await this.checkPhoneNumberExists(normalizedPhone, storeId);
@@ -1010,15 +1008,17 @@ export class CustomerService {
         return { success: false, error: validationError };
       }
 
-      // Validate phone number
-      const phoneValidation = CustomerUtils.validatePhone(customerData.phone);
-      if (!phoneValidation.isValid) {
-        return { success: false, error: phoneValidation.error || 'Invalid phone number' };
+      // Validate phone number using commonSchemas
+      const phoneSchema = commonSchemas.phone;
+      const phoneValidation = phoneSchema.safeParse(customerData.phone);
+      if (!phoneValidation.success) {
+        return { success: false, error: phoneValidation.error.errors[0]?.message || 'Invalid phone number' };
       }
 
       // Check if customer already exists
+      const normalizedPhone = normalizePhoneNumber(customerData.phone) || customerData.phone;
       const existingCustomer = await CustomerUtils.customerExistsByPhone(
-        phoneValidation.normalized || customerData.phone,
+        normalizedPhone,
         storeId
       );
       if (existingCustomer) {
@@ -1030,7 +1030,7 @@ export class CustomerService {
         data: {
           name: customerData.name,
           email: customerData.email,
-          phone: phoneValidation.normalized || customerData.phone,
+          phone: normalizedPhone,
           billing_address: customerData.billing_address,
           billing_state: customerData.billing_state,
           store_id: storeId,
@@ -1914,6 +1914,46 @@ export class ConnectionService {
   static getInitialStatuses(stores: StoreEntityData[]): Record<number, StoreConnectionStatus> {
     // Return empty object to avoid showing "checking" status initially
     return {};
+  }
+}
+
+// ===== WORDPRESS SERVICE =====
+
+export class WordPressService {
+  /**
+   * Check if WordPress site is connected - returns a promise that resolves if connected, rejects if not
+   */
+  static async checkConnection(store: StoreEntityData): Promise<boolean> {
+    if (!store.url || !store.api_key) {
+      throw new Error('Store URL or API key not configured');
+    }
+
+    const apiUrl = `${store.url}/wp-json/fast-courier/v1/store/status`;
+    
+    try {
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-Key': store.api_key,
+        },
+        body: JSON.stringify({
+          store_id: store.id,
+          api_key: store.api_key,
+        }),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        if (result?.data?.connected) {
+          return true; // Connected successfully
+        }
+      }
+    } catch (error) {
+      console.log(`[WordPressService] Failed to connect to ${apiUrl}:`, error);
+    }
+    
+    throw new Error('WordPress site is not connected. Please check your connection and try again.');
   }
 }
 

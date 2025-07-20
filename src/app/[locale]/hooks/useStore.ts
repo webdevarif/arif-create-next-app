@@ -194,47 +194,42 @@ export function useConnectionStatus(stores: StoreWithConnection[] | null) {
     }
   }, [stores]);
 
-  // Check all stores on mount
-  useEffect(() => {
-    if (stores && stores.length > 0) {
-      // Don't set initial statuses - let them be undefined/unknown initially
-      // Check all stores concurrently
-      const checkAllStores = async () => {
-        const promises = stores.map(async (store) => {
-          if (store.id === undefined) {
-            return { storeId: -1, status: 'error' };
-          }
-          try {
-            const response = await fetch(API_ROUTES.STORES.CHECK_CONNECTION(store.id), {
-              method: 'POST',
-            });
-            const result = await response.json();
-            if (result.success && result.data?.connected) {
-              return { storeId: store.id, status: 'connected' as StoreConnectionStatus };
-            } else {
-              return { storeId: store.id, status: 'disconnected' as StoreConnectionStatus };
-            }
-          } catch (error) {
-            return { storeId: store.id, status: 'error' as StoreConnectionStatus };
-          }
+  // Check all stores - only when explicitly called
+  const checkAllStores = useCallback(async () => {
+    if (!stores || stores.length === 0) return;
+    
+    const promises = stores.map(async (store) => {
+      if (store.id === undefined) {
+        return { storeId: -1, status: 'error' };
+      }
+      try {
+        const response = await fetch(API_ROUTES.STORES.CHECK_CONNECTION(store.id), {
+          method: 'POST',
         });
-        const settledResults = await Promise.all(promises);
-        const statuses = settledResults.reduce((acc: Record<number, StoreConnectionStatus>, { storeId, status }) => {
-          if (storeId !== -1) {
-            acc[storeId] = status as StoreConnectionStatus;
-          }
-          return acc;
-        }, {});
-        setConnectionStatuses(statuses);
-      };
-
-      checkAllStores();
-    }
+        const result = await response.json();
+        if (result.success && result.data?.connected) {
+          return { storeId: store.id, status: 'connected' as StoreConnectionStatus };
+        } else {
+          return { storeId: store.id, status: 'disconnected' as StoreConnectionStatus };
+        }
+      } catch (error) {
+        return { storeId: store.id, status: 'error' as StoreConnectionStatus };
+      }
+    });
+    const settledResults = await Promise.all(promises);
+    const statuses = settledResults.reduce((acc: Record<number, StoreConnectionStatus>, { storeId, status }) => {
+      if (storeId !== -1) {
+        acc[storeId] = status as StoreConnectionStatus;
+      }
+      return acc;
+    }, {});
+    setConnectionStatuses(statuses);
   }, [stores]);
 
   return {
     connectionStatuses,
     checkStatus,
+    checkAllStores,
     setConnectionStatuses
   };
 }

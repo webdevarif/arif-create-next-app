@@ -38,6 +38,7 @@ interface SubscriptionState {
   planLimits: (SubscriptionUsage & { limits: SerializableSubscriptionLimits }) | null;
   paymentStatus: string | null;
   endDate: string | null;
+  userAccountStatus: boolean | null;
   loading: boolean;
   error: string | null;
   planRequest: PlanChangeRequest | null;
@@ -50,6 +51,7 @@ const initialState: SubscriptionState = {
   planLimits: null,
   paymentStatus: null,
   endDate: null,
+  userAccountStatus: null,
   loading: false,
   error: null,
   planRequest: null,
@@ -60,8 +62,16 @@ const initialState: SubscriptionState = {
 // Async thunk to fetch subscription data
 export const fetchSubscriptionData = createAsyncThunk(
   'subscription/fetchSubscriptionData',
-  async () => {
-    return await getSubscriptionData();
+  async (_, { rejectWithValue }) => {
+    try {
+      console.log('[fetchSubscriptionData] Starting subscription data fetch...');
+      const result = await getSubscriptionData();
+      console.log('[fetchSubscriptionData] Result:', result);
+      return result;
+    } catch (error) {
+      console.error('[fetchSubscriptionData] Error:', error);
+      return rejectWithValue(error instanceof Error ? error.message : 'Unknown error');
+    }
   }
 );
 
@@ -156,6 +166,7 @@ const subscriptionSlice = createSlice({
       state.planLimits = action.payload.planLimits;
       state.paymentStatus = action.payload.paymentStatus;
       state.endDate = action.payload.endDate;
+      state.userAccountStatus = action.payload.userAccountStatus;
       state.loading = false;
       state.error = null;
     },
@@ -164,6 +175,7 @@ const subscriptionSlice = createSlice({
       state.planLimits = null;
       state.paymentStatus = null;
       state.endDate = null;
+      state.userAccountStatus = null;
       state.loading = false;
       state.error = null;
     },
@@ -172,22 +184,46 @@ const subscriptionSlice = createSlice({
       state.paymentStatus = action.payload.paymentStatus;
       state.endDate = action.payload.endDate;
     },
+    
+    // Manual set subscription for testing
+    setSubscriptionManually(state, action: PayloadAction<{ plan: string; planLimits: any; paymentStatus: string; endDate: string | null; userAccountStatus?: boolean | null }>) {
+      console.log('[subscriptionSlice] setSubscriptionManually called with:', action.payload);
+      state.plan = action.payload.plan;
+      state.planLimits = action.payload.planLimits;
+      state.paymentStatus = action.payload.paymentStatus;
+      state.endDate = action.payload.endDate;
+      state.userAccountStatus = action.payload.userAccountStatus ?? null;
+      state.loading = false;
+      state.error = null;
+    },
   },
   extraReducers: (builder) => {
     builder
       .addCase(fetchSubscriptionData.pending, (state) => {
+        console.log('[subscriptionSlice] fetchSubscriptionData.pending');
         state.loading = true;
         state.error = null;
       })
       .addCase(fetchSubscriptionData.fulfilled, (state, action) => {
+        console.log('[subscriptionSlice] fetchSubscriptionData.fulfilled, payload:', action.payload);
         state.loading = false;
-        state.plan = action.payload.plan;
-        state.planLimits = action.payload.planLimits;
-        state.paymentStatus = action.payload.paymentStatus;
-        state.endDate = action.payload.endDate;
+        // Add null checks to prevent errors
+        if (action.payload) {
+          state.plan = action.payload.plan;
+          state.planLimits = action.payload.planLimits;
+          state.paymentStatus = action.payload.paymentStatus;
+          state.endDate = action.payload.endDate;
+        } else {
+          // Set default values if payload is null/undefined
+          state.plan = null;
+          state.planLimits = null;
+          state.paymentStatus = null;
+          state.endDate = null;
+        }
         state.error = null;
       })
       .addCase(fetchSubscriptionData.rejected, (state, action) => {
+        console.log('[subscriptionSlice] fetchSubscriptionData.rejected, error:', action.error);
         state.loading = false;
         state.error = action.error.message || 'Failed to fetch subscription data';
       })
@@ -197,10 +233,19 @@ const subscriptionSlice = createSlice({
       })
       .addCase(changePlan.fulfilled, (state, action) => {
         state.loading = false;
-        state.plan = action.payload.plan;
-        state.planLimits = action.payload.planLimits;
-        state.paymentStatus = action.payload.paymentStatus;
-        state.endDate = action.payload.endDate;
+        // Add null checks to prevent errors
+        if (action.payload) {
+          state.plan = action.payload.plan;
+          state.planLimits = action.payload.planLimits;
+          state.paymentStatus = action.payload.paymentStatus;
+          state.endDate = action.payload.endDate;
+        } else {
+          // Set default values if payload is null/undefined
+          state.plan = null;
+          state.planLimits = null;
+          state.paymentStatus = null;
+          state.endDate = null;
+        }
         state.error = null;
       })
       .addCase(changePlan.rejected, (state, action) => {
@@ -239,5 +284,5 @@ const subscriptionSlice = createSlice({
   },
 });
 
-export const { setSubscription, clearSubscription, updatePlanState } = subscriptionSlice.actions;
+export const { setSubscription, clearSubscription, updatePlanState, setSubscriptionManually } = subscriptionSlice.actions;
 export default subscriptionSlice.reducer; 

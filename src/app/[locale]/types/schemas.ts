@@ -164,17 +164,7 @@ export const addOrderFormSchema = z.object({
   phone: commonSchemas.phone.optional(), // Will be populated from customer selector
   address: z.string().min(1, "Delivery address is required"),
   district: z.string().min(1, "District is required"),
-  alternative_phone: z.string().refine(
-    (phone) => {
-      if (!phone || phone.trim() === '') return true; // Allow empty strings
-      const validation = validatePhoneNumber(phone);
-      return validation.isValid;
-    },
-    (phone) => {
-      const validation = validatePhoneNumber(phone);
-      return { message: validation.error || 'Invalid phone number format' };
-    }
-  ).optional(),
+  alternative_phone: commonSchemas.alternativePhone.optional(),
   email: commonSchemas.email.optional(), // Will be populated from customer selector
   invoice: z.string().optional(),
   item_description: z.string().min(1, "Item description is required"),

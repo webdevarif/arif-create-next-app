@@ -33,16 +33,17 @@ export async function GET(request: NextRequest) {
       }
     }
     
-    // Get plan limits
-    const planLimits = SUBSCRIPTION_PLANS.find(plan => plan.handle === session.user.plan);
+    // Get plan limits based on subscription data, not session user plan
+    const planName = subscription?.plan_name || 'FREE';
+    const planLimits = SUBSCRIPTION_PLANS.find(plan => plan.handle === planName);
     
     return NextResponse.json({
       success: true,
       data: {
-        plan: session.user.plan ?? 'FREE',
+        plan: planName,
         planLimits: planLimits || null,
         paymentStatus: paymentStatus,
-        endDate: subscription?.end_date ? subscription.end_date.toISOString() : null,
+        endDate: subscription?.next_billing_at ? subscription.next_billing_at.toISOString() : null,
       }
     });
     
