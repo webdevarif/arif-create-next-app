@@ -5,6 +5,8 @@ import managementReducer from './managementSlice';
 import storeSettingsReducer from './storeSettingsSlice';
 import notificationReducer from './notificationSlice';
 import authReducer from './authSlice';
+import storeDashboardReducer from './storeDashboardSlice';
+import globalDashboardReducer from './globalDashboardSlice';
 
 export const store = configureStore({
   reducer: {
@@ -14,6 +16,8 @@ export const store = configureStore({
     storeSettings: storeSettingsReducer,
     notifications: notificationReducer,
     auth: authReducer,
+    storeDashboard: storeDashboardReducer,
+    globalDashboard: globalDashboardReducer,
   },
 });
 

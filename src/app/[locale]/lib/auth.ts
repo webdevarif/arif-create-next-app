@@ -43,6 +43,9 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
                 token.phone = user.phone;
                 token.role = user.role;
                 token.isOauth = account.provider !== 'credentials';
+                token.is_active = user.is_active;
+                token.is_superuser = user.is_superuser;
+                token.plan = user.plan;
             }
             return token;
         },
@@ -56,6 +59,9 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
                 session.user.phone = String(token.phone ?? '');
                 session.user.role = String(token.role ?? '');
                 session.user.isOauth = Boolean(token.isOauth);
+                session.user.is_active = Boolean(token.is_active);
+                session.user.is_superuser = Boolean(token.is_superuser);
+                session.user.plan = String(token.plan ?? 'FREE');
             }
             return session;
         },

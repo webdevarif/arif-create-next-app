@@ -60,6 +60,7 @@ export const API_ROUTES = {
         ACCEPT_CONNECTION: (storeId: string | number) => `${API_STORES}/${storeId}/accept-connection`,
         CHECK_CONNECTION: (storeId: string | number) => `${API_STORES}/${storeId}/check-connection`,
         SETTINGS: (storeId: string | number) => `${API_STORES}/${storeId}/settings`,
+        DASHBOARD: (storeId: string | number) => `${API_STORES}/${storeId}/dashboard`,
     },
 
     // Store license routes
@@ -133,6 +134,11 @@ export const API_ROUTES = {
     // AI routes
     AI: {
         RISK_SUMMARY: (storeId: string | number) => `${API_STORES}/${storeId}/ai/risk-summary`,
+    },
+
+    // Global dashboard routes
+    GLOBAL_DASHBOARD: {
+        BASE: `${API_BASE}/dashboard/global`,
     },
 
 };

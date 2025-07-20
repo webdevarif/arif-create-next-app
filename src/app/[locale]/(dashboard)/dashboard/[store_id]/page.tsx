@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { StoreService } from '@/app/[locale]/services/main';
 import StoreLayout from '@/components/layouts/StoreLayout';
 import { notFound } from 'next/navigation';
+import PageContent from './page-content';
 
 export const metadata = allPagesMetadata.stores;
 
@@ -32,6 +33,7 @@ const StoreDetailPage = async ({ params }: { params: Promise<{ store_id: string 
       >
         <div className='space-y-10'>
           <Heading store={store}/>
+          <PageContent />
         </div>
     </StoreLayout> 
   );

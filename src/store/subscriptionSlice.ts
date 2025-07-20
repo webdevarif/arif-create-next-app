@@ -213,12 +213,14 @@ const subscriptionSlice = createSlice({
           state.planLimits = action.payload.planLimits;
           state.paymentStatus = action.payload.paymentStatus;
           state.endDate = action.payload.endDate;
+          state.userAccountStatus = action.payload.userAccountStatus;
         } else {
           // Set default values if payload is null/undefined
           state.plan = null;
           state.planLimits = null;
           state.paymentStatus = null;
           state.endDate = null;
+          state.userAccountStatus = null;
         }
         state.error = null;
       })

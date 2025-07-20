@@ -12,13 +12,32 @@ import { Badge } from '@/components/ui/badge';
 import { Icons } from '@/components/icons';
 import { cn } from '@/app/[locale]/lib/utils';
 import { getSubscriptionStatusMessage } from '@/app/[locale]/lib/subscription-utils';
+import { useEffect } from 'react';
+import PageContent from './page-content';
+import GlobalDashboard from './global-dashboard';
 
 const Dashboard = () => {
   const dispatch = useDispatch<AppDispatch>();
   const { toast } = useNotification();  
   // Get subscription state for debugging
   const subscriptionState = useSelector((state: RootState) => state.subscription);
+  const authState = useSelector((state: RootState) => state.auth);
   console.log("subscriptionState", subscriptionState);
+  console.log("authState", authState);
+  console.log("User is superuser:", authState.user?.is_superuser);
+  console.log("User role:", authState.user?.role);
+
+  // Fetch subscription data on component mount
+  useEffect(() => {
+    console.log('[Dashboard] Fetching subscription data on mount...');
+    dispatch(fetchSubscriptionData())
+      .then((result) => {
+        console.log('[Dashboard] fetchSubscriptionData result:', result);
+      })
+      .catch((error) => {
+        console.error('[Dashboard] fetchSubscriptionData error:', error);
+      });
+  }, [dispatch]);
 
   // Get subscription status message
   const subscriptionStatus = getSubscriptionStatusMessage(
@@ -94,74 +113,12 @@ const Dashboard = () => {
     <DashLayout
       sidebarFooter={<MenuCard />}
     >
-      <div>
-        <h2 className="text-lg font-semibold md:text-2xl mb-6">Dashboard</h2>
+      <div className='space-y-10'>
+        {/* Show Global Dashboard for all users (temporarily) */}
+        <GlobalDashboard />
         
-        {/* Subscription Status Display */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Icons.crown className="h-5 w-5" />
-              Subscription Status
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-semibold">{subscriptionStatus.title}</h3>
-                  <p className="text-sm text-muted-foreground">{subscriptionStatus.message}</p>
-                </div>
-                <Badge 
-                  variant={subscriptionStatus.type === 'active' ? 'default' : 
-                          subscriptionStatus.type === 'pending_approval' ? 'destructive' : 'secondary'}
-                >
-                  {subscriptionStatus.type === 'pending_approval' ? 'Pending Approval' : 
-                   subscriptionStatus.type === 'active' ? 'Active' : subscriptionStatus.type}
-                </Badge>
-              </div>
-              
-              {subscriptionStatus.action && (
-                <Button variant="outline" size="sm">
-                  {subscriptionStatus.action}
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Debug Controls */}
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Debug Controls</CardTitle>
-            <CardDescription>Test subscription data and account status</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={handleTestManualSubscription} variant="outline" size="sm">
-                Test Manual Subscription (Active)
-              </Button>
-              <Button onClick={handleTestPendingAccount} variant="outline" size="sm">
-                Test Pending Account
-              </Button>
-              <Button onClick={handleFetchSubscription} variant="outline" size="sm">
-                Fetch Real Subscription
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Subscription Data Debug */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Subscription Data (Debug)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <pre className="text-xs bg-muted p-2 rounded overflow-auto">
-              {JSON.stringify(subscriptionState, null, 2)}
-            </pre>
-          </CardContent>
-        </Card>
+        {/* Show regular dashboard content */}
+        <PageContent />
       </div>
     </DashLayout>
   );

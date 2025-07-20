@@ -17,6 +17,10 @@ export async function getSubscriptionData() {
       // Test if subscription table exists
       const tableTest = await db.$queryRaw`SHOW TABLES LIKE 'subscriptions'`;
       console.log('[getSubscriptionData] Subscription table test:', tableTest);
+      
+      // Test if users table exists and has data
+      const userCount = await db.user.count();
+      console.log('[getSubscriptionData] Total users in database:', userCount);
     } catch (dbError) {
       console.error('[getSubscriptionData] Database connection failed:', dbError);
       return {
@@ -30,6 +34,7 @@ export async function getSubscriptionData() {
     
     const session = await auth();
     console.log('[getSubscriptionData] Session:', session?.user?.id);
+    console.log('[getSubscriptionData] Full session user:', session?.user);
     
     if (!session?.user?.id) {
       console.log('[getSubscriptionData] No session or user ID, returning null data');
