@@ -16,9 +16,10 @@ type Props = {
     sidebarFooter?: ReactNode;
     className?: string;
     pageTitle?: string;
+    titleRightAction?: ReactNode;
 };
 
-export default function DashLayout({ children, sidebarFooter, className, pageTitle }: Props) {
+export default function DashLayout({ children, sidebarFooter, className, pageTitle, titleRightAction }: Props) {
     const t = useTranslations();
     const dashMenus = getDashboardMenusByKeys(t);
     
@@ -43,10 +44,11 @@ export default function DashLayout({ children, sidebarFooter, className, pageTit
                 <Header />
                 
                 {pageTitle && (
-                    <div className="border-b border-border p-4 xl:px-6">
+                    <div className="border-b border-border p-4 xl:px-6 flex flex-wrap justify-between items-center">
                         <Heading as="h3" size="xl">
                             {pageTitle}
                         </Heading>
+                        {titleRightAction && titleRightAction}
                     </div>
                 )}
                 <div className="content-wrapper">

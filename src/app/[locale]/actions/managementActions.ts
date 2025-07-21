@@ -46,7 +46,8 @@ export async function updateUserPlan(
   adminName?: string,
   locale?: string,
   paymentAmount?: number,
-  paymentMethod?: string
+  paymentMethod?: string,
+  transactionId?: string
 ): Promise<ManagementResponse> {
   try {
     const session = await auth();
@@ -59,7 +60,7 @@ export async function updateUserPlan(
     // Get admin's name for notification
     const adminName = session.user.name || session.user.username || 'Admin';
 
-    return await ManagementService.updateUserPlan(userId, plan, billingCycle, endDate, status, adminName, locale, paymentAmount, paymentMethod);
+    return await ManagementService.updateUserPlan(userId, plan, billingCycle, endDate, status, adminName, locale, paymentAmount, paymentMethod, transactionId);
 
   } catch (error) {
     console.error('[ManagementActions] Error updating user plan:', error);

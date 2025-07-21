@@ -94,7 +94,10 @@ export class ManagementService {
         end_date: user.subscription?.next_billing_at?.toISOString() || null,
         created_at: user.created_at.toISOString(),
         stores_count: user.stores.length,
-        stores: user.stores
+        stores: user.stores,
+        amount: user.subscription?.amount || 0,
+        payment_method: user.subscription?.payment_method || '',
+        transaction_id: user.subscription?.transaction_id || ''
       }));
 
       const pagination: PaginationInfo = {
@@ -243,7 +246,8 @@ export class ManagementService {
     updatedBy?: string,
     locale?: string,
     paymentAmount?: number,
-    paymentMethod?: string
+    paymentMethod?: string,
+    transactionId?: string
   ): Promise<ManagementResponse> {
     try {
       // Validate required fields
@@ -300,7 +304,8 @@ export class ManagementService {
             status: status || 'active',
             amount: paymentAmount,
             currency: 'BDT', // Always BDT
-            payment_method: paymentMethod
+            payment_method: paymentMethod,
+            transaction_id: transactionId
           }
         });
       }

@@ -14,6 +14,9 @@ export interface UserWithSubscription {
   created_at: string;
   stores_count: number;
   stores: StoreInfo[];
+  amount?: number;
+  payment_method?: string;
+  transaction_id?: string;
 }
 
 export interface StoreInfo {

@@ -22,7 +22,6 @@ const Dashboard = () => {
   // Get subscription state for debugging
   const subscriptionState = useSelector((state: RootState) => state.subscription);
   const authState = useSelector((state: RootState) => state.auth);
-  console.log("subscriptionState", subscriptionState);
   console.log("authState", authState);
   console.log("User is superuser:", authState.user?.is_superuser);
   console.log("User role:", authState.user?.role);

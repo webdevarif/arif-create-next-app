@@ -7,22 +7,15 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/app/[locale]/lib/utils';
 import { useTranslations } from 'next-intl';
 import { getPlans } from '@/app/[locale]/_components/data/plans';
-import { toast } from 'sonner';
-import { Loader2 } from 'lucide-react';
-import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { changePlan, requestPlanChange, fetchLatestPlanRequest, cancelPlanRequest } from '@/store/subscriptionSlice';
-import { useLocale } from 'next-intl';
+import { useAppSelector } from '@/store/hooks';
 
 const FormPricingPlans = () => {
-    const dispatch = useAppDispatch();
     const t = useTranslations('Plans');
     const plans = getPlans(t);
     const [selectedPlan, setSelectedPlan] = useState(0);
-    const [showReason, setShowReason] = useState<number | false>(false);
-    const [reason, setReason] = useState('');
 
     // Get subscription data from Redux
-    const { plan, paymentStatus, endDate, loading, error, planRequest, planRequestLoading, planRequestError } = useAppSelector((state) => state.subscription);
+    const { plan } = useAppSelector((state) => state.subscription);
 
     // Sync selectedPlan with current plan from Redux
     useEffect(() => {
@@ -31,62 +24,12 @@ const FormPricingPlans = () => {
         setSelectedPlan(idx === -1 ? 0 : idx);
     }, [plan, plans]);
 
-    // Fetch latest plan request on mount
-    useEffect(() => {
-        dispatch(fetchLatestPlanRequest());
-    }, [dispatch]);
-
-    // Show error if exists
-    useEffect(() => {
-        if (error) {
-            toast.error(error);
-        }
-        if (planRequestError) {
-            toast.error(planRequestError);
-        }
-    }, [error, planRequestError]);
-
-    // Show success toast on request
-    useEffect(() => {
-        if (planRequest && planRequest.status === 'pending') {
-            toast.success(t('PLAN_REQUEST_PENDING'));
-        } else if (planRequest && planRequest.status === 'approved') {
-            toast.success(t('PLAN_REQUEST_APPROVED'));
-        } else if (planRequest && planRequest.status === 'rejected') {
-            toast.error(t('PLAN_REQUEST_REJECTED'));
-        }
-    }, [planRequest, t]);
-
-    const locale = useLocale();
-    const [localCancelLoading, setLocalCancelLoading] = useState(false);
-    const handleRequestPlanChange = async (planHandle: string, index: number, requestType: 'upgrade' | 'downgrade') => {
-        // Get the current language from the locale
-        const language = locale === 'bn' ? 'bn' : 'en';
-        if (plans[selectedPlan].handle === planHandle) return;
-        await dispatch(requestPlanChange({ requestedPlan: planHandle, requestType, reason, language })).unwrap();
-        setShowReason(false);
-        setReason('');
-        setSelectedPlan(index); // For UI feedback
-        dispatch(fetchLatestPlanRequest());
+    const handleContactUpgrade = (planName: string) => {
+        const message = `Hi, I would like to upgrade to the ${planName} plan. Please help me with the process.`;
+        const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '+8801857323271';
+        const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+        window.open(whatsappUrl, '_blank');
     };
-
-    const handleCancelRequest = async () => {
-        if (!planRequest) return;
-        setLocalCancelLoading(true);
-        try {
-            await dispatch(cancelPlanRequest(planRequest.id)).unwrap();
-            toast.success(t('PLAN_REQUEST_CANCELLED'));
-            dispatch(fetchLatestPlanRequest());
-        } catch (err: any) {
-            toast.error(err?.message || t('PLAN_REQUEST_CANCEL_ERROR'));
-        } finally {
-            setLocalCancelLoading(false);
-        }
-    };
-
-    // Determine if a request is pending
-    const isRequestPending = planRequest && planRequest.status === 'pending';
-    const requestedPlan = planRequest?.requested_plan;
 
     return (
         <Card>
@@ -97,7 +40,7 @@ const FormPricingPlans = () => {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="grid lg:grid-cols-4 md:grid-cols-2 gap-6 mb-12">
+                <div className="grid lg:grid-cols-2 2xl:grid-cols-4 gap-6 mb-12">
                     {plans.map((planItem, index) => {
                         const isCurrent = selectedPlan === index;
                         const planHierarchy = ['FREE', 'BASIC', 'PRO', 'ENTERPRISE'];
@@ -105,7 +48,6 @@ const FormPricingPlans = () => {
                         const newPlanIndex = planHierarchy.indexOf(planItem.handle);
                         const isUpgrade = newPlanIndex > currentPlanIndex;
                         const isDowngrade = newPlanIndex < currentPlanIndex;
-                        const isRequestingThis = isRequestPending && requestedPlan === planItem.handle;
                         return (
                             <Card 
                                 key={planItem.handle}
@@ -165,69 +107,20 @@ const FormPricingPlans = () => {
                                     {isCurrent ? (
                                         <Button 
                                             className="w-full rounded-full transition-all duration-300" 
-                                            variant="success" 
+                                            variant="outline" 
                                             disabled
                                         >
                                             {t('SELECTED_PLAN')}
                                         </Button>
                                     ) : (
-                                        <>
-                                            <Button
-                                                className="w-full rounded-full transition-all duration-300"
-                                                variant={isUpgrade ? "success" : "ghost"}
-                                                disabled={!!isRequestPending || !!planRequestLoading || !!isRequestingThis}
-                                                onClick={() => setShowReason(showReason === index ? false : index)}
-                                            >
-                                                {planRequestLoading && isRequestingThis && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                                {isRequestPending && isRequestingThis
-                                                    ? t('PLAN_REQUEST_PENDING')
-                                                    : isUpgrade
-                                                        ? t('REQUEST_UPGRADE')
-                                                        : t('REQUEST_DOWNGRADE')
-                                                }
-                                            </Button>
-                                            {showReason === index && (
-                                                <div className="mt-4">
-                                                    <textarea
-                                                        className="w-full border rounded p-2 text-sm"
-                                                        placeholder={t('REQUEST_REASON_PLACEHOLDER')}
-                                                        value={reason}
-                                                        onChange={e => setReason(e.target.value)}
-                                                        rows={2}
-                                                    />
-                                                    <Button
-                                                        className="mt-2 w-full"
-                                                        variant={isUpgrade ? "success" : "ghost"}
-                                                        disabled={!!planRequestLoading}
-                                                        onClick={() => handleRequestPlanChange(planItem.handle, index, isUpgrade ? 'upgrade' : 'downgrade')}
-                                                    >
-                                                        {planRequestLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                                                        {isUpgrade ? t('CONFIRM_UPGRADE') : t('CONFIRM_DOWNGRADE')}
-                                                    </Button>
-                                                </div>
-                                            )}
-                                        </>
-                                    )}
-
-                                    {/* Show request status for this plan */}
-                                    {isRequestingThis && planRequest && (
-                                        <div className="mt-2 text-center">
-                                            {planRequest.status === 'pending' && <span className="text-yellow-600 text-xs font-medium">{t('PLAN_REQUEST_PENDING')}</span>}
-                                            {planRequest.status === 'approved' && <span className="text-success text-xs font-medium">{t('PLAN_REQUEST_APPROVED')}</span>}
-                                            {planRequest.status === 'rejected' && <span className="text-destructive text-xs font-medium">{t('PLAN_REQUEST_REJECTED')}</span>}
-                                            {planRequest.admin_notes && <div className="text-xs text-gray-500 mt-1">{planRequest.admin_notes}</div>}
-                                            {isRequestingThis && planRequest && planRequest.status === 'pending' && (
-                                                <Button
-                                                    className="mt-2 w-full"
-                                                    variant="destructive"
-                                                    disabled={planRequestLoading || localCancelLoading}
-                                                    onClick={handleCancelRequest}
-                                                >
-                                                    {(planRequestLoading || localCancelLoading) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                                                    {t('CANCEL_REQUEST')}
-                                                </Button>
-                                            )}
-                                        </div>
+                                        <Button
+                                            className="w-full rounded-full transition-all duration-300"
+                                            variant={"success"}
+                                            onClick={() => handleContactUpgrade(planItem.name)}
+                                        >
+                                            <Icons.calling className="w-4 h-4 mr-2" />
+                                            Contact for Upgrade
+                                        </Button>
                                     )}
                                 </CardContent>
                             </Card>

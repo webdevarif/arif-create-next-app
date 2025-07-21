@@ -1,6 +1,5 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { getManagementUsers, getManagementStats, updateUserPlan, toggleUserStatus, deleteUser, getUserDetails } from '@/app/[locale]/actions/managementActions';
-import { fetchAllPlanRequestsAction, processPlanRequestAction } from '@/app/[locale]/actions/subscriptionActions';
 
 // Types
 export interface ManagementUser {
@@ -18,39 +17,9 @@ export interface ManagementUser {
   created_at: string;
   stores_count: number;
   stores: any[];
-}
-
-export interface PlanRequest {
-  id: number;
-  user_id: number;
-  current_plan: string;
-  requested_plan: string;
-  request_type: string;
-  reason?: string;
-  additional_notes?: string;
-  status: string;
-  admin_id?: number;
-  admin_notes?: string;
-  processed_at?: string;
-  payment_status?: string;
-  payment_amount?: number;
+  amount?: number;
   payment_method?: string;
-  currency?: string;
   transaction_id?: string;
-  created_at: string;
-  updated_at: string;
-  user?: {
-    id: number;
-    name: string;
-    email: string;
-    username: string;
-    phone: string;
-  };
-  admin?: {
-    id: number;
-    name: string;
-    username: string;
-  };
 }
 
 export interface ManagementStats {
@@ -88,11 +57,6 @@ export interface ManagementState {
   usersLoading: boolean;
   usersError: string | null;
   
-  // Plan Requests
-  planRequests: PlanRequest[];
-  planRequestsLoading: boolean;
-  planRequestsError: string | null;
-  
   // Stats
   stats: ManagementStats | null;
   statsLoading: boolean;
@@ -107,17 +71,13 @@ export interface ManagementState {
   actionError: string | null;
   
   // View Type
-  viewType: 'all' | 'users' | 'requests';
+  viewType: 'all' | 'users';
 }
 
 const initialState: ManagementState = {
   users: [],
   usersLoading: false,
   usersError: null,
-  
-  planRequests: [],
-  planRequestsLoading: false,
-  planRequestsError: null,
   
   stats: null,
   statsLoading: false,
@@ -155,21 +115,6 @@ export const fetchUsers = createAsyncThunk(
   }
 );
 
-export const fetchPlanRequests = createAsyncThunk(
-  'management/fetchPlanRequests',
-  async ({ status, requestType, page, limit }: { status?: string; requestType?: string; page?: number; limit?: number }, { rejectWithValue }) => {
-    try {
-      const result = await fetchAllPlanRequestsAction({ status, requestType, page, limit });
-      if (!result.success) {
-        return rejectWithValue(result.error);
-      }
-      return result.data;
-    } catch (error) {
-      return rejectWithValue(error instanceof Error ? error.message : 'Failed to fetch plan requests');
-    }
-  }
-);
-
 export const fetchStats = createAsyncThunk(
   'management/fetchStats',
   async (_, { rejectWithValue }) => {
@@ -195,7 +140,8 @@ export const updateUserPlanAction = createAsyncThunk(
     status, 
     locale, 
     paymentAmount, 
-    paymentMethod 
+    paymentMethod,
+    transactionId
   }: {
     userId: number;
     plan: string;
@@ -205,9 +151,10 @@ export const updateUserPlanAction = createAsyncThunk(
     locale?: string;
     paymentAmount?: number;
     paymentMethod?: string;
+    transactionId?: string;
   }, { rejectWithValue, dispatch }) => {
     try {
-      const result = await updateUserPlan(userId, plan, billingCycle, endDate, status, undefined, locale, paymentAmount, paymentMethod);
+      const result = await updateUserPlan(userId, plan, billingCycle, endDate, status, undefined, locale, paymentAmount, paymentMethod, transactionId);
       if (!result.success) {
         return rejectWithValue(result.error);
       }
@@ -262,55 +209,6 @@ export const deleteUserAction = createAsyncThunk(
   }
 );
 
-export const processPlanRequestActionThunk = createAsyncThunk(
-  'management/processPlanRequest',
-  async ({ 
-    requestId, 
-    status, 
-    adminNotes, 
-    endDate, 
-    paymentAmount, 
-    paymentMethod, 
-    transactionId,
-    language 
-  }: {
-    requestId: number;
-    status: 'approved' | 'rejected';
-    adminNotes?: string;
-    endDate?: string;
-    paymentAmount?: number;
-    paymentMethod?: string;
-    transactionId?: string;
-    language: 'en' | 'bn';
-  }, { rejectWithValue, dispatch }) => {
-    try {
-      const result = await processPlanRequestAction({
-        requestId,
-        status,
-        adminNotes,
-        endDate,
-        paymentAmount,
-        paymentMethod,
-        transactionId,
-        language
-      });
-      
-      if (!result.success) {
-        return rejectWithValue(result.error);
-      }
-      
-      // Refresh data after successful processing
-      dispatch(fetchPlanRequests({ page: 1, limit: 10 }));
-      dispatch(fetchUsers({ page: 1, limit: 10 }));
-      dispatch(fetchStats());
-      
-      return result;
-    } catch (error) {
-      return rejectWithValue(error instanceof Error ? error.message : 'Failed to process plan request');
-    }
-  }
-);
-
 // Slice
 const managementSlice = createSlice({
   name: 'management',
@@ -330,13 +228,12 @@ const managementSlice = createSlice({
       state.pagination = { ...state.pagination, ...action.payload };
     },
     
-    setViewType: (state, action: PayloadAction<'all' | 'users' | 'requests'>) => {
+    setViewType: (state, action: PayloadAction<'all' | 'users'>) => {
       state.viewType = action.payload;
     },
     
     clearErrors: (state) => {
       state.usersError = null;
-      state.planRequestsError = null;
       state.statsError = null;
       state.actionError = null;
     },
@@ -363,21 +260,6 @@ const managementSlice = createSlice({
         state.usersError = action.payload as string || 'Failed to fetch users';
       });
     
-    // Fetch Plan Requests
-    builder
-      .addCase(fetchPlanRequests.pending, (state) => {
-        state.planRequestsLoading = true;
-        state.planRequestsError = null;
-      })
-      .addCase(fetchPlanRequests.fulfilled, (state, action) => {
-        state.planRequestsLoading = false;
-        state.planRequests = action.payload.requests;
-      })
-      .addCase(fetchPlanRequests.rejected, (state, action) => {
-        state.planRequestsLoading = false;
-        state.planRequestsError = action.payload as string || 'Failed to fetch plan requests';
-      });
-    
     // Fetch Stats
     builder
       .addCase(fetchStats.pending, (state) => {
@@ -393,7 +275,7 @@ const managementSlice = createSlice({
         state.statsError = action.payload as string || 'Failed to fetch stats';
       });
     
-    // Actions (Update, Toggle, Delete, Process)
+    // Actions (Update, Toggle, Delete)
     builder
       .addCase(updateUserPlanAction.pending, (state) => {
         state.actionLoading = true;
@@ -429,18 +311,6 @@ const managementSlice = createSlice({
       .addCase(deleteUserAction.rejected, (state, action) => {
         state.actionLoading = false;
         state.actionError = action.payload as string || 'Failed to delete user';
-      })
-      
-      .addCase(processPlanRequestActionThunk.pending, (state) => {
-        state.actionLoading = true;
-        state.actionError = null;
-      })
-      .addCase(processPlanRequestActionThunk.fulfilled, (state) => {
-        state.actionLoading = false;
-      })
-      .addCase(processPlanRequestActionThunk.rejected, (state, action) => {
-        state.actionLoading = false;
-        state.actionError = action.payload as string || 'Failed to process plan request';
       });
   },
 });

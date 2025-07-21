@@ -21,18 +21,6 @@ interface SerializableSubscriptionLimits {
   can_use_ai_risk_assessment: boolean;
 }
 
-interface PlanChangeRequest {
-  id: number;
-  current_plan: string;
-  requested_plan: string;
-  request_type: 'upgrade' | 'downgrade';
-  status: string;
-  reason?: string;
-  admin_notes?: string;
-  created_at: string;
-  processed_at?: string;
-}
-
 interface SubscriptionState {
   plan: string | null;
   planLimits: (SubscriptionUsage & { limits: SerializableSubscriptionLimits }) | null;
@@ -41,9 +29,6 @@ interface SubscriptionState {
   userAccountStatus: boolean | null;
   loading: boolean;
   error: string | null;
-  planRequest: PlanChangeRequest | null;
-  planRequestLoading: boolean;
-  planRequestError: string | null;
 }
 
 const initialState: SubscriptionState = {
@@ -54,9 +39,6 @@ const initialState: SubscriptionState = {
   userAccountStatus: null,
   loading: false,
   error: null,
-  planRequest: null,
-  planRequestLoading: false,
-  planRequestError: null,
 };
 
 // Async thunk to fetch subscription data
@@ -104,55 +86,6 @@ export const changePlan = createAsyncThunk(
       }
     } else {
       throw new Error(result.error || 'Failed to change plan');
-    }
-  }
-);
-
-// Async thunk to request a plan change
-export const requestPlanChange = createAsyncThunk(
-  'subscription/requestPlanChange',
-  async (
-    { requestedPlan, requestType, reason, language }: { requestedPlan: string; requestType: 'upgrade' | 'downgrade'; reason?: string; language: 'en' | 'bn' },
-    { getState }
-  ) => {
-    // Call the server action or API endpoint for plan change request
-    const state = getState() as { subscription: SubscriptionState };
-    const currentPlan = state.subscription.plan || 'FREE';
-    // You should implement this action in actions/subscriptionActions.ts
-    const { requestPlanChangeAction } = await import('@/app/[locale]/actions/subscriptionActions');
-    const result = await requestPlanChangeAction({ requestedPlan, requestType, reason, currentPlan, language });
-    if (result.success) {
-      return result.data;
-    } else {
-      throw new Error(result.error || 'Failed to request plan change');
-    }
-  }
-);
-
-// Async thunk to fetch the latest plan change request for the user
-export const fetchLatestPlanRequest = createAsyncThunk(
-  'subscription/fetchLatestPlanRequest',
-  async () => {
-    // You should implement this action in actions/subscriptionActions.ts
-    const { fetchLatestPlanRequestAction } = await import('@/app/[locale]/actions/subscriptionActions');
-    const result = await fetchLatestPlanRequestAction();
-    if (result.success) {
-      return result.data;
-    } else {
-      return null;
-    }
-  }
-);
-
-export const cancelPlanRequest = createAsyncThunk(
-  'subscription/cancelPlanRequest',
-  async (requestId: number, { rejectWithValue }) => {
-    const { cancelPlanRequestAction } = await import('@/app/[locale]/actions/subscriptionActions');
-    const result = await cancelPlanRequestAction(requestId);
-    if (result.success) {
-      return result.data;
-    } else {
-      return rejectWithValue(result.error || 'Failed to cancel request');
     }
   }
 );
@@ -253,35 +186,6 @@ const subscriptionSlice = createSlice({
       .addCase(changePlan.rejected, (state, action) => {
         state.loading = false;
         state.error = action.error.message || 'Failed to change plan';
-      })
-      .addCase(requestPlanChange.pending, (state) => {
-        state.planRequestLoading = true;
-        state.planRequestError = null;
-      })
-      .addCase(requestPlanChange.fulfilled, (state, action) => {
-        state.planRequestLoading = false;
-        state.planRequest = action.payload;
-        state.planRequestError = null;
-      })
-      .addCase(requestPlanChange.rejected, (state, action) => {
-        state.planRequestLoading = false;
-        state.planRequestError = action.error.message || 'Failed to request plan change';
-      })
-      .addCase(fetchLatestPlanRequest.fulfilled, (state, action) => {
-        state.planRequest = action.payload;
-      })
-      .addCase(cancelPlanRequest.fulfilled, (state, action) => {
-        state.planRequest = action.payload;
-        state.planRequestLoading = false;
-        state.planRequestError = null;
-      })
-      .addCase(cancelPlanRequest.rejected, (state, action) => {
-        state.planRequestLoading = false;
-        state.planRequestError = action.error.message || 'Failed to cancel request';
-      })
-      .addCase(cancelPlanRequest.pending, (state) => {
-        state.planRequestLoading = true;
-        state.planRequestError = null;
       });
   },
 });

@@ -24,11 +24,22 @@ export async function POST(request: NextRequest) {
         const user = await import('@/app/[locale]/lib/db').then(({ db }) => 
             db.user.findUnique({
                 where: { id: ownerId },
-                select: { is_active: true }
+                select: { 
+                    is_active: true,
+                    subscription: {
+                        select: {
+                            status: true
+                        }
+                    }
+                }
             })
         );
 
-        if (!user?.is_active) {
+        // Check if user has an active subscription
+        const hasActiveSubscription = user?.subscription?.status === 'active';
+        
+        // User is considered active if either is_active is true OR they have an active subscription
+        if (!user?.is_active && !hasActiveSubscription) {
             return createErrorResponse(
                 "Your account is pending approval. Please contact support to activate your account.",
                 RESPONSE_CODE.ACCOUNT_PENDING_APPROVAL,

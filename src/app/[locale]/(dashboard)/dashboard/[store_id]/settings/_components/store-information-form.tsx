@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Icons } from '@/components/icons';
-import { StoreEntityData } from '@/app/[locale]/types';
+import { commonSchemas, StoreEntityData } from '@/app/[locale]/types';
 import { useStoreById } from '@/app/[locale]/hooks/useStore';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState, AppDispatch } from '@/store';
@@ -19,23 +19,14 @@ import { useSession } from 'next-auth/react';
 import { ApiKeyDisplay } from '@/components/common/store-components';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import CustomCard from '@/components/common/custom-card';
+import { Heading } from '@/components/common/typography';
 
 const storeInfoSchema = z.object({
-  name: z.string().min(1, 'Store name is required'),
-  url: z.string().min(1, 'Store URL is required').refine((value) => {
-    // Accept both full URLs and domains
-    const urlPattern = /^https?:\/\/.+/;
-    const domainPattern = /^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
-    
-    return urlPattern.test(value) || domainPattern.test(value);
-  }, 'Please enter a valid URL or domain (e.g., example.com or https://example.com)'),
+  name: commonSchemas.requiredString,
+  url: commonSchemas.url,
 }).transform((data) => {
-  // Normalize URL to always be a full URL
-  let normalizedUrl = data.url;
-  if (!normalizedUrl.startsWith('http://') && !normalizedUrl.startsWith('https://')) {
-    normalizedUrl = `https://${normalizedUrl}`;
-  }
-  return { ...data, url: normalizedUrl };
+  return { ...data, url:  data.url };
 });
 
 type StoreInfoFormData = z.infer<typeof storeInfoSchema>;
@@ -54,7 +45,7 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
   
   // Get store info from Redux (pre-fetched by page wrapper)
   const storeInfo = useSelector((state: RootState) => state.storeSettings.storeInfo);
-  console.log('storeInfo from Redux:', storeInfo);
+  // console.log('storeInfo from Redux:', storeInfo);
 
   // Use Redux data if available, otherwise fall back to store prop
   const currentStore = storeInfo || store;
@@ -127,16 +118,16 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
   const apiKey = storeData?.api_key;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-12">
       {/* API Key Display */}
       {apiKey && (
-        <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border-blue-200/60 dark:border-blue-800/60">
+        <CustomCard className="text-white/50">
           <CardHeader className="pb-3">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Icons.copy className="h-5 w-5 text-blue-600" />
+            <Heading as="h3" size="lg" className="flex items-center gap-2 text-white">
+              <Icons.copy className="h-5 w-5" />
               Store API Key
-            </CardTitle>
-            <CardDescription>
+            </Heading>
+            <CardDescription className="text-white/50">
               Use this API key to activate your store in WordPress or other integrations
             </CardDescription>
           </CardHeader>
@@ -146,7 +137,7 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
                 <Badge variant="secondary" className="text-xs">
                   API Key
                 </Badge>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs">
                   Click to copy
                 </span>
               </div>
@@ -154,7 +145,7 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="destructive"
                   size="sm"
                   onClick={handleRegenerateApiKey}
                   disabled={isRegenerating}
@@ -172,13 +163,13 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
                     </>
                   )}
                 </Button>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs">
                   Keep this API key secure. It's required for all store integrations.
                 </p>
               </div>
             </div>
           </CardContent>
-        </Card>
+        </CustomCard>
       )}
 
       {/* Store Information Form */}

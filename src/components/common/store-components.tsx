@@ -130,7 +130,7 @@ export function ApiKeyDisplay({ apiKey, showFull = false, maxLength = 16 }: ApiK
     <Button
       variant="outline"
       size="sm"
-      className="text-muted-foreground rounded-full px-3 font-mono text-xs h-auto py-1 hover:bg-muted/50 cursor-pointer"
+      className="text-muted-foreground rounded-full px-3 font-mono text-xs h-auto py-1 bg-white hover:bg-white cursor-pointer"
       onClick={(e) => {
         e.stopPropagation();
         copyToClipboard(apiKey);
