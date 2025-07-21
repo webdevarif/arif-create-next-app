@@ -293,11 +293,11 @@ export class GlobalDashboardService {
         take: limit
       });
 
-      const storePerformance = topStores.map(store => {
+      const storePerformance = topStores.map((store: any) => {
         const totalOrders = store.orders.length;
         const totalRevenue = store.orders
-          .filter(order => ['completed', 'delivered'].includes(order.order_status))
-          .reduce((sum, order) => sum + (order.total_amount || 0), 0);
+          .filter((order: any) => ['completed', 'delivered'].includes(order.order_status))
+          .reduce((sum: number, order: any) => sum + (order.total_amount || 0), 0);
         const totalCustomers = store.customers.length;
 
         // Calculate growth (simplified - orders in last 30 days vs previous 30 days)
@@ -306,10 +306,10 @@ export class GlobalDashboardService {
         const sixtyDaysAgo = new Date();
         sixtyDaysAgo.setDate(sixtyDaysAgo.getDate() - 60);
 
-        const recentOrders = store.orders.filter(order => 
+        const recentOrders = store.orders.filter((order: any) => 
           order.created_at && order.created_at >= thirtyDaysAgo
         ).length;
-        const previousOrders = store.orders.filter(order => 
+        const previousOrders = store.orders.filter((order: any) => 
           order.created_at && order.created_at >= sixtyDaysAgo && order.created_at < thirtyDaysAgo
         ).length;
 
@@ -328,7 +328,7 @@ export class GlobalDashboardService {
       });
 
       // Sort by revenue descending
-      return storePerformance.sort((a, b) => b.revenue - a.revenue);
+      return storePerformance.sort((a: any, b: any) => b.revenue - a.revenue);
     } catch (error) {
       console.error('[GlobalDashboardService] Error getting top stores:', error);
       throw error;
@@ -347,7 +347,7 @@ export class GlobalDashboardService {
 
       const colors = ['#00C49F', '#FFBB28', '#0088FE', '#FF8042', '#8884D8'];
       
-      return statusCounts.map((status, index) => ({
+      return statusCounts.map((status: any, index: number) => ({
         name: status.order_status.charAt(0).toUpperCase() + status.order_status.slice(1),
         value: status._count.order_status,
         color: colors[index % colors.length]

@@ -4,6 +4,15 @@ const withNextIntl = createNextIntlPlugin('./i18n/request.ts');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    experimental: {
+        serverComponentsExternalPackages: [],
+    },
+    api: {
+        bodyParser: {
+            sizeLimit: '10mb',
+        },
+        responseLimit: '10mb',
+    },
     env: {
         // DATABASE
         DATABASE_URL: process.env.DATABASE_URL,

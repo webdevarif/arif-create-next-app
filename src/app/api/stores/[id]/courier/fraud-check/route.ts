@@ -37,6 +37,7 @@ async function fetchBDCourierData(phone: string): Promise<any> {
     }
 
     const data = await response.json();
+    console.log('BDCourier API response:', data);
     return data;
   } catch (error) {
     if (error instanceof Error) {

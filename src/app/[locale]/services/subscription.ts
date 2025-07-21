@@ -23,14 +23,11 @@ export class SubscriptionService {
    */
   static async getUserSubscription(userId: number): Promise<Subscription | null> {
     try {
-      console.log('[SubscriptionService] Getting subscription for user ID:', userId);
-      
       const subscription = await dbWithSubscription.subscription.findUnique({
         where: { user_id: userId },
         include: { user: true }
       });
       
-      console.log('[SubscriptionService] Found subscription:', subscription);
       return subscription;
     } catch (error) {
       console.error('[SubscriptionService] Error getting user subscription:', error);
@@ -47,8 +44,6 @@ export class SubscriptionService {
     subscriptionData: any;
   }> {
     try {
-      console.log('[SubscriptionService] Getting complete subscription data for user ID:', userId);
-      
       // Get user account status
       const user = await db.user.findUnique({
         where: { id: userId },
@@ -56,7 +51,6 @@ export class SubscriptionService {
       });
       
       const userAccountStatus = user?.is_active ?? null;
-      console.log('[SubscriptionService] User account status:', userAccountStatus);
       
       // Get subscription
       const subscription = await this.getUserSubscription(userId);
@@ -85,13 +79,7 @@ export class SubscriptionService {
         paymentStatus: subscription?.status || 'active',
         endDate: subscription?.next_billing_at?.toISOString() || null,
       };
-      
-      console.log('[SubscriptionService] Complete subscription data:', {
-        subscription: !!subscription,
-        userAccountStatus,
-        subscriptionData
-      });
-      
+
       return {
         subscription,
         userAccountStatus,

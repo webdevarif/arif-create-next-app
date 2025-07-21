@@ -41,12 +41,15 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
                 token.username = user.username;
                 token.email = user.email;
                 token.phone = user.phone;
+                token.image = user.image;
                 token.role = user.role;
                 token.isOauth = account.provider !== 'credentials';
                 token.is_active = user.is_active;
                 token.is_superuser = user.is_superuser;
                 token.plan = user.plan;
+                token.emailVerified = user.emailVerified;
             }
+            
             return token;
         },
         async session({ session, token }) {
@@ -56,12 +59,14 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
                 session.user.name = String(token.name ?? '');
                 session.user.username = String(token.username ?? '');
                 session.user.email = String(token.email ?? '');
-                session.user.phone = String(token.phone ?? '');
+                session.user.phone = (token.phone as string) || undefined;
+                session.user.image = (token.image as string) || undefined;
                 session.user.role = String(token.role ?? '');
                 session.user.isOauth = Boolean(token.isOauth);
                 session.user.is_active = Boolean(token.is_active);
                 session.user.is_superuser = Boolean(token.is_superuser);
                 session.user.plan = String(token.plan ?? 'FREE');
+                session.user.emailVerified = (token.emailVerified as Date) || null;
             }
             return session;
         },

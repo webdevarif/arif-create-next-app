@@ -32,6 +32,9 @@ import { fetchSubscriptionData } from '@/store/subscriptionSlice';
 
 // Hook to get current authenticated user (Next-Auth + Redux)
 export function useCurrentUser(): ExtendedUser | null {
+  // Call useAuth to ensure Redux state is initialized
+  useAuth();
+  
   const { data: session } = useSession();
   const reduxUser = useSelector(selectUser);
   
@@ -72,22 +75,19 @@ export function useAuth() {
     }
     
     if (status === 'authenticated' && session?.user) {
-      console.log('[useAuth] User authenticated, initializing auth state...');
-      
       const userData: User = {
         id: session.user.id || '',
         name: session.user.name || '',
         username: session.user.username || '',
         email: session.user.email || undefined,
-        phone: (session.user as any).phone || undefined,
+        phone: (session.user as any).phone || null,
         role: (session.user as any).role || 'user',
         isOauth: (session.user as any).isOauth || false,
-        image: session.user.image || undefined,
+        image: session.user.image || null,
         plan: (session.user as any).plan || 'FREE',
         is_active: (session.user as any).is_active,
         is_superuser: (session.user as any).is_superuser,
         emailVerified: (session.user as any).emailVerified,
-        phoneVerified: (session.user as any).phoneVerified,
       };
       
       dispatch(initializeAuth({
@@ -96,20 +96,19 @@ export function useAuth() {
       }));
 
       // Fetch subscription data when user is authenticated
-      console.log('[useAuth] Dispatching fetchSubscriptionData...');
       dispatch(fetchSubscriptionData())
         .then((result) => {
-          console.log('[useAuth] fetchSubscriptionData result:', result);
         })
         .catch((error) => {
           console.error('[useAuth] fetchSubscriptionData error:', error);
         });
     } else if (status === 'unauthenticated') {
-      console.log('[useAuth] User unauthenticated, clearing auth state...');
       dispatch(initializeAuth({
         user: null,
         status: 'unauthenticated'
       }));
+    } else {
+      console.log('[useAuth] Unexpected state:', { status, hasSession: !!session, hasUser: !!session?.user });
     }
   }, [session, status, dispatch]);
 

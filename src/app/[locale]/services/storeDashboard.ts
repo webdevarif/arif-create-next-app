@@ -106,7 +106,7 @@ export class StoreDashboardService {
         where: { store_id: storeId },
         _count: { customer_id: true }
       });
-      const repeatCustomers = repeatCustomersResult.filter(c => c._count.customer_id > 1).length;
+      const repeatCustomers = repeatCustomersResult.filter((c: any) => c._count.customer_id > 1).length;
 
       // Calculate monthly growth (simplified - you can enhance this)
       const lastMonthStart = new Date();
@@ -257,7 +257,7 @@ export class StoreDashboardService {
 
       const colors = ['#00C49F', '#FFBB28', '#0088FE', '#FF8042', '#8884D8'];
       
-      return statusCounts.map((status, index) => ({
+      return statusCounts.map((status: any, index: number) => ({
         name: status.order_status.charAt(0).toUpperCase() + status.order_status.slice(1),
         value: status._count.order_status,
         color: colors[index % colors.length]

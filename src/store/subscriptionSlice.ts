@@ -64,9 +64,9 @@ export const fetchSubscriptionData = createAsyncThunk(
   'subscription/fetchSubscriptionData',
   async (_, { rejectWithValue }) => {
     try {
-      console.log('[fetchSubscriptionData] Starting subscription data fetch...');
+      // console.log('[fetchSubscriptionData] Starting subscription data fetch...');
       const result = await getSubscriptionData();
-      console.log('[fetchSubscriptionData] Result:', result);
+      // console.log('[fetchSubscriptionData] Result:', result);
       return result;
     } catch (error) {
       console.error('[fetchSubscriptionData] Error:', error);
@@ -187,7 +187,7 @@ const subscriptionSlice = createSlice({
     
     // Manual set subscription for testing
     setSubscriptionManually(state, action: PayloadAction<{ plan: string; planLimits: any; paymentStatus: string; endDate: string | null; userAccountStatus?: boolean | null }>) {
-      console.log('[subscriptionSlice] setSubscriptionManually called with:', action.payload);
+      // console.log('[subscriptionSlice] setSubscriptionManually called with:', action.payload);
       state.plan = action.payload.plan;
       state.planLimits = action.payload.planLimits;
       state.paymentStatus = action.payload.paymentStatus;
@@ -200,12 +200,12 @@ const subscriptionSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(fetchSubscriptionData.pending, (state) => {
-        console.log('[subscriptionSlice] fetchSubscriptionData.pending');
+        // console.log('[subscriptionSlice] fetchSubscriptionData.pending');
         state.loading = true;
         state.error = null;
       })
       .addCase(fetchSubscriptionData.fulfilled, (state, action) => {
-        console.log('[subscriptionSlice] fetchSubscriptionData.fulfilled, payload:', action.payload);
+        // console.log('[subscriptionSlice] fetchSubscriptionData.fulfilled, payload:', action.payload);
         state.loading = false;
         // Add null checks to prevent errors
         if (action.payload) {
@@ -225,7 +225,7 @@ const subscriptionSlice = createSlice({
         state.error = null;
       })
       .addCase(fetchSubscriptionData.rejected, (state, action) => {
-        console.log('[subscriptionSlice] fetchSubscriptionData.rejected, error:', action.error);
+        // console.log('[subscriptionSlice] fetchSubscriptionData.rejected, error:', action.error);
         state.loading = false;
         state.error = action.error.message || 'Failed to fetch subscription data';
       })

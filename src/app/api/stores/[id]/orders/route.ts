@@ -11,6 +11,7 @@ import {
   handleApiError,
   parseAndValidateRequest
 } from '@/app/[locale]/lib/utils';
+import { auth } from '@/app/[locale]/lib/auth';
 
 // GET - List orders
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
@@ -24,8 +25,23 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
             );
         }
 
-        // Authenticate request
-        const authResult = await StoreService.authenticateRequest(request, storeId);
+        // For dashboard requests, try session authentication first
+        const session = await auth();
+        let authResult = null;
+        
+        if (session?.user?.id) {
+            const ownerId = parseInt(session.user.id, 10);
+            const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
+            if (store) {
+                authResult = { store, userId: ownerId };
+            }
+        }
+
+        // Fallback to API key authentication for external requests
+        if (!authResult) {
+            authResult = await StoreService.authenticateRequest(request, storeId);
+        }
+
         if (!authResult) {
             return createErrorResponse(
                 'Authentication required',
@@ -92,8 +108,23 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
             );
         }
 
-        // Authenticate request
-        const authResult = await StoreService.authenticateRequest(request, storeId);
+        // For dashboard requests, try session authentication first
+        const session = await auth();
+        let authResult = null;
+        
+        if (session?.user?.id) {
+            const ownerId = parseInt(session.user.id, 10);
+            const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
+            if (store) {
+                authResult = { store, userId: ownerId };
+            }
+        }
+
+        // Fallback to API key authentication for external requests
+        if (!authResult) {
+            authResult = await StoreService.authenticateRequest(request, storeId);
+        }
+
         if (!authResult) {
             return createErrorResponse(
                 'Authentication required',

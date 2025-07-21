@@ -105,27 +105,6 @@ const GlobalDashboard = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header with refresh button */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Global Dashboard</h1>
-          <p className="text-muted-foreground">
-            Overview of all stores and their performance
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {lastUpdated && (
-            <p className="text-sm text-muted-foreground">
-              Last updated: {new Date(lastUpdated).toLocaleTimeString()}
-            </p>
-          )}
-          <Button onClick={refresh} variant="outline" size="sm" disabled={loading}>
-            <Icons.loader className={cn("h-4 w-4 mr-2", loading && "animate-spin")} />
-            Refresh
-          </Button>
-        </div>
-      </div>
-
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>

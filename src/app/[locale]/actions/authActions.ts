@@ -298,32 +298,43 @@ export async function resendVerificationEmailAction(identifier: string) {
 // Settings Actions
 export async function updateProfileAction(data: UpdateUserProfileData): Promise<UserUpdateResult> {
   try {
+    console.log('[UPDATE PROFILE ACTION] Starting with data:', data);
+    
     const { auth } = await import('@/app/[locale]/lib/auth');
     const { AuthService } = await import('@/app/[locale]/services/external');
     const { updateProfileSchema } = await import('@/app/[locale]/types/schemas');
 
     const session = await auth();
+    console.log('[UPDATE PROFILE ACTION] Session:', session?.user?.id);
     
     if (!session?.user?.id) {
+      console.log('[UPDATE PROFILE ACTION] No session or user ID');
       return {
         success: false,
         error: 'Unauthorized'
       };
     }
 
+    console.log('[UPDATE PROFILE ACTION] Validating data...');
     const validatedData = updateProfileSchema.parse(data);
+    console.log('[UPDATE PROFILE ACTION] Validated data:', validatedData);
 
+    console.log('[UPDATE PROFILE ACTION] Calling AuthService...');
     const result = await AuthService.updateUserProfile(parseInt(session.user.id), validatedData);
+    console.log('[UPDATE PROFILE ACTION] AuthService result:', result);
 
     if (result.success) {
+      console.log('[UPDATE PROFILE ACTION] Success, revalidating path...');
       revalidatePath('/settings');
       return result;
     } else {
+      console.log('[UPDATE PROFILE ACTION] AuthService returned error:', result.error);
       return result;
     }
 
   } catch (error: any) {
     console.error('[UPDATE PROFILE ACTION] Error:', error);
+    console.error('[UPDATE PROFILE ACTION] Error stack:', error?.stack);
     
     if (error?.name === 'ZodError') {
       return {
@@ -334,7 +345,7 @@ export async function updateProfileAction(data: UpdateUserProfileData): Promise<
 
     return {
       success: false,
-      error: 'Failed to update profile'
+      error: 'Failed to update profile: ' + (error?.message || 'Unknown error')
     };
   }
 }

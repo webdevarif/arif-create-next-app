@@ -15,6 +15,7 @@ export type ExtendedUser = DefaultSession["user"] & {
     isOauth: boolean;
     is_active?: boolean;
     is_superuser?: boolean;
+    emailVerified?: Date | null;
 };
 
 declare module "next-auth" {
@@ -28,15 +29,20 @@ declare module "next-auth" {
         username?: string;
         email?: string;
         phone?: string;
+        image?: string | null;
         role?: string;
         plan?: string;
         is_active?: boolean;
         is_superuser?: boolean;
+        emailVerified?: Date | null;
     }
 
     interface JWT {
+        image?: string | null;
+        phone?: string | null;
+        plan?: string | null;
         is_active?: boolean;
         is_superuser?: boolean;
-        plan?: string;
+        emailVerified?: Date | null;
     }
 }

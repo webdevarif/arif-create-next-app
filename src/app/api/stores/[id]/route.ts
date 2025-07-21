@@ -9,6 +9,7 @@ import {
   handleApiError,
   parseAndValidateRequest
 } from '@/app/[locale]/lib/utils';
+import { auth } from '@/app/[locale]/lib/auth';
 
 // GET store by ID
 export async function GET(
@@ -21,7 +22,23 @@ export async function GET(
             return createErrorResponse('Invalid store ID', RESPONSE_CODE.STORE_INVALID_ID, 400);
         }
 
-        // Authenticate request
+        // For dashboard requests, try session authentication first
+        const session = await auth();
+        if (session?.user?.id) {
+            const ownerId = parseInt(session.user.id, 10);
+            const store = await StoreService.getStoreByIdAndOwnerId(storeId, ownerId);
+            if (store) {
+                // Include API key for dashboard use
+                return createSuccessResponse({ 
+                    store: {
+                        ...store,
+                        api_key: store.api_key // Ensure API key is included
+                    }
+                });
+            }
+        }
+
+        // Fallback to API key authentication for external requests
         const authResult = await StoreService.authenticateRequest(request, storeId);
         if (!authResult) {
             return createErrorResponse(

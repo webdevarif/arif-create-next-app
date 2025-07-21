@@ -28,6 +28,11 @@ const isRouteMatched = (pathname: string, routes: string[]) => {
   return routes.some(route => pathname === route || pathname.startsWith(route + '/'));
 };
 
+// Function to check if the pathname is an upload API route
+const isUploadApiRoute = (pathname: string) => {
+  return pathname.startsWith('/api/upload/');
+};
+
 const authMiddleware = auth(async (req) => {
   const { nextUrl } = req;
   const isLoggedIn = !!req.auth;
@@ -37,10 +42,11 @@ const authMiddleware = auth(async (req) => {
   const isAuthRoute = isRouteMatched(pathname, AUTH_ROUTES); // Check if it's an authentication route
   const isPublicRoute = isRouteMatched(pathname, PUBLIC_ROUTES); // Check if it's a public route
   const isProtectedRoute = isRouteMatched(pathname, PROTECTED_ROUTES); // Check if it's a protected route
+  const isUploadRoute = isUploadApiRoute(pathname); // Check if it's an upload API route
   
   // Handle different route scenarios
-  if (isApiRoute) {
-    return; // Don't modify API authentication routes
+  if (isApiRoute || isUploadRoute) {
+    return; // Don't modify API authentication routes or upload routes
   }
 
   if (isAuthRoute && isLoggedIn) {
@@ -68,6 +74,11 @@ export default function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const cleanPathname = removeLocalePrefix(pathname); // Remove locale prefix from the pathname
   const isPublicPage = isRouteMatched(cleanPathname, PUBLIC_ROUTES); // Check if it's a public page
+  const isUploadRoute = isUploadApiRoute(cleanPathname); // Check if it's an upload API route
+
+  if (isUploadRoute) {
+    return NextResponse.next(); // Skip middleware for upload routes
+  }
 
   if (isPublicPage )  {
     return intlMiddleware(req); // Apply internationalization for public pages

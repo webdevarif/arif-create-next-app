@@ -33,6 +33,8 @@ import HugeUserCloseIcon from './HugeUserCloseIcon';
 import HugeBasketCheckIcon from './HugeBasketCheckIcon';
 import HugeCheckCircleIcon from './HugeCheckCircleIcon';
 import HugeCrownIcon from './HugeCrownIcon';
+import HugeLockIcon from './HugeLockIcon';
+import HugeUploadIcon from './HugeUploadIcon';
 
 export const Icons = {
     // Core icons
@@ -88,6 +90,7 @@ export const Icons = {
     facebook: HugeFacebookIcon,
     userClose: HugeUserCloseIcon,
     basketCheck: HugeBasketCheckIcon,
-
+    lock: HugeLockIcon,
     crown: HugeCrownIcon,
+    upload: HugeUploadIcon,
 };

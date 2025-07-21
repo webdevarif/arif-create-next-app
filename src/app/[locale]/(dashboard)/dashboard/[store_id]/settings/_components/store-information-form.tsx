@@ -13,9 +13,12 @@ import { StoreEntityData } from '@/app/[locale]/types';
 import { useStoreById } from '@/app/[locale]/hooks/useStore';
 import { useSelector, useDispatch } from 'react-redux';
 import { RootState, AppDispatch } from '@/store';
-import { updateStoreInformation } from '@/app/[locale]/actions/storeActions';
+import { updateStoreInformation, regenerateApiKey } from '@/app/[locale]/actions/storeActions';
 import { z } from 'zod';
 import { useSession } from 'next-auth/react';
+import { ApiKeyDisplay } from '@/components/common/store-components';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 const storeInfoSchema = z.object({
   name: z.string().min(1, 'Store name is required'),
@@ -45,6 +48,7 @@ interface StoreInformationFormProps {
 
 const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationFormProps) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [isRegenerating, setIsRegenerating] = useState(false);
   const { mutateStore } = useStoreById(storeId);
   const { data: session } = useSession();
   
@@ -65,14 +69,14 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
 
   // Update form when Redux data changes
   useEffect(() => {
-    const store = storeInfo?.data?.store || storeInfo; // fallback for both structures
-    if (store) {
+    const currentStoreData = storeInfo || store; // Use storeInfo directly since it's the store object
+    if (currentStoreData) {
       form.reset({
-        name: store.name || '',
-        url: store.url || '',
+        name: currentStoreData.name || '',
+        url: currentStoreData.url || '',
       });
     }
-  }, [storeInfo, form]);
+  }, [storeInfo, store, form]);
 
   const dispatch = useDispatch<AppDispatch>();
 
@@ -99,61 +103,148 @@ const StoreInformationForm = ({ store, storeId, onUpdate }: StoreInformationForm
     }
   };
 
+  const handleRegenerateApiKey = async () => {
+    setIsRegenerating(true);
+    try {
+      const result = await regenerateApiKey(storeId);
+      
+      if (result.success) {
+        toast.success('API key regenerated successfully');
+        onUpdate(); // Refresh the store data
+      } else {
+        toast.error(result.error || 'Failed to regenerate API key');
+      }
+    } catch (error) {
+      console.error('Error regenerating API key:', error);
+      toast.error('Failed to regenerate API key');
+    } finally {
+      setIsRegenerating(false);
+    }
+  };
+
+  // Get the actual store data with API key
+  const storeData = storeInfo || store;
+  const apiKey = storeData?.api_key;
+
   return (
-    <div className="space-y-4">
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Store Name</FormLabel>
-                <FormControl>
-                  <Input 
-                    className='bg-card'
-                    placeholder="Enter store name" 
-                    {...field} 
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          
-          <FormField
-            control={form.control}
-            name="url"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Store URL</FormLabel>
-                <FormControl>
-                  <Input 
-                    className='bg-card'
-                    placeholder="example.com or https://example.com" 
-                    {...field} 
-                  />
-                </FormControl>
-                <FormMessage />
-                <p className="text-sm text-muted-foreground">
-                  Enter your domain (e.g., example.com) or full URL (e.g., https://example.com)
+    <div className="space-y-6">
+      {/* API Key Display */}
+      {apiKey && (
+        <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/30 dark:to-indigo-950/30 border-blue-200/60 dark:border-blue-800/60">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Icons.copy className="h-5 w-5 text-blue-600" />
+              Store API Key
+            </CardTitle>
+            <CardDescription>
+              Use this API key to activate your store in WordPress or other integrations
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <div className="flex items-center gap-2">
+                <Badge variant="secondary" className="text-xs">
+                  API Key
+                </Badge>
+                <span className="text-xs text-muted-foreground">
+                  Click to copy
+                </span>
+              </div>
+              <ApiKeyDisplay apiKey={apiKey} showFull={true} maxLength={50} />
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleRegenerateApiKey}
+                  disabled={isRegenerating}
+                  className="text-xs"
+                >
+                  {isRegenerating ? (
+                    <>
+                      <Icons.loader className="mr-1 h-3 w-3 animate-spin" />
+                      Regenerating...
+                    </>
+                  ) : (
+                    <>
+                      <Icons.edit className="mr-1 h-3 w-3" />
+                      Regenerate Key
+                    </>
+                  )}
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Keep this API key secure. It's required for all store integrations.
                 </p>
-              </FormItem>
-            )}
-          />
-          
-                      <Button type="submit" disabled={isLoading} className="w-auto">
-              {isLoading ? (
-                <>
-                  <Icons.loader className="mr-2 h-4 w-4 animate-spin" />
-                  Updating...
-                </>
-              ) : (
-                'Update Store Information'
-              )}
-            </Button>
-        </form>
-      </Form>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Store Information Form */}
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg">Store Details</CardTitle>
+          <CardDescription>
+            Update your store name and URL
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Store Name</FormLabel>
+                    <FormControl>
+                      <Input 
+                        className='bg-card'
+                        placeholder="Enter store name" 
+                        {...field} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={form.control}
+                name="url"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Store URL</FormLabel>
+                    <FormControl>
+                      <Input 
+                        className='bg-card'
+                        placeholder="example.com or https://example.com" 
+                        {...field} 
+                      />
+                    </FormControl>
+                    <FormMessage />
+                    <p className="text-sm text-muted-foreground">
+                      Enter your domain (e.g., example.com) or full URL (e.g., https://example.com)
+                    </p>
+                  </FormItem>
+                )}
+              />
+              
+              <Button type="submit" disabled={isLoading} className="w-auto">
+                {isLoading ? (
+                  <>
+                    <Icons.loader className="mr-2 h-4 w-4 animate-spin" />
+                    Updating...
+                  </>
+                ) : (
+                  'Update Store Information'
+                )}
+              </Button>
+            </form>
+          </Form>
+        </CardContent>
+      </Card>
     </div>
   );
 };

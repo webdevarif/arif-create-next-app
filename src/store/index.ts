@@ -7,6 +7,9 @@ import notificationReducer from './notificationSlice';
 import authReducer from './authSlice';
 import storeDashboardReducer from './storeDashboardSlice';
 import globalDashboardReducer from './globalDashboardSlice';
+import abandonedCartReducer from './abandonedCartSlice';
+import aiChatReducer from './aiChatSlice';
+import fraudCheckReducer from './fraudCheckSlice';
 
 export const store = configureStore({
   reducer: {
@@ -18,6 +21,9 @@ export const store = configureStore({
     auth: authReducer,
     storeDashboard: storeDashboardReducer,
     globalDashboard: globalDashboardReducer,
+    abandonedCart: abandonedCartReducer,
+    aiChat: aiChatReducer,
+    fraudCheck: fraudCheckReducer,
   },
 });
 

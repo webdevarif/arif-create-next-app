@@ -9,14 +9,16 @@ import Navbar from '@/components/app-sidebar/navbar';
 import { getDashboardMenusByKeys } from '@/app/[locale]/lib/routes';
 import { cn } from '@/app/[locale]/lib/utils';
 import { useTranslations } from 'next-intl';
+import { Heading } from '../common/typography';
 
 type Props = {
     children?: ReactNode;
     sidebarFooter?: ReactNode;
     className?: string;
+    pageTitle?: string;
 };
 
-export default function DashLayout({ children, sidebarFooter, className }: Props) {
+export default function DashLayout({ children, sidebarFooter, className, pageTitle }: Props) {
     const t = useTranslations();
     const dashMenus = getDashboardMenusByKeys(t);
     
@@ -39,7 +41,15 @@ export default function DashLayout({ children, sidebarFooter, className }: Props
 
             <SidebarInset className={cn("bg-background", className)}>
                 <Header />
-                <div className="p-4 xl:p-8">
+                
+                {pageTitle && (
+                    <div className="border-b border-border p-4 xl:px-6">
+                        <Heading as="h3" size="xl">
+                            {pageTitle}
+                        </Heading>
+                    </div>
+                )}
+                <div className="content-wrapper">
                     {children}
                 </div>
             </SidebarInset>

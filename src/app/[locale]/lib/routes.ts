@@ -134,6 +134,7 @@ export const API_ROUTES = {
     // AI routes
     AI: {
         RISK_SUMMARY: (storeId: string | number) => `${API_STORES}/${storeId}/ai/risk-summary`,
+        CHAT: (storeId: string | number) => `${API_STORES}/${storeId}/ai/chat`,
     },
 
     // Global dashboard routes
@@ -142,6 +143,14 @@ export const API_ROUTES = {
     },
 
 };
+
+// AI Chat Routes
+export const AI_ROUTES = {
+  CHAT: (storeId: number) => `/api/stores/${storeId}/ai/chat`,
+  WIDGET: (storeId: number, storeUrl: string, theme = 'light', position = 'bottom-right', language = 'en') => 
+    `/api/chat-widget?store_id=${storeId}&store_url=${encodeURIComponent(storeUrl)}&theme=${theme}&position=${position}&lang=${language}`,
+  DEMO: '/demo/chat-widget',
+} as const;
 
 // Frontend Routes
 export const FRONTEND_ROUTES = {
@@ -217,8 +226,14 @@ export const DASHBOARD_ROUTES = {
         icon: Icons.shield,
         url: '/fraud-check',
     },
+    STORE_AI_CHAT: {
+        id: 12,
+        nameKey: 'Menu.aiChat',
+        icon: Icons.ai,
+        url: '/ai-chat',
+    },
     STORE_SETTINGS: {
-        id: 11,
+        id: 13,
         nameKey: 'Menu.settings',
         icon: Icons.cogs,
         url: '/settings',

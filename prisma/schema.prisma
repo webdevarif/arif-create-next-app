@@ -94,6 +94,7 @@ model orders {
     stores               stores     @relation(fields: [store_id], references: [id], onUpdate: Restrict, map: "orders_ibfk_1")
     customer             customers? @relation(fields: [customer_id], references: [id])
     customer_id          Int?
+    chatMessages         ChatMessage[]
 
     @@index([store_id], map: "store_id")
     @@index([order_date], map: "idx_order_date")
@@ -129,6 +130,7 @@ model stores {
     User        User     @relation(fields: [owner_id], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "stores_ibfk_1")
     otps        OTP[]
     abandoned   Abandoned[]
+    chatMessages ChatMessage[]
 
     @@index([name], map: "idx_name")
     @@index([owner_id], map: "idx_owner")
@@ -158,6 +160,7 @@ model User {
     notifications   Notification[]
     plan_requests   PlanChangeRequest[] // New relation for plan change requests
     admin_requests  PlanChangeRequest[] @relation("AdminRequests") // Admin relation for processed requests
+    chatMessages    ChatMessage[]
 
     @@index([email], map: "idx_email")
     @@index([phone], map: "idx_phone")
@@ -395,4 +398,53 @@ model PlanChangeRequest {
   @@index([request_type], map: "idx_plan_request_type")
   @@index([created_at], map: "idx_plan_request_created")
   @@map("plan_change_requests")
+}
+
+model ChatMessage {
+  id              Int       @id @default(autoincrement())
+  
+  // Chat Session Information
+  session_id      String    @db.VarChar(255) // Unique session ID for the conversation
+  store_id        Int       // Associated store
+  
+  // User Information
+  user_id         Int?      // User ID if authenticated
+  guest_id        String?   @db.VarChar(255) // Guest ID for anonymous users
+  phone           String?   @db.VarChar(20)  // Phone number for order creation
+  
+  // Message Content
+  role            String    @db.VarChar(20)  // "user" or "assistant"
+  content         String    @db.Text         // Message content
+  message_type    String    @default("text") @db.VarChar(20) // "text", "order_form", "order_created"
+  
+  // Order Information (if message leads to order creation)
+  order_id        Int?      // Associated order if created
+  order_data      String?   @db.LongText     // JSON data of order information
+  
+  // AI Context
+  ai_context      String?   @db.LongText     // JSON data for AI context/memory
+  tokens_used     Int?      // Number of tokens used for this message
+  
+  // Message Status
+  is_processed    Boolean   @default(false)  // Whether AI has processed this message
+  processing_time Int?      // Time taken to process in milliseconds
+  
+  // Timestamps
+  created_at      DateTime  @default(now()) @db.DateTime(0)
+  updated_at      DateTime  @default(now()) @db.DateTime(0)
+  
+  // Relations
+  store           stores    @relation(fields: [store_id], references: [id], onDelete: Cascade)
+  user            User?     @relation(fields: [user_id], references: [id], onDelete: SetNull)
+  order           orders?   @relation(fields: [order_id], references: [id], onDelete: SetNull)
+  
+  @@index([session_id], map: "idx_chat_session")
+  @@index([store_id], map: "idx_chat_store")
+  @@index([user_id], map: "idx_chat_user")
+  @@index([guest_id], map: "idx_chat_guest")
+  @@index([phone], map: "idx_chat_phone")
+  @@index([role], map: "idx_chat_role")
+  @@index([created_at], map: "idx_chat_created")
+  @@index([is_processed], map: "idx_chat_processed")
+  @@map("chat_messages")
 }

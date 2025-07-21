@@ -3,41 +3,12 @@
 import { SubscriptionService } from '@/app/[locale]/services/subscription';
 import { auth } from '@/app/[locale]/lib/auth';
 import { PlanChangeRequestService } from '@/app/[locale]/services/planChangeRequest';
-import { db } from '@/app/[locale]/lib/db';
 
 export async function getSubscriptionData() {
   try {
-    console.log('[getSubscriptionData] Starting subscription data fetch...');
-    
-    // Test database connection
-    try {
-      const testQuery = await db.$queryRaw`SELECT 1 as test`;
-      console.log('[getSubscriptionData] Database connection test:', testQuery);
-      
-      // Test if subscription table exists
-      const tableTest = await db.$queryRaw`SHOW TABLES LIKE 'subscriptions'`;
-      console.log('[getSubscriptionData] Subscription table test:', tableTest);
-      
-      // Test if users table exists and has data
-      const userCount = await db.user.count();
-      console.log('[getSubscriptionData] Total users in database:', userCount);
-    } catch (dbError) {
-      console.error('[getSubscriptionData] Database connection failed:', dbError);
-      return {
-        plan: null,
-        planLimits: null,
-        paymentStatus: null,
-        endDate: null,
-        userAccountStatus: null,
-      };
-    }
-    
     const session = await auth();
-    console.log('[getSubscriptionData] Session:', session?.user?.id);
-    console.log('[getSubscriptionData] Full session user:', session?.user);
     
     if (!session?.user?.id) {
-      console.log('[getSubscriptionData] No session or user ID, returning null data');
       return {
         plan: null,
         planLimits: null,
@@ -48,21 +19,17 @@ export async function getSubscriptionData() {
     }
 
     const userId = parseInt(session.user.id);
-    console.log('[getSubscriptionData] User ID:', userId);
     
     // Get complete subscription data including user account status
     const { subscription, userAccountStatus, subscriptionData } = await SubscriptionService.getCompleteSubscriptionData(userId);
-    console.log('[getSubscriptionData] Complete data:', { subscription: !!subscription, userAccountStatus, subscriptionData });
     
     // If no subscription exists, create a default FREE subscription
     if (!subscription) {
-      console.log('[getSubscriptionData] No subscription found, creating default FREE subscription...');
       const newSubscription = await SubscriptionService.createOrUpdateSubscription(
         userId, 
         'FREE', 
         'active'
       );
-      console.log('[getSubscriptionData] Created default subscription:', newSubscription);
       
       // Get updated data after creating subscription
       const updatedData = await SubscriptionService.getCompleteSubscriptionData(userId);
@@ -72,7 +39,6 @@ export async function getSubscriptionData() {
       };
     }
 
-    console.log('[getSubscriptionData] Returning result:', { ...subscriptionData, userAccountStatus });
     return {
       ...subscriptionData,
       userAccountStatus

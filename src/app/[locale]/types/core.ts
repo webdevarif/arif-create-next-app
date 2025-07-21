@@ -171,6 +171,8 @@ export interface User {
   email?: string | null;
   /** User's phone number */
   phone: string;
+  /** User's profile image URL */
+  image?: string | null;
   /** Whether the user account is active */
   is_active: boolean | null;
   /** Whether the user is a superuser */
@@ -473,6 +475,8 @@ export interface UserEntity extends BaseEntity {
   email?: string | null;
   /** User's phone number */
   phone: string;
+  /** User's profile image URL */
+  image?: string | null;
   /** Whether the user account is active */
   is_active: boolean | null;
   /** Whether the user is a superuser */
@@ -496,6 +500,8 @@ export interface UpdateUserProfileData {
   username: string;
   /** User's phone number */
   phone: string;
+  /** User's profile image URL */
+  image?: string;
 }
 
 /**

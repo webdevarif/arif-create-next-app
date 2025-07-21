@@ -141,6 +141,12 @@ export async function POST(
     console.log('[AI Risk Summary] Starting courier data fetch for phone:', phone);
     console.log('[AI Risk Summary] Initial courierData from body:', courierData);
     
+    // Extract reports from request body if available
+    if (courierData?.reports) {
+      result.courierReports = courierData.reports;
+      console.log('[AI Risk Summary] Reports from request body:', result.courierReports.length);
+    }
+    
     if (!courierData && phone) {
       try {
         // Validate phone number
@@ -199,10 +205,10 @@ export async function POST(
             }
           }
           
-          // Extract reports from courier data if available
-          if (courierData?.reports) {
+          // Extract reports from courier data if available (and not already set from request body)
+          if (courierData?.reports && !result.courierReports) {
             result.courierReports = courierData.reports;
-            console.log('[AI Risk Summary] Extracted reports:', result.courierReports.length);
+            console.log('[AI Risk Summary] Extracted reports from API:', result.courierReports.length);
           }
         } else {
           console.log('[AI Risk Summary] Phone validation failed:', phoneValidation.error);

@@ -8,12 +8,11 @@ export interface User {
   phone?: string;
   role: string;
   isOauth: boolean;
-  image?: string;
+  image?: string | null;
   plan?: string;
   is_active?: boolean;
   is_superuser?: boolean;
-  emailVerified?: Date;
-  phoneVerified?: Date;
+  emailVerified?: Date | null;
 }
 
 export interface AuthState {

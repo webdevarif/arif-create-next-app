@@ -1,11 +1,11 @@
 import React from 'react';
 import AbandonedHeading from './heading';
-import AbandonedTable from './abandoned-table';
+import AbandonedTableClean from './abandoned-table-clean';
 
 const AbandonedPageWrapper = ({ storeId }: { storeId: number }) => (
   <div className='space-y-10'>
     <AbandonedHeading />
-    <AbandonedTable storeId={storeId} />
+    <AbandonedTableClean storeId={storeId} />
   </div>
 );
 

@@ -1,6 +1,6 @@
 import useSWR from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { StoreWithConnection, StoreResult, DistrictEntity, DistrictResult } from '@/app/[locale]/types';
+import { StoreWithConnection, StoreResult, DistrictEntity, DistrictResult, SingleResult } from '@/app/[locale]/types';
 import { API_ROUTES } from '@/app/[locale]/lib/routes';
 import { useState, useEffect, useCallback } from 'react';
 import { ConnectionService, StoreConnectionStatus } from '@/app/[locale]/services/main';
@@ -19,7 +19,9 @@ const STORE_KEYS = {
 
 // Fetcher function for useSWR
 const fetcher = async (url: string) => {
-  const response = await fetch(url);
+  const response = await fetch(url, {
+    credentials: 'include', // Include session cookies for authentication
+  });
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Failed to fetch data' }));
     throw new Error(error.error || `HTTP error! status: ${response.status}`);
@@ -34,6 +36,7 @@ async function addStore(url: string, { arg }: { arg: { url: string; name?: strin
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include', // Include session cookies for authentication
     body: JSON.stringify(arg),
   });
 
@@ -48,6 +51,7 @@ async function addStore(url: string, { arg }: { arg: { url: string; name?: strin
 async function removeStore(_key: string, { arg }: { arg: { storeId: number } }) {
   const response = await fetch(API_ROUTES.STORES.DELETE(arg.storeId), {
     method: 'DELETE',
+    credentials: 'include', // Include session cookies for authentication
   });
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
@@ -114,19 +118,20 @@ export const useStore = () => {
  */
 export const useStoreById = (storeId: number | null) => {
   const dispatch = useDispatch();
-  const { data: store, error: storeError, isLoading: isLoadingStore, mutate: mutateStore } = useSWR<StoreWithConnection>(
+  const { data: storeResponse, error: storeError, isLoading: isLoadingStore, mutate: mutateStore } = useSWR<SingleResult<{ store: StoreWithConnection }>>(
     storeId ? STORE_KEYS.byId(storeId) : null,
     fetcher
   );
 
   useEffect(() => {
-    if (store) {
-      dispatch(setStoreInfo(store));
+    if (storeResponse && storeResponse.success && storeResponse.data?.store) {
+      // Extract the actual store data from the nested structure
+      dispatch(setStoreInfo(storeResponse.data.store));
     }
-  }, [store, dispatch]);
+  }, [storeResponse, dispatch]);
 
   return {
-    store,
+    store: storeResponse?.data?.store || null,
     storeError,
     isLoadingStore,
     mutateStore,

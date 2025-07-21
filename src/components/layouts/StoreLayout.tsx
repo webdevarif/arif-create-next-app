@@ -19,7 +19,7 @@ type Props = {
 
 export default function StoreLayout({ children, sidebarFooter, storeId, className }: Props) {
     const t = useTranslations();
-    const dashMenus = getDashboardMenusByKeys(t, ["STORE_DASHBOARD", "STORE_ORDERS", "STORE_CUSTOMERS", "STORE_BLACKLIST",  "STORE_ABANDONED", "STORE_FRAUD_CHECK", "STORE_SETTINGS"],  `/dashboard/${storeId}`);
+    const dashMenus = getDashboardMenusByKeys(t, ["STORE_DASHBOARD", "STORE_ORDERS", "STORE_CUSTOMERS", "STORE_BLACKLIST",  "STORE_ABANDONED", "STORE_FRAUD_CHECK", "STORE_AI_CHAT", "STORE_SETTINGS"],  `/dashboard/${storeId}`);
 
     return (
         <SidebarProvider

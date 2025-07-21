@@ -1225,9 +1225,14 @@ export class AuthService {
    */
   static async updateUserProfile(userId: number, data: UpdateUserProfileData): Promise<UserUpdateResult> {
     try {
+      console.log('[AuthService] updateUserProfile called with:', { userId, data });
+      
       // Get current user to check if username/phone are being changed
       const currentUser = await this.getUserById(userId);
+      console.log('[AuthService] Current user:', currentUser);
+      
       if (!currentUser) {
+        console.log('[AuthService] User not found');
         return {
           success: false,
           error: 'User not found'
@@ -1236,8 +1241,10 @@ export class AuthService {
 
       // Check if username is being changed and if it's already taken
       if (data.username !== currentUser.username) {
+        console.log('[AuthService] Username changed, checking if taken...');
         const existingUser = await this.userExists('', data.username, '');
         if (existingUser && existingUser.id !== userId) {
+          console.log('[AuthService] Username already taken');
           return {
             success: false,
             error: 'Username is already taken'
@@ -1247,8 +1254,10 @@ export class AuthService {
 
       // Check if phone is being changed and if it's already taken
       if (data.phone !== currentUser.phone) {
+        console.log('[AuthService] Phone changed, checking if taken...');
         const existingUser = await this.userExists('', '', data.phone);
         if (existingUser && existingUser.id !== userId) {
+          console.log('[AuthService] Phone already taken');
           return {
             success: false,
             error: 'Phone number is already taken'
@@ -1256,6 +1265,7 @@ export class AuthService {
         }
       }
 
+      console.log('[AuthService] Updating user in database...');
       // Update user profile
       const updatedUser = await db.user.update({
         where: { id: userId },
@@ -1263,9 +1273,12 @@ export class AuthService {
           name: data.name,
           username: data.username,
           phone: data.phone,
+          image: data.image,
           updated_at: new Date(),
         },
       });
+
+      console.log('[AuthService] User updated successfully:', updatedUser);
 
       return {
         success: true,
@@ -1273,11 +1286,12 @@ export class AuthService {
         message: 'Profile updated successfully'
       };
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("[AuthService] Error updating user profile:", error);
+      console.error("[AuthService] Error stack:", error?.stack);
       return {
         success: false,
-        error: 'Failed to update profile'
+        error: 'Failed to update profile: ' + (error?.message || 'Unknown error')
       };
     }
   }

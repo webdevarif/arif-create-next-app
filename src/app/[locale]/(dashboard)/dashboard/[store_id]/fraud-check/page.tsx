@@ -5,7 +5,7 @@ import { auth } from '@/app/[locale]/lib/auth';
 import { redirect } from 'next/navigation';
 import { StoreService } from '@/app/[locale]/services/main';
 import StoreLayout from '@/components/layouts/StoreLayout';
-import { FraudCheckForm } from '@/app/[locale]/_components/forms/courierForms/fraudCheckForms';
+import { FraudCheckForm } from './fraud-check-form';
 import { notFound } from 'next/navigation';
 
 export const metadata = allPagesMetadata.stores;
