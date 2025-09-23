@@ -1354,9 +1354,9 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/deploym
   if (features.authentication) {
     const middlewareTs = `import { NextRequest, NextResponse } from 'next/server';
 ${features.internationalization ? `import createMiddleware from 'next-intl/middleware';
-import { locales } from '@/lib/navigation';` : ''}
-import { auth } from "@/lib/auth";
-import { removeLocalePrefix } from '@/lib/utils';
+import { locales } from '${features.internationalization ? '@/app/[locale]/lib/navigation' : '@/lib/navigation'}';` : ''}
+import { auth } from "${features.internationalization ? '@/app/[locale]/lib/auth' : '@/lib/auth'}";
+import { removeLocalePrefix } from '${features.internationalization ? '@/app/[locale]/lib/utils' : '@/lib/utils'}';
 
 import { 
   PUBLIC_ROUTES, 
@@ -1365,7 +1365,7 @@ import {
   AUTH_ROUTES, 
   PROTECTED_ROUTES, 
   DEFAULT_LOGIN_REDIRECT,
-} from '@/lib/routes';
+} from '${features.internationalization ? '@/app/[locale]/lib/routes' : '@/lib/routes'}';
 
 ${features.internationalization ? `// Create internationalization middleware with specified locales and settings
 const intlMiddleware = createMiddleware({
@@ -2052,6 +2052,11 @@ AUTH_GOOGLE_SECRET="your-google-client-secret"`;
 async function addInternationalization(projectPath, features) {
   console.log('  🌍 Adding internationalization...');
   
+  // Only create [locale] structure if internationalization is selected
+  if (!features.internationalization) {
+    return;
+  }
+  
   // Create i18n directory
   const i18nDir = path.join(projectPath, 'i18n');
   fs.mkdirSync(i18nDir, { recursive: true });
@@ -2249,19 +2254,27 @@ export const FRONTEND_ROUTES = {
 
   fs.writeFileSync(path.join(projectPath, 'src/lib/routes.ts'), routesTs);
 
-  // Create [locale] folder structure for Next.js 13+ app router
-  const localeDir = path.join(projectPath, 'src/app/[locale]');
-  fs.mkdirSync(localeDir, { recursive: true });
+  // Create dynamic folder structure based on internationalization
+  const appDir = path.join(projectPath, 'src/app');
+  const pagesDir = features.internationalization ? 
+    path.join(appDir, '[locale]') : 
+    appDir;
+  
+  if (features.internationalization) {
+    fs.mkdirSync(pagesDir, { recursive: true });
+  }
 
-  // Move existing pages to [locale] folder
-  const pagesToMove = ['page.tsx', 'layout.tsx', 'globals.css'];
-  for (const page of pagesToMove) {
-    const sourcePath = path.join(projectPath, 'src/app', page);
-    const destPath = path.join(localeDir, page);
-    
-    if (fs.existsSync(sourcePath)) {
-      fs.copyFileSync(sourcePath, destPath);
-      fs.unlinkSync(sourcePath);
+  // Move existing pages to appropriate folder based on internationalization
+  if (features.internationalization) {
+    const pagesToMove = ['page.tsx', 'layout.tsx', 'globals.css'];
+    for (const page of pagesToMove) {
+      const sourcePath = path.join(projectPath, 'src/app', page);
+      const destPath = path.join(pagesDir, page);
+      
+      if (fs.existsSync(sourcePath)) {
+        fs.copyFileSync(sourcePath, destPath);
+        fs.unlinkSync(sourcePath);
+      }
     }
   }
 
@@ -2271,7 +2284,7 @@ import { Inter } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import '../globals.css';
+import './globals.css';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -2313,8 +2326,8 @@ export default async function RootLayout({
 
   fs.writeFileSync(path.join(projectPath, 'src/app/layout.tsx'), rootLayoutTsx);
 
-  // Update [locale]/layout.tsx to remove NextIntlClientProvider (handled in root)
-  const localeLayoutPath = path.join(localeDir, 'layout.tsx');
+  // Update layout.tsx to remove NextIntlClientProvider (handled in root)
+  const localeLayoutPath = path.join(pagesDir, 'layout.tsx');
   if (fs.existsSync(localeLayoutPath)) {
     let localeLayoutContent = fs.readFileSync(localeLayoutPath, 'utf8');
     
@@ -2532,10 +2545,10 @@ export default function HomePage() {
 }`;
   }
 
-  fs.writeFileSync(path.join(localeDir, 'page.tsx'), localePageTsx);
+  fs.writeFileSync(path.join(pagesDir, 'page.tsx'), localePageTsx);
 
-  // Create [locale]/login/page.tsx
-  const localeLoginDir = path.join(localeDir, 'login');
+  // Create login/page.tsx
+  const localeLoginDir = path.join(pagesDir, 'login');
   fs.mkdirSync(localeLoginDir, { recursive: true });
 
   // Create login page with conditional styling
@@ -2871,8 +2884,8 @@ export default function LoginPage() {
 
   fs.writeFileSync(path.join(localeLoginDir, 'page.tsx'), localeLoginPage);
 
-  // Create [locale]/register/page.tsx
-  const localeRegisterDir = path.join(localeDir, 'register');
+  // Create register/page.tsx
+  const localeRegisterDir = path.join(pagesDir, 'register');
   fs.mkdirSync(localeRegisterDir, { recursive: true });
 
   const localeRegisterPage = `'use client';
@@ -3057,8 +3070,8 @@ export default function RegisterPage() {
 
   fs.writeFileSync(path.join(localeRegisterDir, 'page.tsx'), localeRegisterPage);
 
-  // Create [locale]/dashboard/page.tsx
-  const localeDashboardDir = path.join(localeDir, 'dashboard');
+  // Create dashboard/page.tsx
+  const localeDashboardDir = path.join(pagesDir, 'dashboard');
   fs.mkdirSync(localeDashboardDir, { recursive: true });
 
   const localeDashboardPage = `'use client';
@@ -3115,9 +3128,9 @@ export default function DashboardPage() {
 
   fs.writeFileSync(path.join(localeDashboardDir, 'page.tsx'), localeDashboardPage);
 
-  // Create [locale]/not-found.tsx
+  // Create not-found.tsx
   const notFoundTsx = `import { useTranslations } from 'next-intl';
-import { Link } from '@/lib/navigation';
+import { Link } from '${features.internationalization ? '@/app/[locale]/lib/navigation' : '@/lib/navigation'}';
 
 export default function NotFound() {
   const t = useTranslations('Common');
@@ -3143,7 +3156,7 @@ export default function NotFound() {
   );
 }`;
 
-  fs.writeFileSync(path.join(localeDir, 'not-found.tsx'), notFoundTsx);
+  fs.writeFileSync(path.join(pagesDir, 'not-found.tsx'), notFoundTsx);
 
   // Middleware is already created in createBasicStructure if authentication is selected
   // Only create simple i18n middleware if no authentication
@@ -3177,7 +3190,7 @@ export const config = {
   if (features.tailwind && features.shadcn) {
     langSwitcherTsx = `'use client';
 
-import { useRouter, usePathname } from '@/lib/navigation';
+import { useRouter, usePathname } from '${features.internationalization ? '@/app/[locale]/lib/navigation' : '@/lib/navigation'}';
 import { useLocale } from 'next-intl';
 
 export function LangSwitcher() {
@@ -3217,7 +3230,7 @@ export function LangSwitcher() {
   } else if (features.tailwind && !features.shadcn) {
     langSwitcherTsx = `'use client';
 
-import { useRouter, usePathname } from '@/lib/navigation';
+import { useRouter, usePathname } from '${features.internationalization ? '@/app/[locale]/lib/navigation' : '@/lib/navigation'}';
 import { useLocale } from 'next-intl';
 
 export function LangSwitcher() {
@@ -3257,7 +3270,7 @@ export function LangSwitcher() {
   } else {
     langSwitcherTsx = `'use client';
 
-import { useRouter, usePathname } from '@/lib/navigation';
+import { useRouter, usePathname } from '${features.internationalization ? '@/app/[locale]/lib/navigation' : '@/lib/navigation'}';
 import { useLocale } from 'next-intl';
 
 export function LangSwitcher() {
