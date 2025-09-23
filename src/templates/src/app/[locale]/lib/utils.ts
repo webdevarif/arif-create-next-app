@@ -1,14 +1,14 @@
-import { type ClassValue, clsx } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { type ClassValue, clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+  return twMerge(clsx(inputs));
 }
 
 export function removeLocalePrefix(pathname: string): string {
   // Remove locale prefix from pathname (e.g., /en/dashboard -> /dashboard)
-  const localePattern = /^\/[a-z]{2}(\/|$)/
-  return pathname.replace(localePattern, '/')
+  const localePattern = new RegExp('^/[a-z]{2}(/|$)');
+  return pathname.replace(localePattern, '/');
 }
 
 export class PasswordUtils {
