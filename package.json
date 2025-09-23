@@ -18,7 +18,8 @@
     "version:check": "node scripts/version.js check",
     "version:patch": "node scripts/version.js patch",
     "version:minor": "node scripts/version.js minor",
-    "version:major": "node scripts/version.js major"
+    "version:major": "node scripts/version.js major",
+    "test:token": "node scripts/test-npm-token.js"
   },
   "keywords": [
     "nextjs",
