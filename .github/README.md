@@ -14,8 +14,19 @@ This repository includes automated workflows for testing, publishing, and mainta
 - Checks required files exist
 - Verifies template files are present
 
-### 2. 📦 Publish to npm (`publish.yml`)
-**Triggers:** Push to `main`/`live`, Manual dispatch
+### 2. 🚀 Auto Version Bump (`auto-version-bump.yml`)
+**Triggers:** PR merged to `live` branch
+**Purpose:** Automatically bumps version when PR is merged
+
+**What it does:**
+- Triggers when PR is merged to `live`
+- Checks if version needs bumping
+- Auto-bumps patch version if unchanged
+- Commits version bump
+- Comments on PR with results
+
+### 3. 📦 Publish to npm (`publish.yml`)
+**Triggers:** Push to `live`, Manual dispatch, After version bump
 **Purpose:** Automatically publishes to npm when version changes
 
 **What it does:**
@@ -27,8 +38,8 @@ This repository includes automated workflows for testing, publishing, and mainta
 **Requirements:**
 - `NPM_TOKEN` secret must be set in repository settings
 
-### 3. 🔍 PR Check (`pr-check.yml`)
-**Triggers:** Pull Requests to `main`/`live`
+### 4. 🔍 PR Check (`pr-check.yml`)
+**Triggers:** Pull Requests to `live`/`production`
 **Purpose:** Shows what will happen when PR is merged
 
 **What it does:**
@@ -67,6 +78,17 @@ The workflows are configured for `@webdevarif/create-next-app`. If you change th
 
 ## How It Works
 
+### Automatic Version Bumping
+
+When a PR is merged to `live`:
+
+1. **Auto Version Bump workflow** triggers
+2. **Checks version status:**
+   - If version already changed → Skip bumping
+   - If version unchanged → Auto-bump patch version
+3. **Commits version bump** (if needed)
+4. **Triggers publish workflow** automatically
+
 ### Version-Based Publishing
 
 The workflows use smart version detection:
@@ -86,30 +108,35 @@ fi
 
 ### Workflow Triggers
 
-| Action | Test | PR Check | Publish |
-|--------|------|----------|---------|
-| Push to main/live | ✅ | ❌ | ✅ |
-| Pull Request | ✅ | ✅ | ❌ |
-| Manual dispatch | ❌ | ❌ | ✅ |
+| Action | Test | PR Check | Auto Bump | Publish |
+|--------|------|----------|-----------|---------|
+| Push to live/production | ✅ | ❌ | ❌ | ✅ |
+| Pull Request | ✅ | ✅ | ❌ | ❌ |
+| PR Merged to live | ❌ | ❌ | ✅ | ✅ |
+| Manual dispatch | ❌ | ❌ | ❌ | ✅ |
 
 ### Version Bumping
 
-To trigger a publish, update the version:
+**Automatic (Recommended):**
+- PRs merged to `live` automatically bump patch version
+- No manual action needed
 
+**Manual (If needed):**
 ```bash
 # Bug fixes
-npm version patch
+npm run bump:patch
 
-# New features
-npm version minor
+# New features  
+npm run bump:minor
 
 # Breaking changes
-npm version major
+npm run bump:major
 ```
 
 ## Workflow Files
 
 - `.github/workflows/test.yml` - CLI testing and validation
+- `.github/workflows/auto-version-bump.yml` - Automatic version bumping on PR merge
 - `.github/workflows/publish.yml` - Automatic npm publishing
 - `.github/workflows/pr-check.yml` - PR analysis and comments
 

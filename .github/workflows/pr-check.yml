@@ -82,18 +82,22 @@ jobs:
             npx @webdevarif/create-next-app my-project
             \`\`\``;
           } else {
-            commentBody = `📝 **This PR will NOT publish to npm**
+            commentBody = `🚀 **This PR will auto-bump version and publish!**
             
-            **Version:** \`${currentVersion}\` (unchanged from published version)
+            **Current Version:** \`${currentVersion}\` (same as published)
             
-            This PR contains code changes but no version bump, so it won't trigger an npm publish.
+            When this PR is merged, it will automatically:
+            - ✅ Auto-bump patch version (e.g., \`${currentVersion}\` → \`${currentVersion.split('.').map((v, i) => i === 2 ? parseInt(v) + 1 : v).join('.')}\`)
+            - ✅ Publish to npmjs.org
+            - ✅ Create a GitHub release
+            - ✅ Update the package for users
             
-            To publish changes, update the version in \`package.json\` using:
+            **Installation command:**
             \`\`\`bash
-            npm version patch  # for bug fixes
-            npm version minor  # for new features
-            npm version major  # for breaking changes
-            \`\`\``;
+            npx @webdevarif/create-next-app my-project
+            \`\`\`
+            
+            💡 *Version will be automatically bumped on merge - no manual action needed!*`;
           }
           
           github.rest.issues.createComment({

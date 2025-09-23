@@ -1,0 +1,140 @@
+name: Auto Version Bump on PR Merge
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [ live ]
+
+jobs:
+  version-bump:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        fetch-depth: 0
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Get current version from package.json
+      id: current-version
+      run: echo "version=$(node -p "require('./package.json').version")" >> $GITHUB_OUTPUT
+    
+    - name: Get published version from npm
+      id: published-version
+      run: |
+        PUBLISHED_VERSION=$(npm view @webdevarif/create-next-app version 2>/dev/null || echo "0.0.0")
+        echo "published-version=$PUBLISHED_VERSION" >> $GITHUB_OUTPUT
+        echo "Current version: ${{ steps.current-version.outputs.version }}"
+        echo "Published version: $PUBLISHED_VERSION"
+    
+    - name: Check if version needs bumping
+      id: version-check
+      run: |
+        CURRENT_VERSION="${{ steps.current-version.outputs.version }}"
+        PUBLISHED_VERSION="${{ steps.published-version.outputs.published-version }}"
+        
+        if [ "$CURRENT_VERSION" != "$PUBLISHED_VERSION" ]; then
+          echo "Version already changed from $PUBLISHED_VERSION to $CURRENT_VERSION"
+          echo "should-bump=false" >> $GITHUB_OUTPUT
+          echo "new-version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
+        else
+          echo "Version unchanged ($CURRENT_VERSION), will bump patch version"
+          echo "should-bump=true" >> $GITHUB_OUTPUT
+          
+          # Calculate new version
+          VERSION_PARTS=(${CURRENT_VERSION//./ })
+          MAJOR=${VERSION_PARTS[0]}
+          MINOR=${VERSION_PARTS[1]}
+          PATCH=${VERSION_PARTS[2]}
+          
+          NEW_PATCH=$((PATCH + 1))
+          NEW_VERSION="$MAJOR.$MINOR.$NEW_PATCH"
+          
+          echo "new-version=$NEW_VERSION" >> $GITHUB_OUTPUT
+        fi
+    
+    - name: Bump version in package.json
+      if: steps.version-check.outputs.should-bump == 'true'
+      run: |
+        NEW_VERSION="${{ steps.version-check.outputs.new-version }}"
+        echo "Bumping version to $NEW_VERSION"
+        
+        # Update package.json
+        npm version $NEW_VERSION --no-git-tag-version
+        
+        # Verify the change
+        echo "New version: $(node -p "require('./package.json').version")"
+    
+    - name: Commit version bump
+      if: steps.version-check.outputs.should-bump == 'true'
+      run: |
+        git config --local user.email "action@github.com"
+        git config --local user.name "GitHub Action"
+        git add package.json
+        git commit -m "bump: version to ${{ steps.version-check.outputs.new-version }} [skip ci]"
+        git push
+    
+    - name: Comment on PR
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const shouldBump = '${{ steps.version-check.outputs.should-bump }}' === 'true';
+          const currentVersion = '${{ steps.current-version.outputs.version }}';
+          const publishedVersion = '${{ steps.published-version.outputs.published-version }}';
+          const newVersion = '${{ steps.version-check.outputs.new-version }}';
+          
+          let commentBody;
+          if (shouldBump) {
+            commentBody = `🚀 **PR Merged - Version Auto-Bumped!**
+            
+            **Version Change:** \`${publishedVersion}\` → \`${newVersion}\`
+            
+            ✅ Version automatically bumped to \`${newVersion}\`
+            ✅ Publishing to npm will be triggered
+            ✅ GitHub release will be created
+            
+            **Installation command:**
+            \`\`\`bash
+            npx @webdevarif/create-next-app my-project
+            \`\`\``;
+          } else {
+            commentBody = `📝 **PR Merged - Version Already Updated**
+            
+            **Version:** \`${currentVersion}\` (already different from published \`${publishedVersion}\`)
+            
+            ✅ Version was already updated in this PR
+            ✅ Publishing to npm will be triggered
+            ✅ GitHub release will be created`;
+          }
+          
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: commentBody
+          });
+    
+    - name: Summary
+      run: |
+        echo "## Version Bump Summary" >> $GITHUB_STEP_SUMMARY
+        echo "- **Current Version:** ${{ steps.current-version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Published Version:** ${{ steps.published-version.outputs.published-version }}" >> $GITHUB_STEP_SUMMARY
+        echo "- **Should Bump:** ${{ steps.version-check.outputs.should-bump }}" >> $GITHUB_STEP_SUMMARY
+        if [ "${{ steps.version-check.outputs.should-bump }}" = "true" ]; then
+          echo "- **New Version:** ${{ steps.version-check.outputs.new-version }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Action:** Version bumped and committed" >> $GITHUB_STEP_SUMMARY
+        else
+          echo "- **Action:** Version already updated, no bump needed" >> $GITHUB_STEP_SUMMARY
+        fi
+        echo "- **Next:** Publish workflow will be triggered automatically" >> $GITHUB_STEP_SUMMARY
