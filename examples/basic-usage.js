@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Basic Usage Example for @webdearif/create-next-app
+ * Basic Usage Example for @webdevarif/create-next-app
  * 
  * This example shows how to use the CLI programmatically
  * or create a simple wrapper script.
@@ -15,7 +15,7 @@ function createBasicProject() {
   console.log('Creating a basic Next.js project...');
   
   try {
-    execSync('npx @webdearif/create-next-app basic-project', {
+    execSync('npx @webdevarif/create-next-app basic-project', {
       stdio: 'inherit',
       cwd: process.cwd()
     });
@@ -30,7 +30,7 @@ function createFullProject() {
   console.log('Creating a full-featured Next.js project...');
   
   try {
-    execSync('npx @webdearif/create-next-app full-project', {
+    execSync('npx @webdevarif/create-next-app full-project', {
       stdio: 'inherit',
       cwd: process.cwd()
     });
@@ -61,7 +61,7 @@ function createCustomProject() {
   console.log('Note: You\'ll need to select these features interactively');
   
   try {
-    execSync(`npx @webdearif/create-next-app ${projectName}`, {
+    execSync(`npx @webdevarif/create-next-app ${projectName}`, {
       stdio: 'inherit',
       cwd: process.cwd()
     });
@@ -76,7 +76,7 @@ function checkCLIAvailability() {
   console.log('Checking CLI availability...');
   
   try {
-    execSync('npx @webdearif/create-next-app --version', {
+    execSync('npx @webdevarif/create-next-app --version', {
       stdio: 'pipe',
       cwd: process.cwd()
     });
@@ -88,7 +88,7 @@ function checkCLIAvailability() {
 
 // Example 5: List available features
 function listFeatures() {
-  console.log('Available features in @webdearif/create-next-app:');
+  console.log('Available features in @webdevarif/create-next-app:');
   console.log('');
   console.log('🔐 Authentication:');
   console.log('  - NextAuth.js with credentials');

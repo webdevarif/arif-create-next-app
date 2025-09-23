@@ -1,4 +1,4 @@
-# @webdearif/create-next-app
+# @webdevarif/create-next-app
 
 A powerful CLI tool to scaffold Next.js projects with customizable features like authentication, internationalization, animations, and more.
 
@@ -20,20 +20,20 @@ A powerful CLI tool to scaffold Next.js projects with customizable features like
 
 ```bash
 # Install globally
-npm install -g @webdearif/create-next-app
+npm install -g @webdevarif/create-next-app
 
 # Or use with npx
-npx @webdearif/create-next-app my-project
+npx @webdevarif/create-next-app my-project
 ```
 
 ## 🎯 Usage
 
 ```bash
 # Create a new project
-npx @webdearif/create-next-app my-awesome-project
+npx @webdevarif/create-next-app my-awesome-project
 
 # Or with npx
-npx @webdearif/create-next-app my-awesome-project
+npx @webdevarif/create-next-app my-awesome-project
 ```
 
 The CLI will guide you through selecting features:
@@ -161,10 +161,10 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📊 Stats
 
-![npm version](https://img.shields.io/npm/v/@webdearif/create-next-app)
-![npm downloads](https://img.shields.io/npm/dm/@webdearif/create-next-app)
-![license](https://img.shields.io/npm/l/@webdearif/create-next-app)
-![node version](https://img.shields.io/node/v/@webdearif/create-next-app)
+![npm version](https://img.shields.io/npm/v/@webdevarif/create-next-app)
+![npm downloads](https://img.shields.io/npm/dm/@webdevarif/create-next-app)
+![license](https://img.shields.io/npm/l/@webdevarif/create-next-app)
+![node version](https://img.shields.io/node/v/@webdevarif/create-next-app)
 
 ---
 

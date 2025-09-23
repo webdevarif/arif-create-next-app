@@ -1,10 +1,10 @@
 {
-  "name": "@webdearif/create-next-app",
+  "name": "@webdevarif/create-next-app",
   "version": "1.0.2",
   "description": "A powerful CLI to scaffold Next.js projects with customizable features like authentication, internationalization, animations, and more.",
   "main": "src/cli.js",
   "bin": {
-    "create-next-app": "./src/cli.js"
+    "arif-create-next-app": "./src/cli.js"
   },
   "scripts": {
     "start": "node src/cli.js",

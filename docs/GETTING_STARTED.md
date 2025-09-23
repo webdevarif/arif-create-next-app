@@ -1,6 +1,6 @@
-# Getting Started with @webdearif/create-next-app
+# Getting Started with @webdevarif/create-next-app
 
-This guide will help you get started with creating your first Next.js project using @webdearif/create-next-app.
+This guide will help you get started with creating your first Next.js project using @webdevarif/create-next-app.
 
 ## Prerequisites
 
@@ -21,14 +21,14 @@ npm install -g @arif/create-next-app
 ### Using npx (No Installation Required)
 
 ```bash
-npx @webdearif/create-next-app my-project
+npx @webdevarif/create-next-app my-project
 ```
 
 ## Creating Your First Project
 
 1. **Run the CLI:**
    ```bash
-   npx @webdearif/create-next-app my-awesome-project
+   npx @webdevarif/create-next-app my-awesome-project
    ```
 
 2. **Follow the prompts:**
@@ -160,19 +160,19 @@ my-awesome-project/
 
 ### Basic Project
 ```bash
-npx @webdearif/create-next-app my-basic-project
+npx @webdevarif/create-next-app my-basic-project
 # Select: No authentication, No database, No i18n, No animations, etc.
 ```
 
 ### Full-Featured Project
 ```bash
-npx @webdearif/create-next-app my-full-project
+npx @webdevarif/create-next-app my-full-project
 # Select: All features enabled
 ```
 
 ### E-commerce Project
 ```bash
-npx @webdearif/create-next-app my-ecommerce
+npx @webdevarif/create-next-app my-ecommerce
 # Select: Authentication, Database, i18n, Animations, Redux, Tailwind + Shadcn
 ```
 
