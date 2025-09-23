@@ -1360,22 +1360,22 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/deploym
 
   fs.writeFileSync(path.join(projectPath, 'README.md'), readme);
 
-  // Create middleware.ts if authentication is selected
-  if (features.authentication) {
+  // Create middleware.ts if authentication or internationalization is selected
+  if (features.authentication || features.internationalization) {
     const middlewareTs = `import { NextRequest, NextResponse } from 'next/server';
 ${features.internationalization ? `import createMiddleware from 'next-intl/middleware';
 import { locales } from '${features.internationalization ? '@/app/[locale]/lib/navigation' : '@/lib/navigation'}';` : ''}
-import { auth } from "${features.internationalization ? '@/app/[locale]/lib/auth' : '@/lib/auth'}";
+${features.authentication ? `import { auth } from "${features.internationalization ? '@/app/[locale]/lib/auth' : '@/lib/auth'}";` : ''}
 import { removeLocalePrefix } from '${features.internationalization ? '@/app/[locale]/lib/utils' : '@/lib/utils'}';
 
-import { 
+${features.authentication ? `import { 
   PUBLIC_ROUTES, 
   LOGIN, 
   API_AUTH_PREFIX, 
   AUTH_ROUTES, 
   PROTECTED_ROUTES, 
   DEFAULT_LOGIN_REDIRECT,
-} from '${features.internationalization ? '@/app/[locale]/lib/routes' : '@/lib/routes'}';
+} from '${features.internationalization ? '@/app/[locale]/lib/routes' : '@/lib/routes'}';` : ''}
 
 ${features.internationalization ? `// Create internationalization middleware with specified locales and settings
 const intlMiddleware = createMiddleware({
@@ -1389,7 +1389,7 @@ const isRouteMatched = (pathname: string, routes: string[]) => {
   return routes.some(route => pathname === route || pathname.startsWith(route + '/'));
 };
 
-const authMiddleware = auth(async (req) => {
+${features.authentication ? `const authMiddleware = auth(async (req) => {
   const { nextUrl } = req;
   const isLoggedIn = !!req.auth;
   const pathname = removeLocalePrefix(nextUrl.pathname);
@@ -1417,19 +1417,24 @@ const authMiddleware = auth(async (req) => {
   }
 
   return intlMiddleware(req);` : `return NextResponse.next();`}
-});
+});` : ''}
 
 // Main middleware function to handle requests
 export default function middleware(req: NextRequest) {
+  ${features.internationalization ? `
+  // Apply internationalization middleware for all requests
+  return intlMiddleware(req);
+  ` : `
   const { pathname } = req.nextUrl;
   const cleanPathname = removeLocalePrefix(pathname);
   const isPublicPage = isRouteMatched(cleanPathname, PUBLIC_ROUTES);
 
   if (isPublicPage) {
-    ${features.internationalization ? `return intlMiddleware(req);` : `return NextResponse.next();`}
+    return NextResponse.next();
   } else {
-    return (authMiddleware as any)(req);
+    ${features.authentication ? `return (authMiddleware as any)(req);` : `return NextResponse.next();`}
   }
+  `}
 }
 
 // Configuration for the middleware matcher
@@ -2034,6 +2039,12 @@ if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db;`;
     
     // Create utils.ts for password hashing
     const utilsTs = `import bcrypt from 'bcryptjs';
+
+export function removeLocalePrefix(pathname: string): string {
+  // Remove locale prefix from pathname (e.g., /en/dashboard -> /dashboard)
+  const localePattern = new RegExp('^/[a-z]{2}(/|$)');
+  return pathname.replace(localePattern, '/');
+}
 
 export class PasswordUtils {
   static async hashPassword(password: string): Promise<string> {
@@ -3407,23 +3418,7 @@ export default function NotFound() {
   // Middleware is already created in createBasicStructure if authentication is selected
   // Only create simple i18n middleware if no authentication
   if (!features.authentication) {
-    const middlewareTs = `import createMiddleware from 'next-intl/middleware';
-import { NextRequest } from 'next/server';
-
-export default createMiddleware({
-  // A list of all locales that are supported
-  locales: ['en', 'bn'],
-
-  // Used when no locale matches
-  defaultLocale: 'en'
-});
-
-export const config = {
-  // Match only internationalized pathnames
-  matcher: ['/', '/(bn|en)/:path*']
-};`;
-
-    fs.writeFileSync(path.join(projectPath, 'src/middleware.ts'), middlewareTs);
+    // Middleware is already created in createBasicStructure function
   }
   
   // Create language switcher component
