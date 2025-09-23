@@ -8,11 +8,11 @@ const prompts = require('prompts');
 
 // Check for help flags
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
-  console.log(chalk.blue.bold('\n@arif/create-next-app\n'));
+  console.log(chalk.blue.bold('\n@webdearif/create-next-app\n'));
   console.log(chalk.gray('A powerful CLI to scaffold Next.js projects with customizable features.\n'));
   console.log(chalk.yellow('Usage:'));
-  console.log('  npx @arif/create-next-app <project-name>');
-  console.log('  npx @arif/create-next-app my-awesome-project\n');
+  console.log('  npx @webdearif/create-next-app <project-name>');
+  console.log('  npx @webdearif/create-next-app my-awesome-project\n');
   console.log(chalk.yellow('Options:'));
   console.log('  --help, -h     Show this help message');
   console.log('  --version, -v  Show version number\n');
