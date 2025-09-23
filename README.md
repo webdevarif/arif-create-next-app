@@ -26,6 +26,23 @@ npm install -g @webdevarif/create-next-app
 npx @webdevarif/create-next-app my-project
 ```
 
+## 🔄 Automated Publishing
+
+This package uses GitHub Actions for automated publishing to npm:
+
+- **Automatic Publishing**: Pushes to `main`/`live` branches automatically publish to npm when the version changes
+- **Version Detection**: Only publishes when `package.json` version differs from the published version
+- **Pull Request Checks**: PRs show whether they will trigger a publish when merged
+- **GitHub Releases**: Automatic release creation with each publish
+
+### Setup for Contributors
+
+1. **NPM Token**: Set `NPM_TOKEN` secret in repository settings
+2. **Version Management**: Use `npm version patch/minor/major` to bump versions
+3. **Workflow Files**: Located in `.github/workflows/`
+
+See [.github/README.md](.github/README.md) for detailed setup instructions.
+
 ## 🎯 Usage
 
 ```bash

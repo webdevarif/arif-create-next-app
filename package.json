@@ -12,7 +12,13 @@
     "test": "echo \"No tests specified\" && exit 0",
     "lint": "echo \"No linter configured\" && exit 0",
     "build": "echo \"No build process needed\" && exit 0",
-    "prepublishOnly": "echo \"Package is ready for publishing\""
+    "prepublishOnly": "echo \"Package is ready for publishing\"",
+    "version:current": "node scripts/version.js current",
+    "version:published": "node scripts/version.js published",
+    "version:check": "node scripts/version.js check",
+    "version:patch": "node scripts/version.js patch",
+    "version:minor": "node scripts/version.js minor",
+    "version:major": "node scripts/version.js major"
   },
   "keywords": [
     "nextjs",
