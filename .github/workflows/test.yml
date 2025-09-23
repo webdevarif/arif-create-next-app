@@ -2,9 +2,9 @@ name: Test CLI
 
 on:
   push:
-    branches: [ main, live ]
+    branches: [ live, production ]
   pull_request:
-    branches: [ main, live ]
+    branches: [ live, production ]
 
 jobs:
   test:
