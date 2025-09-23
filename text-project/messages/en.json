@@ -1,0 +1,43 @@
+{
+  "Home": {
+    "title": "Welcome to My App",
+    "description": "A modern Next.js application with internationalization support.",
+    "login": "Login",
+    "register": "Sign Up"
+  },
+  "Auth": {
+    "login": {
+      "title": "Sign in to your account",
+      "description": "Welcome back! Please sign in to continue",
+      "fields": {
+        "username": "Email/Username/Phone",
+        "password": "Password"
+      },
+      "submit": "Sign in",
+      "submitting": "Signing in...",
+      "success": "Login successful",
+      "error": "Login failed"
+    },
+    "register": {
+      "title": "Create your account",
+      "description": "Join us today! Create your account to get started",
+      "fields": {
+        "username": "Username",
+        "email": "Email",
+        "password": "Password",
+        "confirmPassword": "Confirm Password"
+      },
+      "submit": "Create account",
+      "submitting": "Creating account...",
+      "success": "Account created successfully",
+      "error": "Registration failed"
+    }
+  },
+  "Common": {
+    "language": "Language",
+    "theme": "Theme",
+    "notFound": "Page Not Found",
+    "notFoundDescription": "The page you're looking for doesn't exist.",
+    "goHome": "Go Home"
+  }
+}
