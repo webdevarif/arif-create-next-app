@@ -1,0 +1,63 @@
+{
+  "Home": {
+    "title": "Welcome to My App",
+    "description": "A modern Next.js application with authentication, Prisma, next-intl, GSAP, SWR, Redux, and nprogress.",
+    "login": "Login",
+    "register": "Sign Up",
+    "loggedIn": "Logged in as {username}",
+    "logout": "Logout"
+  },
+  "Auth": {
+    "login": {
+      "title": "Sign in to your account",
+      "description": "Welcome back! Please sign in to continue",
+      "fields": {
+        "username": "Email/Username/Phone",
+        "password": "Password"
+      },
+      "submit": "Sign in",
+      "submitting": "Signing in...",
+      "success": "Login successful",
+      "error": "Login failed",
+      "dont_have_account": "Don't have an account?",
+      "register": "Sign up"
+    },
+    "register": {
+      "title": "Create an account",
+      "description": "Welcome! Please create an account to continue",
+      "fields": {
+        "name": "Full Name",
+        "username": "Username",
+        "phone": "Phone",
+        "email": "Email",
+        "password": "Password",
+        "confirm_password": "Confirm Password"
+      },
+      "submit": "Create Account",
+      "submitting": "Creating account...",
+      "success": "Account created successfully",
+      "error": "Registration failed",
+      "already_have_account": "Already have an account?",
+      "login": "Sign in"
+    }
+  },
+  "Dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome to your Dashboard!",
+    "description": "This is a protected page. You are successfully authenticated.",
+    "userInfo": "User Information",
+    "name": "Name",
+    "username": "Username",
+    "email": "Email",
+    "role": "Role",
+    "plan": "Plan"
+  },
+  "Common": {
+    "language": "Language",
+    "theme": "Theme",
+    "notFound": "Page Not Found",
+    "notFoundDescription": "The page you're looking for doesn't exist.",
+    "goHome": "Go Home"
+  }
+}
+ 
