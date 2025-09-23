@@ -286,9 +286,13 @@ async function createBasicStructure(projectPath, projectName, features) {
   const dirs = [
     'src/app',
     'src/components',
-    'src/lib',
     'public'
   ];
+  
+  // Only create src/lib when internationalization is NOT selected
+  if (!features.internationalization) {
+    dirs.push('src/lib');
+  }
   
   for (const dir of dirs) {
     fs.mkdirSync(path.join(projectPath, dir), { recursive: true });
@@ -1072,7 +1076,10 @@ export default function Home() {
 }`;
   }
 
-  fs.writeFileSync(path.join(projectPath, 'src/app/page.tsx'), pageContent);
+  // Only create pages in src/app when internationalization is NOT selected
+  if (!features.internationalization) {
+    fs.writeFileSync(path.join(projectPath, 'src/app/page.tsx'), pageContent);
+  }
   
   // Create basic globals.css with conditional styling
   let globalsCss;
@@ -1208,7 +1215,10 @@ a {
 }`;
   }
 
-  fs.writeFileSync(path.join(projectPath, 'src/app/globals.css'), globalsCss);
+  // Only create globals.css in src/app when internationalization is NOT selected
+  if (!features.internationalization) {
+    fs.writeFileSync(path.join(projectPath, 'src/app/globals.css'), globalsCss);
+  }
   
   // Create .eslintrc.json
   const eslintConfig = {
@@ -1554,15 +1564,18 @@ export const authConfig: NextAuthOptions = {
   }
 };`;
 
-  fs.writeFileSync(path.join(projectPath, 'src/lib/auth.config.ts'), authConfig);
+  // Only create lib files when internationalization is NOT selected
+  if (!features.internationalization) {
+    fs.writeFileSync(path.join(projectPath, 'src/lib/auth.config.ts'), authConfig);
 
-  // Create auth.ts
-  const authTs = `import NextAuth from "next-auth";
+    // Create auth.ts
+    const authTs = `import NextAuth from "next-auth";
 import { authConfig } from "./auth.config";
 
 export const { handlers, auth, signIn, signOut } = NextAuth(authConfig);`;
 
-  fs.writeFileSync(path.join(projectPath, 'src/lib/auth.ts'), authTs);
+    fs.writeFileSync(path.join(projectPath, 'src/lib/auth.ts'), authTs);
+  }
 
   // Create API route
   const apiDir = path.join(projectPath, 'src/app/api/auth/[...nextauth]');
@@ -2015,10 +2028,12 @@ export const db = globalForPrisma.prisma ?? new PrismaClient();
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db;`;
 
-  fs.writeFileSync(path.join(projectPath, 'src/lib/db.ts'), dbTs);
-  
-  // Create utils.ts for password hashing
-  const utilsTs = `import bcrypt from 'bcryptjs';
+  // Only create lib files when internationalization is NOT selected
+  if (!features.internationalization) {
+    fs.writeFileSync(path.join(projectPath, 'src/lib/db.ts'), dbTs);
+    
+    // Create utils.ts for password hashing
+    const utilsTs = `import bcrypt from 'bcryptjs';
 
 export class PasswordUtils {
   static async hashPassword(password: string): Promise<string> {
@@ -2031,7 +2046,8 @@ export class PasswordUtils {
   }
 }`;
 
-  fs.writeFileSync(path.join(projectPath, 'src/lib/utils.ts'), utilsTs);
+    fs.writeFileSync(path.join(projectPath, 'src/lib/utils.ts'), utilsTs);
+  }
   
   // Create .env.example
   const envExample = `# Database
@@ -2186,31 +2202,39 @@ export type Locale = (typeof locales)[number];
 export const { Link, redirect, usePathname, useRouter } =
   createSharedPathnamesNavigation({ locales });`;
 
-  fs.writeFileSync(path.join(projectPath, 'src/lib/navigation.ts'), navigationTs);
+  // Create lib directory in [locale] folder
+  const localeLibDir = path.join(projectPath, 'src/app/[locale]/lib');
+  fs.mkdirSync(localeLibDir, { recursive: true });
   
-  // Update utils.ts to include removeLocalePrefix function
-  const utilsPath = path.join(projectPath, 'src/lib/utils.ts');
-  let utilsContent = '';
+  fs.writeFileSync(path.join(localeLibDir, 'navigation.ts'), navigationTs);
   
-  if (fs.existsSync(utilsPath)) {
-    utilsContent = fs.readFileSync(utilsPath, 'utf8');
-  }
-  
-  const removeLocalePrefixFunction = `
-// Remove locale prefix from pathname
+  // Create utils.ts in [locale] folder
+  const utilsTs = `import { type ClassValue, clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
 export function removeLocalePrefix(pathname: string): string {
-  const locales = ['en', 'bn'];
-  const localePattern = new RegExp(\`^/(\${locales.join('|')})(/|$)\`);
+  // Remove locale prefix from pathname (e.g., /en/dashboard -> /dashboard)
+  const localePattern = new RegExp('^/[a-z]{2}(/|$)');
   return pathname.replace(localePattern, '/');
+}
+
+export class PasswordUtils {
+  static async hashPassword(password: string): Promise<string> {
+    const bcrypt = await import('bcryptjs');
+    return bcrypt.hash(password, 12);
+  }
+
+  static async comparePassword(password: string, hashedPassword: string): Promise<boolean> {
+    const bcrypt = await import('bcryptjs');
+    return bcrypt.compare(password, hashedPassword);
+  }
 }`;
 
-  if (utilsContent) {
-    utilsContent += removeLocalePrefixFunction;
-  } else {
-    utilsContent = removeLocalePrefixFunction;
-  }
-  
-  fs.writeFileSync(utilsPath, utilsContent);
+  fs.writeFileSync(path.join(localeLibDir, 'utils.ts'), utilsTs);
   
   // Create routes.ts first
   const routesTs = `// Base routes
@@ -2252,7 +2276,97 @@ export const FRONTEND_ROUTES = {
     REGISTER: '/register',
 }`;
 
-  fs.writeFileSync(path.join(projectPath, 'src/lib/routes.ts'), routesTs);
+  fs.writeFileSync(path.join(localeLibDir, 'routes.ts'), routesTs);
+  
+  // Create auth files in [locale] folder
+  const authConfig = `import type { NextAuthConfig } from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
+import bcrypt from "bcryptjs";
+
+// Mock user data (replace with your actual user data source)
+const mockUsers = [
+  {
+    id: "1",
+    email: "admin@example.com",
+    password: "$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/HS.5K2", // password: "admin123"
+    name: "Admin User",
+  },
+  {
+    id: "2", 
+    email: "user@example.com",
+    password: "$2a$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj4J/HS.5K2", // password: "admin123"
+    name: "Regular User",
+  },
+];
+
+export const authConfig: NextAuthConfig = {
+  providers: [
+    Credentials({
+      name: "credentials",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" }
+      },
+      async authorize(credentials) {
+        if (!credentials?.email || !credentials?.password) {
+          return null;
+        }
+
+        const user = mockUsers.find((u) => u.email === credentials.email);
+        if (!user) {
+          return null;
+        }
+
+        const isPasswordValid = await bcrypt.compare(
+          credentials.password as string,
+          user.password
+        );
+
+        if (!isPasswordValid) {
+          return null;
+        }
+
+        return {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+        };
+      },
+    }),
+    Google({
+      clientId: process.env.AUTH_GOOGLE_ID!,
+      clientSecret: process.env.AUTH_GOOGLE_SECRET!,
+    }),
+  ],
+  callbacks: {
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (token) {
+        session.user.id = token.id as string;
+      }
+      return session;
+    },
+  },
+  pages: {
+    signIn: "/login",
+    error: "/error",
+  }
+};`;
+
+  fs.writeFileSync(path.join(localeLibDir, 'auth.config.ts'), authConfig);
+
+  const authTs = `import NextAuth from "next-auth";
+import { authConfig } from "./auth.config";
+
+export const { handlers, auth, signIn, signOut } = NextAuth(authConfig);`;
+
+  fs.writeFileSync(path.join(localeLibDir, 'auth.ts'), authTs);
 
   // Create dynamic folder structure based on internationalization
   const appDir = path.join(projectPath, 'src/app');
@@ -2264,6 +2378,139 @@ export const FRONTEND_ROUTES = {
     fs.mkdirSync(pagesDir, { recursive: true });
   }
 
+  // Create globals.css in [locale] folder
+  let globalsCss;
+  
+  if (features.tailwind) {
+    globalsCss = `@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222.2 84% 4.9%;
+  --card: 0 0% 100%;
+  --card-foreground: 222.2 84% 4.9%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222.2 84% 4.9%;
+  --primary: 221.2 83.2% 53.3%;
+  --primary-foreground: 210 40% 98%;
+  --secondary: 210 40% 96%;
+  --secondary-foreground: 222.2 84% 4.9%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215.4 16.3% 46.9%;
+  --accent: 210 40% 96%;
+  --accent-foreground: 222.2 84% 4.9%;
+  --destructive: 0 84.2% 60.2%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 221.2 83.2% 53.3%;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: 222.2 84% 4.9%;
+  --foreground: 210 40% 98%;
+  --card: 222.2 84% 4.9%;
+  --card-foreground: 210 40% 98%;
+  --popover: 222.2 84% 4.9%;
+  --popover-foreground: 210 40% 98%;
+  --primary: 217.2 91.2% 59.8%;
+  --primary-foreground: 222.2 84% 4.9%;
+  --secondary: 217.2 32.6% 17.5%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217.2 32.6% 17.5%;
+  --muted-foreground: 215 20.2% 65.1%;
+  --accent: 217.2 32.6% 17.5%;
+  --accent-foreground: 210 40% 98%;
+  --destructive: 0 62.8% 30.6%;
+  --destructive-foreground: 210 40% 98%;
+  --border: 217.2 32.6% 17.5%;
+  --input: 217.2 32.6% 17.5%;
+  --ring: 224.3 76.3% 94.1%;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+body {
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}`;
+  } else {
+    globalsCss = `* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  color: rgb(var(--foreground-rgb));
+  background: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(var(--background-end-rgb))
+    )
+    rgb(var(--background-start-rgb));
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    color-scheme: dark;
+  }
+}
+
+:root {
+  --foreground-rgb: 0, 0, 0;
+  --background-start-rgb: 214, 219, 220;
+  --background-end-rgb: 255, 255, 255;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --foreground-rgb: 255, 255, 255;
+    --background-start-rgb: 0, 0, 0;
+    --background-end-rgb: 0, 0, 0;
+  }
+}
+
+body {
+  color: #000;
+  background: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    color: #fff;
+    background: #000;
+  }
+}`;
+  }
+
+  fs.writeFileSync(path.join(pagesDir, 'globals.css'), globalsCss);
+
   // Move existing pages to appropriate folder based on internationalization
   if (features.internationalization) {
     const pagesToMove = ['page.tsx', 'layout.tsx', 'globals.css'];
@@ -2272,8 +2519,7 @@ export const FRONTEND_ROUTES = {
       const destPath = path.join(pagesDir, page);
       
       if (fs.existsSync(sourcePath)) {
-        fs.copyFileSync(sourcePath, destPath);
-        fs.unlinkSync(sourcePath);
+        fs.renameSync(sourcePath, destPath);
       }
     }
   }
@@ -2284,7 +2530,7 @@ import { Inter } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import './globals.css';
+${features.internationalization ? '' : "import './globals.css';"}
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -3688,7 +3934,18 @@ axiosInstance.interceptors.response.use(
 
 export default axiosInstance;`;
 
-    fs.writeFileSync(path.join(projectPath, 'src/lib/axios.ts'), axiosConfigTs);
+    // Create axios file in appropriate location based on internationalization
+    if (features.internationalization) {
+      // When internationalization is selected, create in [locale]/lib
+      const localeLibDir = path.join(projectPath, 'src/app/[locale]/lib');
+      fs.mkdirSync(localeLibDir, { recursive: true });
+      fs.writeFileSync(path.join(localeLibDir, 'axios.ts'), axiosConfigTs);
+    } else {
+      // When internationalization is not selected, create in regular lib
+      const libDir = path.join(projectPath, 'src/lib');
+      fs.mkdirSync(libDir, { recursive: true });
+      fs.writeFileSync(path.join(projectPath, 'src/lib/axios.ts'), axiosConfigTs);
+    }
   }
 }
 
@@ -3992,7 +4249,18 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }`;
 
-    fs.writeFileSync(path.join(projectPath, 'src/lib/utils.ts'), utilsTs);
+    // Create utils file in appropriate location based on internationalization
+    if (features.internationalization) {
+      // When internationalization is selected, create in [locale]/lib
+      const localeLibDir = path.join(projectPath, 'src/app/[locale]/lib');
+      fs.mkdirSync(localeLibDir, { recursive: true });
+      fs.writeFileSync(path.join(localeLibDir, 'utils.ts'), utilsTs);
+    } else {
+      // When internationalization is not selected, create in regular lib
+      const libDir = path.join(projectPath, 'src/lib');
+      fs.mkdirSync(libDir, { recursive: true });
+      fs.writeFileSync(path.join(projectPath, 'src/lib/utils.ts'), utilsTs);
+    }
     
     // Create ui directory for Shadcn components
     const uiDir = path.join(projectPath, 'src/components/ui');
